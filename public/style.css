@@ -769,6 +769,7 @@ main.app-subpage-main {
 
 main > #notice-section {
     flex: 3;
+    width: 100%;
     min-width: 0;
 }
 
