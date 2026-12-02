@@ -68,6 +68,11 @@
         .field textarea { width: 100%; min-height: 66px; padding: 8px 12px; border: 1px solid rgba(15,23,42,0.14); border-radius: 9px; background: #f8faf9; font-family: inherit; font-size: 0.9rem; outline: none; resize: vertical; }
         .field textarea:focus { border-color: #15803d; background: #fff; }
         .btn-warn { background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%); color: #b91c1c; border-color: #fca5a5; }
+        .act-view { background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%); color: #334155; border-color: #cbd5e1; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(15, 23, 42, 0.1); }
+        .prof-sec { border: 1px solid rgba(15,23,42,0.09); border-radius: 10px; padding: 12px 14px; background: #fcfdfc; margin-bottom: 10px; }
+        .prof-sec h4 { font-size: 0.92rem; color: #14532d; margin-bottom: 8px; padding-bottom: 5px; border-bottom: 1px solid rgba(15,23,42,0.07); }
+        .prof-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 7px 14px; font-size: 0.86rem; }
+        .prof-item strong { color: #334155; }
         @media (max-width: 920px) { .wrap { grid-template-columns: 1fr; } }
     </style>
 </head>
@@ -259,6 +264,16 @@
         </div>
     </div>
 
+    <div id="profileViewModalBg" class="modal-bg" hidden onclick="closeProfileViewModal()">
+        <div class="modal-box modal-lg" onclick="event.stopPropagation()">
+            <h3 id="profViewTitle">শিক্ষকের পূর্ণাঙ্গ ব্যক্তিগত ও সার্ভিস তথ্য</h3>
+            <div id="profViewBody"></div>
+            <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                <button type="button" class="btn btn-cancel" style="display:inline-flex; width:auto; margin-top:0;" onclick="closeProfileViewModal()">বন্ধ করুন</button>
+            </div>
+        </div>
+    </div>
+
     <script src="/offline-sync.js"></script>
     <script>
         let teachers = <%- JSON.stringify(teachers || []).replace(/</g, '\\u003c') %>;
@@ -325,6 +340,7 @@
                         </td>
                         <td>
                             <div class="act-group">
+                                <button type="button" class="act-btn act-view" onclick="openProfileViewModal('${esc(t.id)}')">প্রোফাইল</button>
                                 <button type="button" class="act-btn act-acc" onclick="openAccountModal('${esc(t.id)}')">অ্যাকাউন্ট</button>
                                 <button type="button" class="act-btn act-edit" onclick="editTeacher('${esc(t.id)}')">এডিট</button>
                                 <button type="button" class="act-btn act-del" onclick="deleteTeacher('${esc(t.id)}')">ডিলিট</button>
@@ -434,6 +450,84 @@
 
         function closeAccountModal() {
             document.getElementById('accountModalBg').hidden = true;
+        }
+
+        function openProfileViewModal(teacherId) {
+            const t = teachers.find(x => String(x.id) === String(teacherId));
+            if (!t) return;
+            const meta = accountsMeta[t.id] || {};
+            const ext = (meta && meta.extendedProfile) ? meta.extendedProfile : {};
+            document.getElementById('profViewTitle').textContent = (t.name || 'শিক্ষক') + ' — পূর্ণাঙ্গ ব্যক্তিগত ও সার্ভিস বিবরণ';
+
+            const sections = [
+                {
+                    title: '১. ব্যক্তিগত তথ্য',
+                    fields: [
+                        ['NID', ext.nid], ['জন্ম তারিখ', ext.dob], ['রক্তের গ্রুপ', ext.bloodGroup],
+                        ['লিঙ্গ', ext.gender], ['ধর্ম', ext.religion], ['ইমেইল', ext.email],
+                        ['বিকল্প মোবাইল', ext.altMobile], ['জরুরি যোগাযোগ', ext.emergencyPhone],
+                        ['বর্তমান ঠিকানা', ext.presentAddress], ['স্থায়ী ঠিকানা', ext.permanentAddress],
+                    ],
+                },
+                {
+                    title: '২. পারিবারিক ও নমিনি তথ্য',
+                    fields: [
+                        ['পিতার নাম', ext.fatherName], ['মাতার নাম', ext.motherName], ['বৈবাহিক অবস্থা', ext.maritalStatus],
+                        ['স্বামী / স্ত্রীর নাম', ext.spouseName], ['পেশা', ext.spouseOccupation], ['সন্তানদের বিবরণ', ext.childrenInfo],
+                        ['নমিনির নাম', ext.nomineeName], ['নমিনির সম্পর্ক', ext.nomineeRelation], ['নমিনির NID', ext.nomineeNid],
+                    ],
+                },
+                {
+                    title: '৩. একাডেমিক যোগ্যতা',
+                    fields: [
+                        ['দাখিল / এসএসসি', ext.acadSsc], ['আলিম / এইচএসসি', ext.acadHsc],
+                        ['ফাজিল / স্নাতক', ext.acadBachelor], ['কামিল / মাস্টার্স', ext.acadMasters],
+                        ['প্রশিক্ষণ / বি.এড', ext.acadTraining],
+                    ],
+                },
+                {
+                    title: '৪. পেশাগত ও সার্ভিস তথ্য',
+                    fields: [
+                        ['প্রথম যোগদান', ext.joiningDate], ['বর্তমান মাদ্রাসায় যোগদান', ext.currentJoiningDate],
+                        ['NTRCA নিবন্ধন নং', ext.ntrcaRegNo], ['NTRCA ব্যাচ', ext.ntrcaBatch],
+                        ['পূর্ববর্তী কর্মস্থল', ext.previousWorkplace],
+                    ],
+                },
+                {
+                    title: '৫. এমপিওভুক্তি ও উচ্চতর স্কেল',
+                    fields: [
+                        ['এমপিও তারিখ', ext.mpoDate || t.mpo_date], ['এমপিও শিট / কোড', ext.mpoSheetNo],
+                        ['বেতন গ্রেড', ext.payGrade], ['মূল বেতন', ext.basicPay],
+                        ['১ম উচ্চতর স্কেল', ext.firstHigherScaleDate], ['২য় উচ্চতর স্কেল', ext.secondHigherScaleDate],
+                        ['EFT স্ট্যাটাস', ext.eftStatus], ['অবসর / কল্যাণ নোট', ext.retirementNote],
+                    ],
+                },
+                {
+                    title: '৬. ব্যাংক একাউন্ট তথ্য',
+                    fields: [
+                        ['ব্যাংকের নাম', ext.bankName], ['শাখা', ext.bankBranch],
+                        ['একাউন্টের ধরন', ext.accountType], ['হিসাব নম্বর', ext.accountNumber],
+                        ['রাউটিং নম্বর', ext.routingNumber],
+                    ],
+                },
+            ];
+
+            const anyFilled = sections.some(s => s.fields.some(f => String(f[1] || '').trim() !== ''));
+            const html = (!anyFilled ? '<div class="rev-meta-box" style="color:#64748b;">এই শিক্ষক এখনো পোর্টাল থেকে বিস্তারিত ব্যক্তিগত/সার্ভিস তথ্য সংরক্ষণ করেননি।</div>' : '')
+                + sections.map(sec => `
+                    <div class="prof-sec">
+                        <h4>${esc(sec.title)}</h4>
+                        <div class="prof-grid">
+                            ${sec.fields.map(f => `<div class="prof-item"><strong>${esc(f[0])}:</strong> ${esc(f[1] || '—')}</div>`).join('')}
+                        </div>
+                    </div>
+                `).join('');
+            document.getElementById('profViewBody').innerHTML = html;
+            document.getElementById('profileViewModalBg').hidden = false;
+        }
+
+        function closeProfileViewModal() {
+            document.getElementById('profileViewModalBg').hidden = true;
         }
 
         document.getElementById('accountForm').addEventListener('submit', async function (e) {

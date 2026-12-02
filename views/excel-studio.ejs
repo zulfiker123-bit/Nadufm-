@@ -2907,6 +2907,7 @@
                 results: state.results,
                 documents: state.documents,
                 classMap: state.classMap,
+                academicSubjects: state.academicSubjects,
             });
         }
     }
@@ -2917,6 +2918,7 @@
         if (newState.results) state.results = newState.results;
         if (newState.documents) state.documents = newState.documents;
         if (newState.classMap) state.classMap = newState.classMap;
+        if (Array.isArray(newState.academicSubjects)) state.academicSubjects = newState.academicSubjects;
         if (Array.isArray(newState.backups)) state.backups = newState.backups;
         markDirty('students', false);
         markDirty('results', false);
@@ -2959,7 +2961,8 @@
     let selectedAdminExamName = _initCtx.examName;
     let selectedAdminClassId = String(
         (state.results?.exams?.[state.results?.activeExamId]?.classId)
-        || '6'
+        || Object.keys(state.classMap || {})[0]
+        || ''
     );
     let selectedAdminSubject = '__all__';
     const DEFAULT_RESULT_SUBJECTS = [
@@ -3925,85 +3928,57 @@
         return matching.find((ex) => Array.isArray(ex.rows) && ex.rows.length > 0) || matching[0];
     }
 
-    function getDefaultSubjectsForClass(classId) {
+    function getConfiguredSubjectsForClass(classId) {
         const cid = String(classId || '').trim();
-        if (['1', '2', '3', '4', '5'].includes(cid)) {
-            return [
-                { key: 'sub_quran', label: 'কুরআন মাজিদ ও তাজভীদ (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_arabic', label: 'আরবি (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_bangla', label: 'বাংলা (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_english', label: 'ইংরেজি (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_math', label: 'গণিত (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_aqaid', label: 'আকাঈদ ও ফিকহ (100)', isSubject: true, fullMarks: 100 },
-            ];
+        const catalog = Array.isArray(state.academicSubjects) ? state.academicSubjects : null;
+        if (!catalog) return [];
+        const matched = catalog.filter((s) => {
+            if (!s || s.active === false) return false;
+            const cids = Array.isArray(s.classIds) ? s.classIds : [];
+            if (!cid || cid === 'auto') return true;
+            return cids.length === 0 || cids.includes(cid);
+        });
+        return matched.map((s, idx) => {
+            const fm = (cid && s.classFullMarks && Number(s.classFullMarks[cid]) > 0)
+                ? Number(s.classFullMarks[cid])
+                : (Number(s.fullMarks) || 100);
+            const slug = enNum(String(s.name || 'sub'))
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '_')
+                .replace(/^_+|_+$/g, '') || ('sub_' + (idx + 1));
+            return {
+                id: s.id || '',
+                name: String(s.name || '').trim(),
+                key: 'sub_' + slug + '_' + (idx + 1),
+                label: `${s.name} (${fm})`,
+                isSubject: true,
+                fullMarks: fm,
+                isOptional: Boolean(s.isOptional),
+            };
+        });
+    }
+
+    function getDefaultSubjectsForClass(classId) {
+        if (Array.isArray(state.academicSubjects)) {
+            return getConfiguredSubjectsForClass(classId).map((s) => ({
+                key: s.key,
+                label: s.label,
+                isSubject: true,
+                fullMarks: s.fullMarks,
+                isOptional: s.isOptional,
+            }));
         }
-        if (['6', '7', '8'].includes(cid)) {
-            return [
-                { key: 'sub_quran', label: 'কুরআন মাজিদ ও তাজভীদ (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_aqaid', label: 'আকাঈদ ও ফিকহ (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_arabic1', label: 'আরবি ১ম পত্র (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_arabic2', label: 'আরবি ২য় পত্র (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_bangla', label: 'বাংলা (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_english', label: 'ইংরেজি (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_math', label: 'গণিত (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_ict', label: 'তথ্য ও যোগাযোগ প্রযুক্তি (50)', isSubject: true, fullMarks: 50 },
-            ];
-        }
-        if (['9', '10'].includes(cid)) {
-            return [
-                { key: 'sub_quran', label: 'কুরআন মাজিদ ও তাজভীদ (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_hadith', label: 'হাদীস শরীফ (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_aqaid', label: 'আকাঈদ ও ফিকহ (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_arabic1', label: 'আরবি ১ম পত্র (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_arabic2', label: 'আরবি ২য় পত্র (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_bangla1', label: 'বাংলা ১ম পত্র (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_bangla2', label: 'বাংলা ২য় পত্র (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_english1', label: 'ইংরেজি ১ম পত্র (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_english2', label: 'ইংরেজি ২য় পত্র (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_math', label: 'গণিত (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_ict', label: 'তথ্য ও যোগাযোগ প্রযুক্তি (50)', isSubject: true, fullMarks: 50 },
-            ];
-        }
-        if (['11', '12'].includes(cid)) {
-            return [
-                { key: 'sub_quran', label: 'কুরআন মাজিদ (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_hadith', label: 'হাদীস ও উসূলে হাদীস (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_arabic1', label: 'আরবি ১ম পত্র (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_arabic2', label: 'আরবি ২য় পত্র (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_fiqh1', label: 'আল ফিকহ ১ম পত্র (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_fiqh2', label: 'আল ফিকহ ২য় পত্র (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_bangla1', label: 'বাংলা ১ম পত্র (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_bangla2', label: 'বাংলা ২য় পত্র (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_english1', label: 'ইংরেজি ১ম পত্র (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_english2', label: 'ইংরেজি ২য় পত্র (100)', isSubject: true, fullMarks: 100 },
-            ];
-        }
-        if (cid.startsWith('fazil_')) {
-            return [
-                { key: 'sub_ul_quran', label: 'উলূমুল কুরআন (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_ul_hadith', label: 'উলূমুল হাদীস (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_usul_fiqh', label: 'উসূলুল ফিকহ ও ইসলামী আইন (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_arabic_lit', label: 'আরবি সাহিত্য ও ব্যাকরণ (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_islamic_hist', label: 'ইসলামের ইতিহাস ও সংস্কৃতি (100)', isSubject: true, fullMarks: 100 },
-                { key: 'sub_bangla_eng', label: 'বাংলা / ইংরেজি (100)', isSubject: true, fullMarks: 100 },
-            ];
-        }
-        return [
-            { key: 'sub_quran', label: 'কুরআন মাজিদ (100)', isSubject: true, fullMarks: 100 },
-            { key: 'sub_arabic', label: 'আরবি (100)', isSubject: true, fullMarks: 100 },
-            { key: 'sub_bangla', label: 'বাংলা (100)', isSubject: true, fullMarks: 100 },
-            { key: 'sub_english', label: 'ইংরেজি (100)', isSubject: true, fullMarks: 100 },
-            { key: 'sub_math', label: 'গণিত (100)', isSubject: true, fullMarks: 100 },
-        ];
+        return [];
     }
 
     function ensureClassExamRecord(classId) {
-        const cid = String(classId || '6').trim();
+        const fallbackCid = Object.keys(state.classMap || {})[0] || '';
+        const cid = String(classId || fallbackCid).trim();
         const year = String(selectedAdminYear || '২০২৬').trim() || '২০২৬';
         const examName = String(selectedAdminExamName || 'বার্ষিক পরীক্ষা').trim() || 'বার্ষিক পরীক্ষা';
         let ex = getExamForClass(cid, year, examName);
         if (ex) return ex;
-        const className = String(state.classMap?.[cid]?.name || 'ষষ্ঠ').trim();
+        const className = String(state.classMap?.[cid]?.name || 'নতুন শ্রেণি').trim();
         if (!state.results.exams) state.results.exams = {};
         const baseId = `exam_class_${cid}`;
         const examId = !state.results.exams[baseId] ? baseId : `exam_${cid}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
@@ -4579,29 +4554,41 @@
             }).join('');
             clsSel.innerHTML = clsOpts + '<option value="auto">সব শ্রেণি (Excel-এ শ্রেণি কলাম অনুযায়ী অটো ভাগ)</option>';
             const validOpt = selectedAdminClassId === 'auto' || Boolean(state.classMap?.[selectedAdminClassId]);
-            if (!validOpt) selectedAdminClassId = String(active?.classId || '6');
+            if (!validOpt) selectedAdminClassId = String(active?.classId || Object.keys(state.classMap || {})[0] || '');
             clsSel.value = selectedAdminClassId;
         }
 
-        // 4. Subject select (All subjects OR single subject merge)
+        // 4. Subject select (All subjects OR single subject merge) — STRICTLY from Admin curriculum
         const subSel = document.getElementById('examSubjectSelect');
         const subExtra = document.getElementById('singleSubjectExtras');
         const customSubWrap = document.getElementById('customSubjectNameWrap');
         if (subSel) {
-            const activeSubs = (active?.columns || [])
-                .filter((c) => c.isSubject)
-                .map((c) => cleanSubTitle(c.label))
-                .filter(Boolean);
-            const subOptions = Array.from(new Set([...activeSubs, ...DEFAULT_RESULT_SUBJECTS]));
+            const configuredSubs = getConfiguredSubjectsForClass(selectedAdminClassId);
+            const subOptions = Array.isArray(state.academicSubjects)
+                ? Array.from(new Set(configuredSubs.map((s) => s.name).filter(Boolean)))
+                : Array.from(new Set((active?.columns || []).filter((c) => c.isSubject).map((c) => cleanSubTitle(c.label)).filter(Boolean)));
             subSel.innerHTML = '<option value="__all__">সকল বিষয় (পূর্ণ রেজাল্ট শিট)</option>'
-                + subOptions.map((s) => `<option value="${esc(s)}">${esc(s)} (একক বিষয়)</option>`).join('')
+                + subOptions.map((s) => {
+                    const matched = configuredSubs.find((x) => x.name === s);
+                    const fmTxt = matched ? ` — ${bnNum(matched.fullMarks)}` : '';
+                    return `<option value="${esc(s)}">${esc(s + fmTxt)} (একক বিষয়)</option>`;
+                }).join('')
                 + '<option value="__custom__">+ কাস্টম বিষয় লিখুন...</option>';
             if (selectedAdminSubject !== '__all__' && selectedAdminSubject !== '__custom__' && !subOptions.includes(selectedAdminSubject)) {
-                selectedAdminSubject = '__custom__';
+                selectedAdminSubject = '__all__';
             }
             subSel.value = selectedAdminSubject;
             if (subExtra) subExtra.classList.toggle('is-hidden', selectedAdminSubject === '__all__');
             if (customSubWrap) customSubWrap.classList.toggle('is-hidden', selectedAdminSubject !== '__custom__');
+            if (selectedAdminSubject !== '__all__' && selectedAdminSubject !== '__custom__') {
+                const matchedCfg = configuredSubs.find((s) => s.name === selectedAdminSubject);
+                if (matchedCfg) {
+                    const fmInp = document.getElementById('singleSubjectFullMarks');
+                    const optChk = document.getElementById('singleSubjectIsOptional');
+                    if (fmInp) fmInp.value = matchedCfg.fullMarks;
+                    if (optChk) optChk.checked = Boolean(matchedCfg.isOptional);
+                }
+            }
         }
 
         updateUnifiedUploadTargetLabel();
@@ -4635,8 +4622,8 @@
     function onExamClassSelectChange() {
         const clsSel = document.getElementById('examClassSelect');
         if (!clsSel) return;
-        selectedAdminClassId = clsSel.value || '6';
-        if (selectedAdminClassId !== 'auto') {
+        selectedAdminClassId = clsSel.value || Object.keys(state.classMap || {})[0] || '';
+        if (selectedAdminClassId && selectedAdminClassId !== 'auto') {
             const ex = ensureClassExamRecord(selectedAdminClassId);
             state.results.activeExamId = ex.id;
             selectedInlineMarksheetRowId = '';
@@ -4655,11 +4642,16 @@
         if (selectedAdminSubject === '__custom__') {
             document.getElementById('customSubjectNameInput')?.focus();
         } else if (selectedAdminSubject !== '__all__') {
+            const configuredSubs = getConfiguredSubjectsForClass(selectedAdminClassId);
+            const matchedCfg = configuredSubs.find((s) => s.name === selectedAdminSubject);
             const active = getActiveExam();
             const matchedCol = (active?.columns || []).find((c) => c.isSubject && cleanSubTitle(c.label) === selectedAdminSubject);
-            if (matchedCol) {
-                const fmInp = document.getElementById('singleSubjectFullMarks');
-                const optChk = document.getElementById('singleSubjectIsOptional');
+            const fmInp = document.getElementById('singleSubjectFullMarks');
+            const optChk = document.getElementById('singleSubjectIsOptional');
+            if (matchedCfg) {
+                if (fmInp) fmInp.value = Number(matchedCfg.fullMarks) || 100;
+                if (optChk) optChk.checked = Boolean(matchedCfg.isOptional);
+            } else if (matchedCol) {
                 if (fmInp) fmInp.value = Number(matchedCol.fullMarks) || 100;
                 if (optChk) optChk.checked = Boolean(matchedCol.isOptional);
             }

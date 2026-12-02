@@ -40,6 +40,7 @@ export const COMMON_MADRASAH_SUBJECTS = [
 function createDefaultTeacherPortalStore() {
   return {
     accounts: {},
+    teacherProfiles: {},
     lessonPlans: [],
     reminders: [],
     syllabusEntries: [],
@@ -61,6 +62,7 @@ export function loadTeacherPortalStore() {
     const parsed = JSON.parse(raw);
     return {
       accounts: parsed?.accounts && typeof parsed.accounts === 'object' ? parsed.accounts : {},
+      teacherProfiles: parsed?.teacherProfiles && typeof parsed.teacherProfiles === 'object' ? parsed.teacherProfiles : {},
       lessonPlans: Array.isArray(parsed?.lessonPlans) ? parsed.lessonPlans : [],
       reminders: Array.isArray(parsed?.reminders) ? parsed.reminders : [],
       syllabusEntries: Array.isArray(parsed?.syllabusEntries) ? parsed.syllabusEntries : [],
@@ -241,14 +243,90 @@ export function isClassAllowedForTeacher(account, exam) {
   });
 }
 
-export function sanitizeTeacherPublicProfile(teacher, account) {
+export const EXTENDED_PROFILE_FIELDS = [
+  // Personal
+  'nid',
+  'dob',
+  'bloodGroup',
+  'gender',
+  'religion',
+  'email',
+  'altMobile',
+  'emergencyPhone',
+  'presentAddress',
+  'permanentAddress',
+  // Family
+  'fatherName',
+  'motherName',
+  'maritalStatus',
+  'spouseName',
+  'spouseOccupation',
+  'childrenInfo',
+  'nomineeName',
+  'nomineeRelation',
+  'nomineeNid',
+  // Academic
+  'acadSsc',
+  'acadHsc',
+  'acadBachelor',
+  'acadMasters',
+  'acadTraining',
+  // Professional
+  'joiningDate',
+  'currentJoiningDate',
+  'ntrcaRegNo',
+  'ntrcaBatch',
+  'previousWorkplace',
+  // MPO & Higher Scale
+  'mpoDate',
+  'mpoSheetNo',
+  'payGrade',
+  'basicPay',
+  'firstHigherScaleDate',
+  'secondHigherScaleDate',
+  'eftStatus',
+  'retirementNote',
+  // Bank Account
+  'bankName',
+  'bankBranch',
+  'accountType',
+  'accountNumber',
+  'routingNumber',
+];
+
+export function sanitizeExtendedProfileInput(raw, existing = {}) {
+  const input = raw && typeof raw === 'object' ? raw : {};
+  const prev = existing && typeof existing === 'object' ? existing : {};
+  const out = {};
+  for (const key of EXTENDED_PROFILE_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(input, key)) {
+      out[key] = String(input[key] ?? '').trim().slice(0, 500);
+    } else {
+      out[key] = String(prev[key] ?? '').trim().slice(0, 500);
+    }
+  }
+  out.updatedAt = new Date().toISOString();
+  return out;
+}
+
+export function sanitizeTeacherPublicProfile(teacher, account, extendedProfile = {}) {
+  const ext = extendedProfile && typeof extendedProfile === 'object' ? extendedProfile : {};
+  const cleanExt = {};
+  for (const key of EXTENDED_PROFILE_FIELDS) {
+    cleanExt[key] = String(ext[key] ?? '');
+  }
+  if (!cleanExt.mpoDate && teacher?.mpo_date) {
+    cleanExt.mpoDate = String(teacher.mpo_date);
+  }
+  if (ext.updatedAt) cleanExt.updatedAt = ext.updatedAt;
+
   return {
     id: teacher.id,
     name: teacher.name || '',
     designation: teacher.designation || '',
     index_no: teacher.index_no || '',
     subject: teacher.subject || '',
-    mpo_date: teacher.mpo_date || '',
+    mpo_date: cleanExt.mpoDate || teacher.mpo_date || '',
     mobile: teacher.mobile || '',
     photo: teacher.photo || 'logo.png',
     assignedSubjects: getTeacherAssignedSubjects(teacher, account),
@@ -258,5 +336,6 @@ export function sanitizeTeacherPublicProfile(teacher, account) {
       : DEFAULT_CASUAL_LEAVE_QUOTA,
     hasPassword: Boolean(account?.passwordHash),
     isActive: account?.isActive !== false,
+    extendedProfile: cleanExt,
   };
 }

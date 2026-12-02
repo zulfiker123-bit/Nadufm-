@@ -1,11 +1,130 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { initialNotices, allTeachersAndStaff } from './seed.js';
+import { initialNotices, allTeachersAndStaff, classMap as defaultClassMap, bnToEnNumber } from './seed.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const STORE_PATH = path.join(__dirname, 'portal-store.json');
+
+const DEFAULT_ACADEMIC_SUBJECT_LIST = [
+  { name: 'কুরআন মাজিদ ও তাজবিদ', code: '101', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'হাদিস শরিফ', code: '102', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'আকাইদ ও ফিকহ', code: '103', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'আরবি ১ম পত্র', code: '104', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'আরবি ২য় পত্র', code: '105', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'বাংলা ১ম পত্র', code: '106', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'বাংলা ২য় পত্র', code: '107', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'বাংলা', code: '108', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'ইংরেজি ১ম পত্র', code: '109', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'ইংরেজি ২য় পত্র', code: '110', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'ইংরেজি', code: '111', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'গণিত', code: '112', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'সাধারণ বিজ্ঞান', code: '113', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'ইসলামের ইতিহাস', code: '114', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'বাংলাদেশ ও বিশ্বপরিচয়', code: '115', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'তথ্য ও যোগাযোগ প্রযুক্তি', code: '116', fullMarks: 50, passMarks: 17, isOptional: false },
+  { name: 'কৃষিশিক্ষা', code: '117', fullMarks: 100, passMarks: 33, isOptional: true },
+  { name: 'গার্হস্থ্য অর্থনীতি', code: '118', fullMarks: 100, passMarks: 33, isOptional: true },
+  { name: 'পদার্থবিজ্ঞান', code: '119', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'রসায়ন', code: '120', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'জীববিজ্ঞান', code: '121', fullMarks: 100, passMarks: 33, isOptional: false },
+  { name: 'উচ্চতর গণিত', code: '122', fullMarks: 100, passMarks: 33, isOptional: true },
+];
+
+export function createDefaultAcademicClasses() {
+  return Object.entries(defaultClassMap).map(([id, info], idx) => ({
+    id: String(id),
+    name: String(info?.name || id),
+    gid: String(info?.gid || ''),
+    active: true,
+    order: idx + 1,
+  }));
+}
+
+export function createDefaultAcademicSubjects() {
+  return DEFAULT_ACADEMIC_SUBJECT_LIST.map((s, idx) => ({
+    id: `sub_${idx + 1}`,
+    name: s.name,
+    code: s.code,
+    fullMarks: s.fullMarks,
+    passMarks: s.passMarks,
+    isOptional: Boolean(s.isOptional),
+    classIds: [],
+    classFullMarks: {},
+    active: true,
+    order: idx + 1,
+  }));
+}
+
+export function getEffectiveClassMap(portal) {
+  const list = Array.isArray(portal?.academicClasses)
+    ? portal.academicClasses
+    : createDefaultAcademicClasses();
+  const sorted = list
+    .filter((c) => c && c.active !== false && String(c.name || '').trim() !== '')
+    .slice()
+    .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+  const out = {};
+  for (const c of sorted) {
+    out[String(c.id)] = {
+      name: String(c.name).trim(),
+      gid: String(c.gid || '').trim(),
+    };
+  }
+  return out;
+}
+
+export function getActiveAcademicSubjects(portal) {
+  const list = Array.isArray(portal?.academicSubjects)
+    ? portal.academicSubjects
+    : createDefaultAcademicSubjects();
+  return list
+    .filter((s) => s && s.active !== false && String(s.name || '').trim() !== '')
+    .slice()
+    .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999))
+    .map((s) => ({
+      id: String(s.id),
+      name: String(s.name).trim(),
+      code: String(s.code || '').trim(),
+      fullMarks: Number(s.fullMarks) >= 5 && Number(s.fullMarks) <= 500 ? Number(s.fullMarks) : 100,
+      passMarks: Number(s.passMarks) >= 1 ? Number(s.passMarks) : Math.ceil(((Number(s.fullMarks) || 100) * 33) / 100),
+      isOptional: Boolean(s.isOptional),
+      classIds: Array.isArray(s.classIds) ? s.classIds.map(String) : [],
+      classFullMarks: s.classFullMarks && typeof s.classFullMarks === 'object' ? s.classFullMarks : {},
+      order: Number(s.order) || 999,
+      active: true,
+    }));
+}
+
+export function getSubjectsForClass(portal, classId = '', className = '') {
+  const cid = String(classId || '').trim();
+  const cNameLow = bnToEnNumber(String(className || '')).trim().toLowerCase();
+  const classes = Array.isArray(portal?.academicClasses) ? portal.academicClasses : createDefaultAcademicClasses();
+  let resolvedCid = cid;
+  if (!resolvedCid && cNameLow) {
+    const foundCls = classes.find((c) => bnToEnNumber(String(c.name || '')).trim().toLowerCase() === cNameLow);
+    if (foundCls) resolvedCid = String(foundCls.id);
+  }
+  const activeSubs = getActiveAcademicSubjects(portal);
+  return activeSubs
+    .filter((s) => {
+      if (!s.classIds || s.classIds.length === 0) return true;
+      if (resolvedCid && s.classIds.includes(resolvedCid)) return true;
+      if (cid && s.classIds.includes(cid)) return true;
+      return false;
+    })
+    .map((s) => {
+      const overrideFm = resolvedCid && s.classFullMarks ? Number(s.classFullMarks[resolvedCid]) : 0;
+      const fullMarks = overrideFm >= 5 && overrideFm <= 500 ? overrideFm : s.fullMarks;
+      const passMarks = Math.round((fullMarks * (s.passMarks / (s.fullMarks || 100)))) || Math.ceil((fullMarks * 33) / 100);
+      return {
+        ...s,
+        fullMarks,
+        passMarks,
+      };
+    });
+}
 
 function createDefaultPortalStore() {
   return {
@@ -76,6 +195,8 @@ function createDefaultPortalStore() {
       { id: 'gal_1', imageUrl: '/header.jpg', caption: 'নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা' },
       { id: 'gal_2', imageUrl: '/g1.jpg', caption: 'মাদ্রাসা একাডেমিক ভবন ও প্রাঙ্গণ' },
     ],
+    academicClasses: createDefaultAcademicClasses(),
+    academicSubjects: createDefaultAcademicSubjects(),
   };
 }
 
@@ -117,6 +238,8 @@ export function loadPortalStore() {
       governingBody,
       galleryIntervalSec,
       gallery: Array.isArray(parsed.gallery) && parsed.gallery.length > 0 ? parsed.gallery : defaults.gallery,
+      academicClasses: Array.isArray(parsed.academicClasses) ? parsed.academicClasses : defaults.academicClasses,
+      academicSubjects: Array.isArray(parsed.academicSubjects) ? parsed.academicSubjects : defaults.academicSubjects,
     };
   } catch (err) {
     console.warn('Could not read portal store, resetting defaults:', err.message);
