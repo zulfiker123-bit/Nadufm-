@@ -40,6 +40,12 @@ import {
   sanitizeImageUrl,
 } from './data/studentHub.js';
 import { ICONS, iconSvg } from './data/iconSet.js';
+import {
+  getExternalNoticesSnapshot,
+  isExternalCacheStale,
+  refreshExternalNotices,
+  startExternalNoticeScheduler,
+} from './data/externalNotices.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -77,6 +83,15 @@ function getNoticesForBoard() {
       link: n.link,
       isNew: n.is_new,
     }));
+}
+
+function getExternalNoticesForBoard() {
+  if (isExternalCacheStale()) {
+    refreshExternalNotices({ force: false }).catch((err) => {
+      console.warn('Background external notice refresh warning:', err?.message || err);
+    });
+  }
+  return getExternalNoticesSnapshot();
 }
 
 app.set('trust proxy', 1);
@@ -450,6 +465,7 @@ app.get(['/', '/index.php'], (req, res) => {
     pageTitle: 'নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
     headlines: getHeadlines(),
     notices: getNoticesForBoard(),
+    externalNotices: getExternalNoticesForBoard(),
     teachers: carouselTeachers,
     gallery: portal.gallery || [],
     galleryIntervalSec: portal.galleryIntervalSec || 12,
@@ -460,6 +476,7 @@ app.get(['/notices', '/notices.php'], (req, res) => {
   res.render('notices', {
     pageTitle: 'নোটিশ বোর্ড - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
     notices: getNoticesForBoard(),
+    externalNotices: getExternalNoticesForBoard(),
   });
 });
 
@@ -467,7 +484,31 @@ app.get('/api/notices', (req, res) => {
   res.json({
     headlines: getHeadlines(),
     notices: getNoticesForBoard(),
+    external: getExternalNoticesForBoard(),
   });
+});
+
+app.get('/api/external-notices', async (req, res) => {
+  try {
+    const forceRefresh = req.query.refresh === '1';
+    const data = forceRefresh
+      ? await refreshExternalNotices({ force: false })
+      : getExternalNoticesForBoard();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err?.message || 'অফিসিয়াল নোটিশ আনা যায়নি' });
+  }
+});
+
+app.post('/api/external-notices/refresh', async (req, res) => {
+  try {
+    const data = await refreshExternalNotices({ force: true });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err?.message || 'অফিসিয়াল নোটিশ রিফ্রেশ করা যায়নি' });
+  }
 });
 
 app.get('/api/offline/bootstrap', (req, res) => {
@@ -536,6 +577,7 @@ app.get('/api/offline/bootstrap', (req, res) => {
     notices: {
       headlines: getHeadlines(),
       notices: getNoticesForBoard(),
+      external: getExternalNoticesForBoard(),
     },
     teachers: portal.teachers || [],
     governingBody: portal.governingBody || { institutionName: '', tenure: '', members: [] },
@@ -2831,6 +2873,7 @@ app.all(['/student-search', '/student-search.php'], (req, res) => {
 
 const server = app.listen(PORT, HOST, () => {
   console.log(`Madrasah portal server running at http://${HOST}:${PORT}`);
+  startExternalNoticeScheduler();
 });
 
 function shutdown() {

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'nadufm-pwa-v19';
+const CACHE_VERSION = 'nadufm-pwa-v21';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const ADMIN_PAGE_CACHE = `${CACHE_VERSION}-admin-pages`;

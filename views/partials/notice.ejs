@@ -29,13 +29,46 @@
     </div>
 </section>
 
+<div id="external-notices-stack" class="external-notices-stack" aria-label="সরকারি ও বোর্ড নোটিশ সেকশনসমূহ"></div>
+
 <script>
     const allData = <%- JSON.stringify(notices || []) %>;
     window.__nadufmInitialNotices = allData;
+    let externalNoticeState = <%- JSON.stringify(typeof externalNotices !== 'undefined' && externalNotices ? externalNotices : { updatedAt: null, sources: [], items: [] }) %>;
 
     const itemsPerPage = 5;
     let currentPage = 1;
     let filteredData = allData.slice();
+    let isRefreshingExternal = false;
+    const expandedExternalSections = {};
+
+    const EXTERNAL_SECTION_META = [
+        {
+            key: 'dme',
+            title: 'মাদ্রাসা শিক্ষা অধিদপ্তরের নোটিশ',
+            subtitle: 'স্বয়ংক্রিয় আপডেট · dme.gov.bd',
+            boardUrl: 'https://dme.gov.bd/site/view/notices',
+            tone: 'emerald',
+            icon: 'bank',
+        },
+        {
+            key: 'bmeb',
+            title: 'বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ডের নোটিশ',
+            subtitle: 'স্বয়ংক্রিয় আপডেট · bmeb.gov.bd',
+            boardUrl: 'https://bmeb.gov.bd/site/view/notices',
+            tone: 'blue',
+            icon: 'grad-cap',
+        },
+        {
+            key: 'iau',
+            title: 'ইসলামি আরবি বিশ্ববিদ্যালয়ের নোটিশ',
+            subtitle: 'স্বয়ংক্রিয় আপডেট · iau.edu.bd',
+            boardUrl: 'http://iau.edu.bd/allnotice/exam-related/',
+            tone: 'violet',
+            icon: 'mosque',
+        },
+    ];
+
     const noticeIconKeys = ["bell", "info", "megaphone", "file-text", "mail"];
     const noticeSvgMap = <%- JSON.stringify({
         bell: iconSvg('bell', 'app-svg-icon', 20),
@@ -44,6 +77,10 @@
         'file-text': iconSvg('file-text', 'app-svg-icon', 20),
         mail: iconSvg('mail', 'app-svg-icon', 20),
         chevron: iconSvg('chevron-right', 'app-svg-icon', 16),
+        refresh: iconSvg('refresh', 'app-svg-icon', 14),
+        bank: iconSvg('bank', 'app-svg-icon', 19),
+        'grad-cap': iconSvg('grad-cap', 'app-svg-icon', 19),
+        mosque: iconSvg('mosque', 'app-svg-icon', 19),
     }) %>;
 
     function escapeHtml(str) {
@@ -52,6 +89,21 @@
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;');
+    }
+
+    function toBnDigits(val) {
+        return String(val ?? '').replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[Number(d)] || d);
+    }
+
+    function formatSyncTimeBn(isoStr) {
+        if (!isoStr) return '';
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return '';
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mo = String(d.getMonth() + 1).padStart(2, '0');
+        return toBnDigits(`${dd}-${mo} · ${hh}:${mm}`);
     }
 
     function renderNotices() {
@@ -86,7 +138,7 @@
             const li = document.createElement('li');
             li.className = 'notice-item';
             li.innerHTML = `
-                <a href="${escapeHtml(targetLink)}" data-notice-id="${escapeHtml(item.id)}" ${isExternal ? 'target="_blank" rel="noopener"' : ''} class="notice-link">
+                <a href="${escapeHtml(targetLink)}" data-notice-id="${escapeHtml(item.id)}" ${isExternal ? 'target="_blank" rel="noopener noreferrer"' : ''} class="notice-link">
                     <span class="notice-icon" aria-hidden="true">${iconHtml}</span>
                     <span class="notice-body">
                         <span class="notice-subject">${escapeHtml(item.subject)}</span>
@@ -122,7 +174,7 @@
         for (let i = 1; i <= totalPages; i++) {
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.innerText = i;
+            btn.innerText = toBnDigits(i);
             btn.className = `page-num ${i === currentPage ? 'active' : ''}`;
             btn.onclick = function() {
                 currentPage = i;
@@ -141,22 +193,162 @@
         renderNotices();
     }
 
+    function renderExternalNoticeSections() {
+        const stackEl = document.getElementById('external-notices-stack');
+        if (!stackEl) return;
+
+        const sourcesList = (externalNoticeState && Array.isArray(externalNoticeState.sources))
+            ? externalNoticeState.sources
+            : [];
+
+        stackEl.innerHTML = EXTERNAL_SECTION_META.map(meta => {
+            const src = sourcesList.find(s => s.key === meta.key) || {};
+            const items = Array.isArray(src.items) ? src.items : [];
+            const isExpanded = Boolean(expandedExternalSections[meta.key]);
+            const visibleItems = isExpanded ? items : items.slice(0, 5);
+            const updatedStr = formatSyncTimeBn(src.lastSuccessAt || (externalNoticeState && externalNoticeState.updatedAt));
+            const subLine = updatedStr ? `সর্বশেষ আপডেট: ${updatedStr}` : meta.subtitle;
+            const headIcon = noticeSvgMap[meta.icon] || noticeSvgMap.bell;
+            const boardUrl = src.boardUrl || meta.boardUrl;
+
+            let listHtml = '';
+            if (visibleItems.length === 0) {
+                const emptyMsg = src.errorMessage
+                    ? `${escapeHtml(meta.title)}-এর সার্ভার থেকে এই মুহূর্তে তথ্য আনা যায়নি।`
+                    : `${escapeHtml(meta.title)} লোড হচ্ছে...`;
+                listHtml = `
+                    <li class="notice-empty notice-empty-external">
+                        <p>${emptyMsg}</p>
+                        <div class="notice-empty-actions">
+                            <button type="button" class="notice-refresh-btn" onclick="triggerExternalNoticeRefresh()">পুনরায় চেষ্টা করুন</button>
+                            <a href="${escapeHtml(boardUrl)}" target="_blank" rel="noopener noreferrer" class="notice-portal-link">মূল ওয়েবসাইট ↗</a>
+                        </div>
+                    </li>`;
+            } else {
+                listHtml = visibleItems.map(item => {
+                    const isNew = String(item.isNew || '').trim().toLowerCase() === 'yes';
+                    const rowIcon = item.isPdf ? noticeSvgMap['file-text'] : noticeSvgMap.bell;
+                    const targetLink = item.link || boardUrl;
+                    return `
+                        <li class="notice-item">
+                            <a href="${escapeHtml(targetLink)}" target="_blank" rel="noopener noreferrer" class="notice-link">
+                                <span class="notice-icon is-ext-${escapeHtml(meta.key)}" aria-hidden="true">${rowIcon}</span>
+                                <span class="notice-body">
+                                    <span class="notice-subject">${escapeHtml(item.subject)}</span>
+                                    <span class="notice-meta">
+                                        <span>${escapeHtml(item.date || 'সাম্প্রতিক')}</span>
+                                        ${item.isPdf ? '<span class="notice-pdf-badge">PDF</span>' : ''}
+                                        ${isNew ? '<span aria-hidden="true">·</span><span class="notice-new-label">নতুন</span>' : ''}
+                                    </span>
+                                </span>
+                                <span class="notice-chevron" aria-hidden="true">${noticeSvgMap.chevron}</span>
+                            </a>
+                        </li>`;
+                }).join('');
+            }
+
+            const toggleBtnHtml = items.length > 5
+                ? `<div class="ext-notice-footer">
+                        <button type="button" class="ext-expand-btn" onclick="toggleExternalSection('${meta.key}')">
+                            ${isExpanded ? 'সংক্ষেপে দেখুন (৫টি)' : `আরও দেখুন (সব ${toBnDigits(items.length)}টি নোটিশ)`}
+                        </button>
+                   </div>`
+                : '';
+
+            return `
+                <section id="external-notice-${meta.key}" class="app-card ext-notice-card">
+                    <div class="app-card-header ext-notice-header">
+                        <div class="ext-notice-title-group">
+                            <span class="ext-head-badge tone-${meta.tone}" aria-hidden="true">${headIcon}</span>
+                            <div>
+                                <div class="notice-card-title-row">
+                                    <h3>${escapeHtml(meta.title)}</h3>
+                                    ${items.length > 0 ? `<span class="ext-count-chip tone-${meta.tone}">${toBnDigits(items.length)}টি</span>` : ''}
+                                </div>
+                                <p class="app-card-sub">${escapeHtml(subLine)}</p>
+                            </div>
+                        </div>
+                        <div class="notice-sync-actions">
+                            <button type="button" class="notice-refresh-btn ${isRefreshingExternal ? 'is-loading' : ''}" ${isRefreshingExternal ? 'disabled' : ''} onclick="triggerExternalNoticeRefresh()" title="সর্বশেষ নোটিশ আপডেট করুন">
+                                ${noticeSvgMap.refresh}
+                                <span>${isRefreshingExternal ? 'আপডেট হচ্ছে...' : 'আপডেট'}</span>
+                            </button>
+                            <a href="${escapeHtml(boardUrl)}" target="_blank" rel="noopener noreferrer" class="notice-portal-link">
+                                সব দেখুন ↗
+                            </a>
+                        </div>
+                    </div>
+                    <div class="notice-board-container">
+                        <ul class="notice-list">${listHtml}</ul>
+                        ${toggleBtnHtml}
+                    </div>
+                </section>`;
+        }).join('');
+    }
+
+    function toggleExternalSection(key) {
+        expandedExternalSections[key] = !expandedExternalSections[key];
+        renderExternalNoticeSections();
+    }
+
+    async function triggerExternalNoticeRefresh() {
+        if (isRefreshingExternal) return;
+        isRefreshingExternal = true;
+        renderExternalNoticeSections();
+
+        try {
+            const resp = await fetch('/api/external-notices/refresh', {
+                method: 'POST',
+                credentials: 'same-origin',
+            });
+            if (resp.ok) {
+                const data = await resp.json();
+                if (data && Array.isArray(data.sources)) {
+                    externalNoticeState = data;
+                    if (window.NadufmOffline) {
+                        window.NadufmOffline.updateBootstrap(base => {
+                            base.notices = base.notices || { headlines: [], notices: [] };
+                            base.notices.external = data;
+                            return base;
+                        }).catch(() => {});
+                    }
+                }
+            }
+        } catch (_) {
+            // Keep existing cached notices when offline
+        } finally {
+            isRefreshingExternal = false;
+            renderExternalNoticeSections();
+        }
+    }
+
     function refreshNoticesFromOffline() {
         if (!window.NadufmOffline) return;
         window.NadufmOffline.getSnapshot('bootstrap').then(function (snap) {
-            if (!snap || !snap.notices || !Array.isArray(snap.notices.notices)) return;
-            allData.length = 0;
-            snap.notices.notices.forEach(function (n) { allData.push(n); });
-            const searchInput = document.getElementById('noticeSearchInput');
-            const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
-            filteredData = !q
-                ? allData.slice()
-                : allData.filter(n =>
-                    String(n.subject || '').toLowerCase().includes(q) ||
-                    String(n.date || '').toLowerCase().includes(q)
-                );
-            currentPage = 1;
-            renderNotices();
+            if (!snap || !snap.notices) return;
+            if (Array.isArray(snap.notices.notices)) {
+                allData.length = 0;
+                snap.notices.notices.forEach(function (n) { allData.push(n); });
+                const searchInput = document.getElementById('noticeSearchInput');
+                const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+                filteredData = !q
+                    ? allData.slice()
+                    : allData.filter(n =>
+                        String(n.subject || '').toLowerCase().includes(q) ||
+                        String(n.date || '').toLowerCase().includes(q)
+                    );
+                currentPage = 1;
+                renderNotices();
+            }
+            if (snap.notices.external && Array.isArray(snap.notices.external.sources)) {
+                const hasCachedItems = snap.notices.external.sources.some(s => Array.isArray(s.items) && s.items.length > 0);
+                const serverHasItems = externalNoticeState && Array.isArray(externalNoticeState.sources)
+                    && externalNoticeState.sources.some(s => Array.isArray(s.items) && s.items.length > 0);
+                if (hasCachedItems || !serverHasItems) {
+                    externalNoticeState = snap.notices.external;
+                    renderExternalNoticeSections();
+                }
+            }
         });
     }
 
@@ -176,7 +368,14 @@
             });
         }
         renderNotices();
+        renderExternalNoticeSections();
         refreshNoticesFromOffline();
+
+        const hasAnyExternal = externalNoticeState && Array.isArray(externalNoticeState.sources)
+            && externalNoticeState.sources.some(s => Array.isArray(s.items) && s.items.length > 0);
+        if (!hasAnyExternal && navigator.onLine !== false) {
+            triggerExternalNoticeRefresh();
+        }
     });
 
     window.addEventListener('nadufm:sync-status', function (ev) {

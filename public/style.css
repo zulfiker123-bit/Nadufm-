@@ -966,6 +966,196 @@ main > #notice-section {
     color: var(--text-muted);
 }
 
+.external-notices-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.ext-notice-header {
+    gap: 12px;
+}
+
+.ext-notice-title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.ext-head-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 10px -3px rgba(15, 23, 42, 0.25);
+}
+
+.ext-head-badge.tone-emerald {
+    background: linear-gradient(145deg, #10b981 0%, #047857 100%);
+}
+
+.ext-head-badge.tone-blue {
+    background: linear-gradient(145deg, #3b82f6 0%, #1d4ed8 100%);
+}
+
+.ext-head-badge.tone-violet {
+    background: linear-gradient(145deg, #8b5cf6 0%, #6d28d9 100%);
+}
+
+.ext-count-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.ext-count-chip.tone-emerald {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.ext-count-chip.tone-blue {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.ext-count-chip.tone-violet {
+    background: #ede9fe;
+    color: #6d28d9;
+}
+
+.notice-sync-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.notice-portal-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    background: #ffffff;
+    color: var(--brand-dark);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.notice-portal-link:hover {
+    background: var(--surface-muted);
+}
+
+.notice-refresh-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(21, 128, 61, 0.28);
+    background: #ecfdf5;
+    color: #166534;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.14s ease, opacity 0.14s ease;
+}
+
+.notice-refresh-btn:hover:not(:disabled) {
+    background: #dcfce7;
+}
+
+.notice-refresh-btn:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.notice-refresh-btn.is-loading .app-svg-icon {
+    animation: noticeSpin 0.9s linear infinite;
+}
+
+@keyframes noticeSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.notice-pdf-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+.notice-icon.is-ext-dme {
+    background: linear-gradient(145deg, #10b981 0%, #047857 100%);
+}
+
+.notice-icon.is-ext-bmeb {
+    background: linear-gradient(145deg, #3b82f6 0%, #1d4ed8 100%);
+}
+
+.notice-icon.is-ext-iau {
+    background: linear-gradient(145deg, #8b5cf6 0%, #6d28d9 100%);
+}
+
+.notice-meta {
+    flex-wrap: wrap;
+}
+
+.ext-notice-footer {
+    padding-top: 12px;
+    margin-top: 4px;
+    border-top: 1px solid var(--border-hairline);
+    display: flex;
+    justify-content: center;
+}
+
+.ext-expand-btn {
+    padding: 8px 16px;
+    border-radius: 9px;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    background: var(--surface-muted);
+    color: var(--brand-dark);
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.ext-expand-btn:hover {
+    background: #eaf9ef;
+    border-color: rgba(21, 128, 61, 0.3);
+}
+
+.notice-empty-external p {
+    margin-bottom: 12px;
+}
+
+.notice-empty-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
 .notice-pagination {
     display: flex;
     align-items: center;
