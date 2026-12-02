@@ -39,13 +39,30 @@
         .act-btn:hover { transform: translateY(-1px); }
         .act-btn:active { transform: translateY(1px); }
         .act-edit { background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%); color: #1d4ed8; border-color: #93c5fd; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(29, 78, 216, 0.16); }
+        .act-acc { background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%); color: #15803d; border-color: #86efac; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(21, 128, 61, 0.16); }
         .act-del { background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%); color: #b91c1c; border-color: #fca5a5; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(185, 28, 28, 0.16); }
         .status-msg { padding: 9px 12px; border-radius: 9px; font-size: 0.88rem; font-weight: 600; margin-bottom: 12px; display: none; background: #dcfce7; color: #166534; }
+        .admin-tabs { max-width: 1180px; margin: 0 auto 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+        .admin-tab { border: 1px solid rgba(15,23,42,0.12); background: #fff; color: #475569; padding: 8px 15px; border-radius: 10px; font-family: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+        .admin-tab.active { background: #15803d; color: #fff; border-color: #15803d; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; }
+        .badge-ok { background: #dcfce7; color: #166534; }
+        .badge-warn { background: #fef3c7; color: #92400e; }
+        .badge-off { background: #fee2e2; color: #b91c1c; }
+        .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .modal-bg[hidden] { display: none; }
+        .modal-box { background: #fff; width: 100%; max-width: 480px; border-radius: 16px; padding: 20px; box-shadow: 0 24px 50px rgba(15,23,42,0.28); max-height: 92vh; overflow-y: auto; }
+        .modal-box h3 { font-size: 1.05rem; color: #14532d; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(15,23,42,0.08); }
         @media (max-width: 920px) { .wrap { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
-    <div class="wrap">
+    <div class="admin-tabs">
+        <button type="button" class="admin-tab active" data-atab="teachers" onclick="switchAdminTab('teachers')">শিক্ষক তালিকা ও পোর্টাল অ্যাকাউন্ট</button>
+        <button type="button" class="admin-tab" data-atab="leaves" onclick="switchAdminTab('leaves')">নৈমিত্তিক ছুটি আবেদন (<span id="pendingLeaveBadge">০</span>)</button>
+    </div>
+
+    <div id="tabTeachersPane" class="wrap">
         <div class="card">
             <h2 id="formHeading">নতুন শিক্ষক / কর্মচারী যুক্ত করুন</h2>
             <div id="statusMsg" class="status-msg"></div>
@@ -95,7 +112,7 @@
                         <tr>
                             <th>ছবি</th>
                             <th>নাম ও পদবি</th>
-                            <th>বিষয়</th>
+                            <th>বিষয় ও পোর্টাল</th>
                             <th>ইনডেক্স ও মোবাইল</th>
                             <th style="text-align:right;">অ্যাকশন</th>
                         </tr>
@@ -106,9 +123,65 @@
         </div>
     </div>
 
+    <div id="tabLeavesPane" style="max-width:1180px; margin:0 auto;" hidden>
+        <div class="card">
+            <h2>শিক্ষকদের নৈমিত্তিক ছুটির (CL) আবেদনসমূহ</h2>
+            <div id="leaveStatusMsg" class="status-msg"></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>শিক্ষকের নাম ও ইনডেক্স</th>
+                            <th>তারিখ ও দিন</th>
+                            <th>কারণ</th>
+                            <th>অবস্থা</th>
+                            <th style="text-align:right;">সিদ্ধান্ত</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminLeavesBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="accountModalBg" class="modal-bg" hidden onclick="closeAccountModal()">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <h3 id="accModalTitle">শিক্ষক পোর্টাল অ্যাকাউন্ট</h3>
+            <form id="accountForm">
+                <input type="hidden" id="accTeacherId">
+                <div class="field">
+                    <label for="accPassword">পাসওয়ার্ড সেট/রিসেট করুন (অপরিবর্তিত রাখতে ফাঁকা রাখুন)</label>
+                    <input type="password" id="accPassword" placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড">
+                </div>
+                <div class="field">
+                    <label for="accSubjects">নম্বর আপডেটের অনুমোদিত বিষয় (কমা দিয়ে)</label>
+                    <input type="text" id="accSubjects" placeholder="যেমন: বাংলা, ইংরেজি বা আরবি">
+                </div>
+                <div class="field">
+                    <label for="accClasses">অনুমোদিত শ্রেণি (সব শ্রেণির জন্য ফাঁকা রাখুন)</label>
+                    <input type="text" id="accClasses" placeholder="যেমন: দাখিল ৮ম, দাখিল ৯ম">
+                </div>
+                <div class="field">
+                    <label for="accClQuota">বাৎসরিক নৈমিত্তিক ছুটি কোটা (দিন)</label>
+                    <input type="number" id="accClQuota" min="1" max="60" value="20">
+                </div>
+                <div class="field" style="display:flex; align-items:center; gap:8px;">
+                    <input type="checkbox" id="accIsActive" style="width:17px; height:17px;" checked>
+                    <label for="accIsActive" style="margin:0;">পোর্টাল অ্যাকাউন্ট সক্রিয় রাখুন</label>
+                </div>
+                <div style="display:flex; gap:8px; margin-top:12px;">
+                    <button type="submit" class="btn btn-primary" style="flex:1;">অ্যাকাউন্ট সংরক্ষণ</button>
+                    <button type="button" class="btn btn-cancel" style="display:inline-flex; flex:1; margin-top:0;" onclick="closeAccountModal()">বন্ধ করুন</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script src="/offline-sync.js"></script>
     <script>
         let teachers = <%- JSON.stringify(teachers || []) %>;
+        let accountsMeta = <%- JSON.stringify(typeof accountsMeta !== 'undefined' ? accountsMeta : {}) %>;
+        let leaveRequests = <%- JSON.stringify(typeof leaveRequests !== 'undefined' ? leaveRequests : []) %>;
 
         function bnNum(v) {
             const d = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
@@ -140,6 +213,14 @@
             }
             tbody.innerHTML = list.map(t => {
                 const photoSrc = t.photo && /^https?:\/\//i.test(t.photo) ? t.photo : ('/' + (t.photo || 'logo.png'));
+                const meta = accountsMeta[t.id] || {};
+                let accBadge = '<span class="badge badge-warn">পাসওয়ার্ড সেট নেই</span>';
+                if (meta.isActive === false) {
+                    accBadge = '<span class="badge badge-off">নিষ্ক্রিয়</span>';
+                } else if (meta.hasPassword) {
+                    accBadge = '<span class="badge badge-ok">পাসওয়ার্ড সক্রিয়</span>';
+                }
+                const subsTxt = (meta.assignedSubjects && meta.assignedSubjects.length) ? meta.assignedSubjects.join(', ') : (t.subject || '—');
                 return `
                     <tr>
                         <td><img src="${esc(photoSrc)}" alt="${esc(t.name)}" class="avatar" onerror="this.src='/logo.png'"></td>
@@ -147,13 +228,17 @@
                             <div style="font-weight:700; color:#0f172a;">${esc(t.name)}</div>
                             <div style="font-size:0.82rem; color:#475569;">${esc(t.designation)}</div>
                         </td>
-                        <td>${esc(t.subject || '—')}</td>
+                        <td>
+                            <div>${esc(subsTxt)}</div>
+                            <div style="margin-top:3px;">${accBadge}</div>
+                        </td>
                         <td>
                             <div>${esc(t.index_no || '—')}</div>
                             <div style="font-size:0.82rem; color:#475569;">${esc(t.mobile || '—')}</div>
                         </td>
                         <td>
                             <div class="act-group">
+                                <button type="button" class="act-btn act-acc" onclick="openAccountModal('${esc(t.id)}')">অ্যাকাউন্ট</button>
                                 <button type="button" class="act-btn act-edit" onclick="editTeacher('${esc(t.id)}')">এডিট</button>
                                 <button type="button" class="act-btn act-del" onclick="deleteTeacher('${esc(t.id)}')">ডিলিট</button>
                             </div>
@@ -161,6 +246,111 @@
                     </tr>
                 `;
             }).join('');
+        }
+
+        function switchAdminTab(tab) {
+            document.querySelectorAll('.admin-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-atab') === tab));
+            document.getElementById('tabTeachersPane').hidden = tab !== 'teachers';
+            document.getElementById('tabLeavesPane').hidden = tab !== 'leaves';
+        }
+
+        function openAccountModal(teacherId) {
+            const t = teachers.find(x => String(x.id) === String(teacherId));
+            if (!t) return;
+            const meta = accountsMeta[t.id] || {};
+            document.getElementById('accTeacherId').value = t.id;
+            document.getElementById('accModalTitle').textContent = (t.name || 'শিক্ষক') + ' (' + (t.index_no || 'ইনডেক্স নেই') + ')';
+            document.getElementById('accPassword').value = '';
+            document.getElementById('accSubjects').value = (meta.assignedSubjects || []).join(', ');
+            document.getElementById('accClasses').value = (meta.assignedClasses || []).join(', ');
+            document.getElementById('accClQuota').value = meta.casualLeaveQuota || 20;
+            document.getElementById('accIsActive').checked = meta.isActive !== false;
+            document.getElementById('accountModalBg').hidden = false;
+        }
+
+        function closeAccountModal() {
+            document.getElementById('accountModalBg').hidden = true;
+        }
+
+        document.getElementById('accountForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const payload = {
+                teacherId: document.getElementById('accTeacherId').value,
+                password: document.getElementById('accPassword').value.trim(),
+                assignedSubjects: document.getElementById('accSubjects').value,
+                assignedClasses: document.getElementById('accClasses').value,
+                casualLeaveQuota: document.getElementById('accClQuota').value,
+                isActive: document.getElementById('accIsActive').checked,
+            };
+            const res = await fetch('/api/admin/teacher-account', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showStatus(data.error || 'অ্যাকাউন্ট আপডেট করা যায়নি।');
+                return;
+            }
+            if (data.accountsMeta) accountsMeta = data.accountsMeta;
+            closeAccountModal();
+            renderTable();
+            showStatus(data.message || 'অ্যাকাউন্ট আপডেট হয়েছে।');
+        });
+
+        function renderAdminLeaves() {
+            const pendingCount = (leaveRequests || []).filter(x => x.status === 'pending').length;
+            document.getElementById('pendingLeaveBadge').textContent = bnNum(pendingCount);
+            const tbody = document.getElementById('adminLeavesBody');
+            if (!leaveRequests || !leaveRequests.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:24px; color:#64748b;">কোনো ছুটির আবেদন পাওয়া যায়নি।</td></tr>';
+                return;
+            }
+            const badgeMap = {
+                pending: '<span class="badge badge-warn">অপেক্ষমাণ</span>',
+                approved: '<span class="badge badge-ok">অনুমোদিত</span>',
+                rejected: '<span class="badge badge-off">নামঞ্জুর</span>',
+            };
+            tbody.innerHTML = leaveRequests.map(lr => {
+                const range = lr.endDate && lr.endDate !== lr.startDate ? (lr.startDate + ' → ' + lr.endDate) : lr.startDate;
+                return `
+                    <tr>
+                        <td>
+                            <div style="font-weight:700;">${esc(lr.teacherName)}</div>
+                            <div style="font-size:0.8rem; color:#475569;">ইনডেক্স: ${esc(lr.teacherIndex || '—')}</div>
+                        </td>
+                        <td>
+                            <div>${esc(range)}</div>
+                            <div style="font-weight:700; color:#15803d;">${bnNum(lr.days)} দিন</div>
+                        </td>
+                        <td>${esc(lr.reason)}</td>
+                        <td>${badgeMap[lr.status] || badgeMap.pending}</td>
+                        <td>
+                            <div class="act-group">
+                                <button type="button" class="act-btn act-acc" onclick="decideLeave('${esc(lr.id)}', 'approved')">অনুমোদন</button>
+                                <button type="button" class="act-btn act-del" onclick="decideLeave('${esc(lr.id)}', 'rejected')">নামঞ্জুর</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function decideLeave(id, status) {
+            const res = await fetch('/api/admin/teacher-leaves/' + encodeURIComponent(id) + '/decision', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status }),
+            });
+            const data = await res.json();
+            if (res.ok && data.leaveRequests) {
+                leaveRequests = data.leaveRequests;
+                renderAdminLeaves();
+                const msgEl = document.getElementById('leaveStatusMsg');
+                msgEl.textContent = data.message || 'সিদ্ধান্ত সংরক্ষিত হয়েছে।';
+                msgEl.style.display = 'block';
+                setTimeout(() => { msgEl.style.display = 'none'; }, 3500);
+            }
         }
 
         function editTeacher(id) {
@@ -315,6 +505,7 @@
         });
 
         renderTable();
+        renderAdminLeaves();
         hydrateOfflineTeachers();
     </script>
     <script src="/pwa.js" defer></script>

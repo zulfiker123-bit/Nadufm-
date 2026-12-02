@@ -1,0 +1,104 @@
+{
+  "accounts": {
+    "t_1": {
+      "passwordHash": "51fe88feaa98e61c0a9118c5f863c594:afce38f409d4f512eda973887abdf1d079cc7652c428c8a7d8ba99b918ef4530f4ce680088a5be2b2325fbb4954055c408c0ba438c352c47a169f9bcceb6ff63",
+      "isActive": true,
+      "casualLeaveQuota": 20,
+      "updatedAt": "2026-12-02T14:20:13.638Z"
+    },
+    "t_2": {
+      "passwordHash": "b81be43cd3bc9881c3e8702af1e33906:408f6ce6207a37addd18f6680e93dbefa9abb0e8470f4a42557467f6547918861f1334dccb7fdb23d3c6b217429acee89ae272d0c91a69b0784d6f1ab3e195a6",
+      "isActive": true,
+      "casualLeaveQuota": 20,
+      "updatedAt": "2026-12-02T14:20:13.873Z"
+    }
+  },
+  "lessonPlans": [
+    {
+      "id": "lp_1796221213798_08102e",
+      "teacherId": "t_1",
+      "className": "দাখিল ৮ম",
+      "subject": "বাংলা",
+      "topic": "ব্যাকরণ",
+      "targetDate": "2026-12-05",
+      "method": "",
+      "homework": "",
+      "status": "planned",
+      "createdAt": "2026-12-02T14:20:13.798Z",
+      "updatedAt": "2026-12-02T14:20:13.798Z"
+    }
+  ],
+  "reminders": [
+    {
+      "id": "rem_1796221213804_c1983c",
+      "teacherId": "t_1",
+      "title": "ক্লাস টেস্ট",
+      "className": "",
+      "subject": "",
+      "remindDate": "2026-12-06",
+      "remindTime": "10:00",
+      "note": "",
+      "done": false,
+      "createdAt": "2026-12-02T14:20:13.804Z"
+    }
+  ],
+  "syllabusEntries": [
+    {
+      "id": "syl_1796221213809_4c5c75",
+      "teacherId": "t_1",
+      "className": "দাখিল ৮ম",
+      "subject": "বাংলা",
+      "examTerm": "বার্ষিক ২০২৬",
+      "chapters": "অধ্যায় ১-৩",
+      "pageRef": "",
+      "completionPercent": 40,
+      "createdAt": "2026-12-02T14:20:13.809Z",
+      "updatedAt": "2026-12-02T14:20:13.809Z"
+    }
+  ],
+  "suggestions": [
+    {
+      "id": "sug_1796221213813_8c0707",
+      "teacherId": "t_1",
+      "title": "বাংলা সাজেশন",
+      "kind": "suggestion",
+      "className": "দাখিল ৮ম",
+      "subject": "বাংলা",
+      "examTerm": "বার্ষিক পরীক্ষা ২০২৬",
+      "totalMarks": "১০০",
+      "duration": "৩ ঘণ্টা",
+      "content": "১. রচনা...",
+      "createdAt": "2026-12-02T14:20:13.813Z",
+      "updatedAt": "2026-12-02T14:20:13.813Z"
+    }
+  ],
+  "leaveRequests": [
+    {
+      "id": "cl_1796221213819_51c453",
+      "teacherId": "t_1",
+      "teacherName": "মোহাম্মদ রমিজ উদ্দীন",
+      "teacherIndex": "K2004885",
+      "startDate": "2026-12-10",
+      "endDate": "2026-12-11",
+      "days": 2,
+      "reason": "পারিবারিক কাজ",
+      "status": "pending",
+      "adminNote": "",
+      "createdAt": "2026-12-02T14:20:13.819Z",
+      "decidedAt": null
+    }
+  ],
+  "notes": [
+    {
+      "id": "note_1796221213824_b30e9e",
+      "teacherId": "t_1",
+      "title": "নোট",
+      "category": "সাধারণ",
+      "color": "emerald",
+      "content": "মনে রাখার বিষয়",
+      "pinned": true,
+      "createdAt": "2026-12-02T14:20:13.824Z",
+      "updatedAt": "2026-12-02T14:20:13.824Z"
+    }
+  ]
+}

@@ -46,6 +46,20 @@ import {
   refreshExternalNotices,
   startExternalNoticeScheduler,
 } from './data/externalNotices.js';
+import {
+  DEFAULT_CASUAL_LEAVE_QUOTA,
+  loadTeacherPortalStore,
+  saveTeacherPortalStore,
+  normalizeIndexNo,
+  normalizeMobileDigits,
+  hashTeacherPassword,
+  verifyTeacherPassword,
+  getTeacherAssignedSubjects,
+  getTeacherAssignedClasses,
+  isSubjectAllowedForTeacher,
+  isClassAllowedForTeacher,
+  sanitizeTeacherPublicProfile,
+} from './data/teacherPortalStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -122,10 +136,12 @@ app.use((req, res, next) => {
   res.locals.iconSvg = iconSvg;
   res.locals.ICONS = ICONS;
   res.locals.isAdmin = Boolean(getValidAdminSession(req));
+  res.locals.isTeacher = Boolean(getValidTeacherSession(req));
   next();
 });
 
 const ADMIN_COOKIE_NAME = 'nadufm_admin_sid';
+const TEACHER_COOKIE_NAME = 'nadufm_teacher_sid';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const MAX_LOGIN_ATTEMPTS = 12;
@@ -133,6 +149,8 @@ const DEFAULT_ADMIN_SCRYPT = 'd469f1a8242713b974d298aae6a24578:ee415d053409ab438
 
 const adminSessions = new Map();
 const loginAttempts = new Map();
+const teacherSessions = new Map();
+const teacherLoginAttempts = new Map();
 
 function parseCookies(cookieHeader) {
   const out = {};
@@ -311,6 +329,302 @@ app.post(['/admin-logout', '/admin-logout.php'], verifySameOrigin, (req, res) =>
   }
   res.setHeader('Set-Cookie', buildAdminCookieHeader(req, '', 0));
   return res.redirect('/index.php');
+});
+
+function buildTeacherCookieHeader(req, token, maxAgeSeconds) {
+  const parts = [
+    `${TEACHER_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    `Max-Age=${maxAgeSeconds}`,
+  ];
+  if (isHttpsRequest(req)) {
+    parts.push('SameSite=None', 'Secure', 'Partitioned');
+  } else {
+    parts.push('SameSite=Lax');
+  }
+  return parts.join('; ');
+}
+
+function getSafeTeacherNextUrl(rawNext) {
+  const val = String(rawNext || '').trim();
+  if (!val || !val.startsWith('/') || val.startsWith('//') || val.startsWith('/\\')) {
+    return '/teacher-portal.php';
+  }
+  return val;
+}
+
+function findTeacherByIndex(indexInput) {
+  const target = normalizeIndexNo(indexInput);
+  if (!target) return null;
+  const portal = loadPortalStore();
+  return (portal.teachers || []).find((t) => normalizeIndexNo(t.index_no) === target) || null;
+}
+
+function findTeacherById(teacherId) {
+  const portal = loadPortalStore();
+  return (portal.teachers || []).find((t) => String(t.id) === String(teacherId)) || null;
+}
+
+function getValidTeacherSession(req) {
+  const cookies = parseCookies(req.headers.cookie);
+  const sid = cookies[TEACHER_COOKIE_NAME];
+  if (!sid) return null;
+  const sess = teacherSessions.get(sid);
+  if (!sess) return null;
+  if (Date.now() > sess.expiresAt) {
+    teacherSessions.delete(sid);
+    return null;
+  }
+  const teacher = findTeacherById(sess.teacherId);
+  if (!teacher) {
+    teacherSessions.delete(sid);
+    return null;
+  }
+  const tStore = loadTeacherPortalStore();
+  const account = tStore.accounts?.[teacher.id] || {};
+  if (account.isActive === false) {
+    teacherSessions.delete(sid);
+    return null;
+  }
+  return { sid, teacher, account, ...sess };
+}
+
+function requireTeacherPage(req, res, next) {
+  if (getValidTeacherSession(req)) {
+    return next();
+  }
+  const nextUrl = getSafeTeacherNextUrl(req.originalUrl);
+  return res.redirect(`/teacher-login.php?next=${encodeURIComponent(nextUrl)}`);
+}
+
+function requireTeacherApi(req, res, next) {
+  const sess = getValidTeacherSession(req);
+  if (!sess) {
+    return res.status(401).json({ error: 'শিক্ষক পোর্টালে লগইন প্রয়োজন। অনুগ্রহ করে পুনরায় লগইন করুন।' });
+  }
+  req.teacherSession = sess;
+  next();
+}
+
+function computeLeaveSummary(leaveRequests, teacherId, account) {
+  const quota = Number(account?.casualLeaveQuota) > 0
+    ? Number(account.casualLeaveQuota)
+    : DEFAULT_CASUAL_LEAVE_QUOTA;
+  const currentYear = String(new Date().getFullYear());
+  const mine = (leaveRequests || []).filter((l) => String(l.teacherId) === String(teacherId));
+  const yearFiltered = mine.filter((l) => String(l.startDate || l.createdAt || '').startsWith(currentYear));
+  const activeList = yearFiltered.length > 0 ? yearFiltered : mine;
+  const approvedDays = activeList
+    .filter((l) => l.status === 'approved')
+    .reduce((sum, l) => sum + (Number(l.days) || 0), 0);
+  const pendingDays = activeList
+    .filter((l) => l.status === 'pending')
+    .reduce((sum, l) => sum + (Number(l.days) || 0), 0);
+  const remainingDays = Math.max(0, quota - approvedDays);
+  return { quota, approvedDays, pendingDays, remainingDays };
+}
+
+function buildTeacherAccountsMeta(teachers, tStore) {
+  const meta = {};
+  for (const t of teachers || []) {
+    const acc = tStore.accounts?.[t.id] || {};
+    meta[t.id] = {
+      hasPassword: Boolean(acc.passwordHash),
+      assignedSubjects: getTeacherAssignedSubjects(t, acc),
+      assignedClasses: getTeacherAssignedClasses(acc),
+      casualLeaveQuota: Number(acc.casualLeaveQuota) > 0
+        ? Number(acc.casualLeaveQuota)
+        : DEFAULT_CASUAL_LEAVE_QUOTA,
+      isActive: acc.isActive !== false,
+    };
+  }
+  return meta;
+}
+
+app.get(['/teacher-login', '/teacher-login.php'], (req, res) => {
+  const nextUrl = getSafeTeacherNextUrl(req.query.next);
+  if (getValidTeacherSession(req)) {
+    return res.redirect(nextUrl);
+  }
+  res.render('teacher-login', {
+    pageTitle: 'শিক্ষক পোর্টাল লগইন - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
+    error: '',
+    nextUrl,
+    isEmbedded: req.query.embed === '1' || nextUrl.includes('embed=1'),
+  });
+});
+
+app.post(['/teacher-login', '/teacher-login.php'], verifySameOrigin, (req, res) => {
+  const nextUrl = getSafeTeacherNextUrl(req.body?.next || req.query.next);
+  const isEmbedded = req.query.embed === '1' || nextUrl.includes('embed=1');
+  const wantsJson = String(req.headers.accept || '').includes('application/json')
+    || String(req.headers['x-requested-with'] || '').toLowerCase() === 'xmlhttprequest';
+  const clientKey = String(req.ip || 'unknown');
+  const now = Date.now();
+  const attemptInfo = teacherLoginAttempts.get(clientKey);
+  if (attemptInfo && now < attemptInfo.resetAt && attemptInfo.count >= MAX_LOGIN_ATTEMPTS) {
+    const rateMsg = 'অতিরিক্ত ভুল চেষ্টার কারণে সাময়িকভাবে ব্লক করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।';
+    if (wantsJson) return res.status(429).json({ ok: false, error: rateMsg });
+    return res.status(429).render('teacher-login', {
+      pageTitle: 'শিক্ষক পোর্টাল লগইন',
+      error: rateMsg,
+      nextUrl,
+      isEmbedded,
+    });
+  }
+
+  const indexNo = String(req.body?.indexNo || '').trim();
+  const password = String(req.body?.password || '');
+  const teacher = findTeacherByIndex(indexNo);
+  const tStore = loadTeacherPortalStore();
+  const account = teacher ? (tStore.accounts?.[teacher.id] || {}) : null;
+
+  if (!teacher || !account || account.isActive === false || !account.passwordHash || !verifyTeacherPassword(password, account.passwordHash)) {
+    const nextCount = (!attemptInfo || now >= attemptInfo.resetAt) ? 1 : attemptInfo.count + 1;
+    teacherLoginAttempts.set(clientKey, {
+      count: nextCount,
+      resetAt: (!attemptInfo || now >= attemptInfo.resetAt) ? now + LOGIN_WINDOW_MS : attemptInfo.resetAt,
+    });
+    let errMsg = 'ইনডেক্স নম্বর বা পাসওয়ার্ড সঠিক নয়।';
+    if (teacher && account && account.isActive === false) {
+      errMsg = 'আপনার শিক্ষক অ্যাকাউন্টটি সাময়িকভাবে নিষ্ক্রিয় আছে। অ্যাডমিনের সাথে যোগাযোগ করুন।';
+    } else if (teacher && (!account || !account.passwordHash)) {
+      errMsg = 'এই ইনডেক্সের জন্য এখনো পাসওয়ার্ড সেট করা হয়নি। "প্রথমবার পাসওয়ার্ড সেট করুন" ট্যাব ব্যবহার করুন অথবা অ্যাডমিনের সহায়তা নিন।';
+    }
+    if (wantsJson) return res.status(401).json({ ok: false, error: errMsg });
+    return res.status(401).render('teacher-login', {
+      pageTitle: 'শিক্ষক পোর্টাল লগইন',
+      error: errMsg,
+      nextUrl,
+      isEmbedded,
+    });
+  }
+
+  teacherLoginAttempts.delete(clientKey);
+  const token = crypto.randomBytes(32).toString('hex');
+  teacherSessions.set(token, {
+    teacherId: teacher.id,
+    indexNo: normalizeIndexNo(teacher.index_no),
+    createdAt: now,
+    expiresAt: now + SESSION_TTL_MS,
+  });
+  res.setHeader('Set-Cookie', buildTeacherCookieHeader(req, token, Math.floor(SESSION_TTL_MS / 1000)));
+  if (wantsJson) {
+    return res.status(200).json({ ok: true, redirectTo: nextUrl });
+  }
+  return res.redirect(nextUrl);
+});
+
+app.post('/api/teacher/claim-password', verifySameOrigin, (req, res) => {
+  const clientKey = String(req.ip || 'unknown');
+  const now = Date.now();
+  const attemptInfo = teacherLoginAttempts.get(clientKey);
+  if (attemptInfo && now < attemptInfo.resetAt && attemptInfo.count >= MAX_LOGIN_ATTEMPTS) {
+    return res.status(429).json({ error: 'অতিরিক্ত চেষ্টার কারণে সাময়িকভাবে ব্লক করা হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।' });
+  }
+
+  const indexNo = String(req.body?.indexNo || '').trim();
+  const mobileInput = normalizeMobileDigits(req.body?.mobile || '');
+  const newPassword = String(req.body?.newPassword || '');
+  const nextUrl = getSafeTeacherNextUrl(req.body?.next);
+
+  if (!indexNo || !mobileInput || !newPassword) {
+    return res.status(400).json({ error: 'ইনডেক্স নম্বর, নিবন্ধিত মোবাইল নম্বর এবং নতুন পাসওয়ার্ড দিন।' });
+  }
+  if (newPassword.length < 6 || newPassword.length > 100) {
+    return res.status(400).json({ error: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' });
+  }
+
+  const teacher = findTeacherByIndex(indexNo);
+  if (!teacher) {
+    const nextCount = (!attemptInfo || now >= attemptInfo.resetAt) ? 1 : attemptInfo.count + 1;
+    teacherLoginAttempts.set(clientKey, {
+      count: nextCount,
+      resetAt: (!attemptInfo || now >= attemptInfo.resetAt) ? now + LOGIN_WINDOW_MS : attemptInfo.resetAt,
+    });
+    return res.status(404).json({ error: 'এই ইনডেক্স নম্বরের কোনো শিক্ষক তালিকাভুক্ত নেই।' });
+  }
+
+  const tStore = loadTeacherPortalStore();
+  const existingAcc = tStore.accounts?.[teacher.id] || {};
+  if (existingAcc.isActive === false) {
+    return res.status(403).json({ error: 'আপনার অ্যাকাউন্টটি নিষ্ক্রিয় আছে। অ্যাডমিনের সাথে যোগাযোগ করুন।' });
+  }
+  if (existingAcc.passwordHash) {
+    return res.status(409).json({ error: 'এই ইনডেক্সের পাসওয়ার্ড ইতিমধ্যে সেট করা আছে। পাসওয়ার্ড ভুলে গেলে অ্যাডমিনের মাধ্যমে রিসেট করুন।' });
+  }
+
+  const storedDigits = normalizeMobileDigits(teacher.mobile || '');
+  if (storedDigits.length < 6) {
+    return res.status(400).json({ error: 'তালিকায় আপনার পূর্ণ মোবাইল নম্বর সংরক্ষিত নেই। অনুগ্রহ করে অ্যাডমিন প্যানেল থেকে পাসওয়ার্ড সেট করে নিন।' });
+  }
+  const mobileMatches = mobileInput.length >= 6 && (
+    storedDigits === mobileInput
+    || storedDigits.endsWith(mobileInput)
+    || mobileInput.endsWith(storedDigits)
+  );
+  if (!mobileMatches) {
+    const nextCount = (!attemptInfo || now >= attemptInfo.resetAt) ? 1 : attemptInfo.count + 1;
+    teacherLoginAttempts.set(clientKey, {
+      count: nextCount,
+      resetAt: (!attemptInfo || now >= attemptInfo.resetAt) ? now + LOGIN_WINDOW_MS : attemptInfo.resetAt,
+    });
+    return res.status(401).json({ error: 'নিবন্ধিত মোবাইল নম্বর মেলেনি। সঠিক নম্বর দিন অথবা অ্যাডমিনের সহায়তা নিন।' });
+  }
+
+  tStore.accounts[teacher.id] = {
+    ...existingAcc,
+    passwordHash: hashTeacherPassword(newPassword),
+    isActive: true,
+    casualLeaveQuota: Number(existingAcc.casualLeaveQuota) > 0 ? Number(existingAcc.casualLeaveQuota) : DEFAULT_CASUAL_LEAVE_QUOTA,
+    updatedAt: new Date().toISOString(),
+  };
+  saveTeacherPortalStore(tStore);
+  teacherLoginAttempts.delete(clientKey);
+
+  const token = crypto.randomBytes(32).toString('hex');
+  teacherSessions.set(token, {
+    teacherId: teacher.id,
+    indexNo: normalizeIndexNo(teacher.index_no),
+    createdAt: now,
+    expiresAt: now + SESSION_TTL_MS,
+  });
+  res.setHeader('Set-Cookie', buildTeacherCookieHeader(req, token, Math.floor(SESSION_TTL_MS / 1000)));
+  return res.json({ ok: true, redirectTo: nextUrl });
+});
+
+app.post(['/teacher-logout', '/teacher-logout.php'], verifySameOrigin, (req, res) => {
+  const cookies = parseCookies(req.headers.cookie);
+  const sid = cookies[TEACHER_COOKIE_NAME];
+  if (sid) {
+    teacherSessions.delete(sid);
+  }
+  res.setHeader('Set-Cookie', buildTeacherCookieHeader(req, '', 0));
+  return res.redirect('/teacher-login.php');
+});
+
+app.post('/api/teacher/change-password', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const { teacher, account } = req.teacherSession;
+  const currentPassword = String(req.body?.currentPassword || '');
+  const newPassword = String(req.body?.newPassword || '');
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ error: 'বর্তমান এবং নতুন পাসওয়ার্ড দিন।' });
+  }
+  if (newPassword.length < 6 || newPassword.length > 100) {
+    return res.status(400).json({ error: 'নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' });
+  }
+  if (!account?.passwordHash || !verifyTeacherPassword(currentPassword, account.passwordHash)) {
+    return res.status(401).json({ error: 'বর্তমান পাসওয়ার্ড সঠিক নয়।' });
+  }
+  const tStore = loadTeacherPortalStore();
+  tStore.accounts[teacher.id] = {
+    ...(tStore.accounts?.[teacher.id] || {}),
+    passwordHash: hashTeacherPassword(newPassword),
+    updatedAt: new Date().toISOString(),
+  };
+  saveTeacherPortalStore(tStore);
+  return res.json({ ok: true, message: 'পাসওয়ার্ড সফলভাবে পরিবর্তন করা হয়েছে।' });
 });
 
 function formatClassLabel(name, classId = '') {
@@ -1115,8 +1429,132 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
 
 app.get(['/admin-teachers', '/admin-teachers.php'], requireAdminPage, (req, res) => {
   const portal = loadPortalStore();
+  const tStore = loadTeacherPortalStore();
+  const teachers = portal.teachers || [];
+  const teacherById = new Map(teachers.map((t) => [String(t.id), t]));
+  const accountsMeta = buildTeacherAccountsMeta(teachers, tStore);
+  const leaveRequests = (tStore.leaveRequests || [])
+    .slice()
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    .map((lr) => {
+      const t = teacherById.get(String(lr.teacherId));
+      return {
+        ...lr,
+        teacherName: t?.name || lr.teacherName || 'অজানা শিক্ষক',
+        teacherIndex: t?.index_no || lr.teacherIndex || '—',
+        teacherDesignation: t?.designation || '',
+      };
+    });
   res.render('admin-teachers', {
-    teachers: portal.teachers || [],
+    teachers,
+    accountsMeta,
+    leaveRequests,
+  });
+});
+
+app.post('/api/admin/teacher-account', requireAdminApi, verifySameOrigin, (req, res) => {
+  const portal = loadPortalStore();
+  const tStore = loadTeacherPortalStore();
+  const body = req.body || {};
+  const teacherId = String(body.teacherId || '').trim();
+  const teacher = (portal.teachers || []).find((t) => String(t.id) === teacherId);
+  if (!teacher) {
+    return res.status(404).json({ error: 'শিক্ষক পাওয়া যায়নি।' });
+  }
+
+  const current = tStore.accounts?.[teacherId] || {};
+  const next = { ...current };
+
+  if (body.clearPassword === true) {
+    delete next.passwordHash;
+  } else if (typeof body.password === 'string' && body.password.trim() !== '') {
+    const pw = body.password.trim();
+    if (pw.length < 6 || pw.length > 100) {
+      return res.status(400).json({ error: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' });
+    }
+    next.passwordHash = hashTeacherPassword(pw);
+  }
+
+  if (Array.isArray(body.assignedSubjects)) {
+    next.assignedSubjects = body.assignedSubjects.map((s) => String(s || '').trim()).filter(Boolean);
+  } else if (typeof body.assignedSubjects === 'string') {
+    next.assignedSubjects = body.assignedSubjects.split(/[,|\n]+/).map((s) => s.trim()).filter(Boolean);
+  }
+
+  if (Array.isArray(body.assignedClasses)) {
+    next.assignedClasses = body.assignedClasses.map((s) => String(s || '').trim()).filter(Boolean);
+  } else if (typeof body.assignedClasses === 'string') {
+    next.assignedClasses = body.assignedClasses.split(/[,|\n]+/).map((s) => s.trim()).filter(Boolean);
+  }
+
+  if (body.casualLeaveQuota !== undefined) {
+    const q = Number.parseInt(bnToEnNumber(String(body.casualLeaveQuota)), 10);
+    if (!Number.isNaN(q) && q >= 1 && q <= 60) {
+      next.casualLeaveQuota = q;
+    }
+  }
+
+  if (body.isActive !== undefined) {
+    next.isActive = Boolean(body.isActive);
+  } else if (next.isActive === undefined) {
+    next.isActive = true;
+  }
+
+  next.updatedAt = new Date().toISOString();
+  tStore.accounts[teacherId] = next;
+  saveTeacherPortalStore(tStore);
+
+  if (!next.isActive) {
+    for (const [sid, sess] of teacherSessions.entries()) {
+      if (String(sess.teacherId) === teacherId) teacherSessions.delete(sid);
+    }
+  }
+
+  res.json({
+    ok: true,
+    message: 'শিক্ষকের অ্যাকাউন্ট ও দায়িত্ব সফলভাবে আপডেট করা হয়েছে।',
+    accountsMeta: buildTeacherAccountsMeta(portal.teachers || [], tStore),
+  });
+});
+
+app.post('/api/admin/teacher-leaves/:id/decision', requireAdminApi, verifySameOrigin, (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const status = String(req.body?.status || '').trim();
+  const adminNote = String(req.body?.adminNote || '').trim();
+  if (!['approved', 'rejected'].includes(status)) {
+    return res.status(400).json({ error: 'সঠিক সিদ্ধান্ত নির্বাচন করুন (অনুমোদিত বা বাতিল)।' });
+  }
+  const tStore = loadTeacherPortalStore();
+  const idx = (tStore.leaveRequests || []).findIndex((l) => String(l.id) === id);
+  if (idx === -1) {
+    return res.status(404).json({ error: 'ছুটির আবেদন পাওয়া যায়নি।' });
+  }
+  tStore.leaveRequests[idx] = {
+    ...tStore.leaveRequests[idx],
+    status,
+    adminNote,
+    decidedAt: new Date().toISOString(),
+  };
+  saveTeacherPortalStore(tStore);
+
+  const portal = loadPortalStore();
+  const teacherById = new Map((portal.teachers || []).map((t) => [String(t.id), t]));
+  const leaveRequests = (tStore.leaveRequests || [])
+    .slice()
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    .map((lr) => {
+      const t = teacherById.get(String(lr.teacherId));
+      return {
+        ...lr,
+        teacherName: t?.name || lr.teacherName || 'অজানা শিক্ষক',
+        teacherIndex: t?.index_no || lr.teacherIndex || '—',
+        teacherDesignation: t?.designation || '',
+      };
+    });
+  res.json({
+    ok: true,
+    message: status === 'approved' ? 'ছুটির আবেদন অনুমোদন করা হয়েছে।' : 'ছুটির আবেদন নামঞ্জুর করা হয়েছে।',
+    leaveRequests,
   });
 });
 
@@ -2869,6 +3307,641 @@ app.all(['/student-search', '/student-search.php'], (req, res) => {
     classMap,
     convertToBengali,
   });
+});
+
+// Teacher Portal Routes & APIs
+app.get(['/teacher-portal', '/teacher-portal.php', '/teacher.php'], requireTeacherPage, (req, res) => {
+  const sess = getValidTeacherSession(req);
+  res.render('teacher-portal', {
+    pageTitle: 'শিক্ষক পোর্টাল - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
+    teacherProfile: sanitizeTeacherPublicProfile(sess.teacher, sess.account),
+  });
+});
+
+app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
+  const { teacher, account } = req.teacherSession;
+  const portal = loadPortalStore();
+  const tStore = loadTeacherPortalStore();
+  const excelStore = loadExcelStore();
+
+  const students = getUnifiedStudents().map((s) => ({
+    id: s.id || '',
+    name: s.name || '',
+    roll: s.roll || '',
+    classId: s.classId || '',
+    className: s.className || '',
+    father: s.father || '',
+    mother: s.mother || '',
+    mobile: s.mobile || '',
+    dob: s.dob || '',
+    address: s.address || '',
+    photo: s.photo || '',
+  }));
+
+  const examsMap = (excelStore.results && excelStore.results.exams) || {};
+  const exams = Object.values(examsMap).map((ex) => {
+    const classAllowed = isClassAllowedForTeacher(account, ex);
+    const cols = Array.isArray(ex.columns) ? ex.columns : [];
+    const editableColumnKeys = classAllowed
+      ? cols.filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label)).map((c) => c.key)
+      : [];
+    return {
+      id: ex.id,
+      classId: ex.classId || '',
+      className: ex.className || '',
+      examName: ex.examName || '',
+      year: ex.year || '',
+      published: Boolean(ex.published),
+      columns: cols,
+      mapping: ex.mapping || {},
+      rows: Array.isArray(ex.rows) ? ex.rows : [],
+      computed: computeResultSheet(ex),
+      classAllowed,
+      editableColumnKeys,
+    };
+  });
+
+  const tid = String(teacher.id);
+  const lessonPlans = (tStore.lessonPlans || [])
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+  const reminders = (tStore.reminders || [])
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b) => `${a.remindDate || ''} ${a.remindTime || ''}`.localeCompare(`${b.remindDate || ''} ${b.remindTime || ''}`));
+  const syllabusEntries = (tStore.syllabusEntries || [])
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+  const suggestions = (tStore.suggestions || [])
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+  const leaveRequests = (tStore.leaveRequests || [])
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  const notes = (tStore.notes || [])
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b) => {
+      if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
+      return String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || ''));
+    });
+
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    teacher: sanitizeTeacherPublicProfile(teacher, account),
+    students,
+    classMap,
+    exams,
+    notices: getNoticesForBoard(),
+    headlines: getHeadlines(),
+    routines: portal.routines || [],
+    officialSyllabus: portal.syllabus || [],
+    lessonPlans,
+    reminders,
+    syllabusEntries,
+    suggestions,
+    leaveRequests,
+    leaveSummary: computeLeaveSummary(tStore.leaveRequests, tid, account),
+    notes,
+  });
+});
+
+app.post('/api/teacher/results/update-marks', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const { teacher, account } = req.teacherSession;
+  const examId = String(req.body?.examId || '').trim();
+  const updates = Array.isArray(req.body?.updates) ? req.body.updates : [];
+  if (!examId || updates.length === 0) {
+    return res.status(400).json({ error: 'পরীক্ষা ও পরিবর্তিত নম্বর প্রদান করুন।' });
+  }
+
+  const store = loadExcelStore();
+  const exam = store.results?.exams?.[examId];
+  if (!exam) {
+    return res.status(404).json({ error: 'নির্বাচিত পরীক্ষার শিট পাওয়া যায়নি।' });
+  }
+
+  if (!isClassAllowedForTeacher(account, exam)) {
+    return res.status(403).json({ error: 'আপনার জন্য নির্ধারিত শ্রেণি ব্যতীত অন্য শ্রেণির নম্বর পরিবর্তন করা যাবে না।' });
+  }
+
+  const cols = Array.isArray(exam.columns) ? exam.columns : [];
+  const colByKey = new Map(cols.map((c) => [String(c.key), c]));
+  const editableKeys = new Set(
+    cols
+      .filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label))
+      .map((c) => String(c.key))
+  );
+
+  if (editableKeys.size === 0) {
+    return res.status(403).json({ error: 'এই পরীক্ষায় আপনার নির্ধারিত কোনো বিষয়ের কলাম পাওয়া যায়নি।' });
+  }
+
+  const rows = Array.isArray(exam.rows) ? exam.rows.map((r) => ({ ...r })) : [];
+
+  for (const u of updates) {
+    const colKey = String(u?.colKey || '');
+    if (!editableKeys.has(colKey)) {
+      return res.status(403).json({ error: 'অননুমোদিত বিষয়! আপনি শুধুমাত্র আপনার নিজ বিষয়ের নম্বর আপডেট করতে পারবেন।' });
+    }
+    const col = colByKey.get(colKey);
+    const fullMarks = Number(col?.fullMarks) > 0 ? Number(col.fullMarks) : 100;
+
+    let targetIdx = -1;
+    if (u?.rowId) {
+      targetIdx = rows.findIndex((r) => String(r._id || '') === String(u.rowId));
+    }
+    if (targetIdx === -1 && Number.isInteger(u?.rowIndex) && u.rowIndex >= 0 && u.rowIndex < rows.length) {
+      targetIdx = u.rowIndex;
+    }
+    if (targetIdx === -1) {
+      return res.status(400).json({ error: 'শিক্ষার্থীর সারি খুঁজে পাওয়া যায়নি।' });
+    }
+
+    const rawStr = String(u?.value ?? '').trim();
+    if (rawStr === '') {
+      rows[targetIdx][colKey] = '';
+    } else if (/^(?:abs|absent|অনুপস্থিত|অনু)$/i.test(rawStr)) {
+      rows[targetIdx][colKey] = 'Abs';
+    } else {
+      const enNum = Number(bnToEnNumber(rawStr));
+      if (!Number.isFinite(enNum) || enNum < 0 || enNum > fullMarks) {
+        return res.status(400).json({
+          error: `"${col?.label || colKey}" বিষয়ের নম্বর ০ থেকে ${convertToBengali(fullMarks)} এর মধ্যে হতে হবে।`,
+        });
+      }
+      rows[targetIdx][colKey] = String(Math.round(enNum * 100) / 100);
+    }
+  }
+
+  exam.rows = rows;
+  exam.updatedAt = new Date().toISOString();
+  store.results.exams[examId] = exam;
+  saveExcelStore(store);
+
+  res.json({
+    ok: true,
+    message: 'আপনার বিষয়ের নম্বর সফলভাবে আপডেট করা হয়েছে এবং ফলাফল পুনর্গণনা সম্পন্ন হয়েছে।',
+    exam: {
+      id: exam.id,
+      classId: exam.classId || '',
+      className: exam.className || '',
+      examName: exam.examName || '',
+      year: exam.year || '',
+      published: Boolean(exam.published),
+      columns: cols,
+      mapping: exam.mapping || {},
+      rows: exam.rows,
+      computed: computeResultSheet(exam),
+      classAllowed: true,
+      editableColumnKeys: Array.from(editableKeys),
+    },
+  });
+});
+
+// Teacher Lesson Plans
+app.post('/api/teacher/lesson-plans', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const { teacher } = req.teacherSession;
+  const tid = String(teacher.id);
+  const b = req.body || {};
+  const className = String(b.className || '').trim();
+  const subject = String(b.subject || '').trim();
+  const topic = String(b.topic || '').trim();
+  if (!className || !subject || !topic) {
+    return res.status(400).json({ error: 'শ্রেণি, বিষয় এবং পাঠের শিরোনাম আবশ্যক।' });
+  }
+
+  const tStore = loadTeacherPortalStore();
+  const now = new Date().toISOString();
+  const status = ['planned', 'in-progress', 'completed'].includes(String(b.status))
+    ? String(b.status)
+    : 'planned';
+  const id = b.id ? String(b.id).trim() : '';
+
+  if (id) {
+    const idx = tStore.lessonPlans.findIndex((x) => String(x.id) === id);
+    if (idx === -1 || String(tStore.lessonPlans[idx].teacherId) !== tid) {
+      return res.status(404).json({ error: 'পাঠ পরিকল্পনা পাওয়া যায়নি।' });
+    }
+    tStore.lessonPlans[idx] = {
+      ...tStore.lessonPlans[idx],
+      className,
+      subject,
+      topic,
+      targetDate: String(b.targetDate || '').trim(),
+      method: String(b.method || '').trim(),
+      homework: String(b.homework || '').trim(),
+      status,
+      updatedAt: now,
+    };
+  } else {
+    tStore.lessonPlans.unshift({
+      id: `lp_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      teacherId: tid,
+      className,
+      subject,
+      topic,
+      targetDate: String(b.targetDate || '').trim(),
+      method: String(b.method || '').trim(),
+      homework: String(b.homework || '').trim(),
+      status,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+  saveTeacherPortalStore(tStore);
+  const lessonPlans = tStore.lessonPlans
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => String(b2.updatedAt || b2.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+  res.json({ ok: true, lessonPlans });
+});
+
+app.patch('/api/teacher/lesson-plans/:id/status', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const id = String(req.params.id || '');
+  const status = String(req.body?.status || '').trim();
+  if (!['planned', 'in-progress', 'completed'].includes(status)) {
+    return res.status(400).json({ error: 'অবৈধ অবস্থা।' });
+  }
+  const tStore = loadTeacherPortalStore();
+  const idx = tStore.lessonPlans.findIndex((x) => String(x.id) === id && String(x.teacherId) === tid);
+  if (idx === -1) return res.status(404).json({ error: 'পাঠ পরিকল্পনা পাওয়া যায়নি।' });
+  tStore.lessonPlans[idx].status = status;
+  tStore.lessonPlans[idx].updatedAt = new Date().toISOString();
+  saveTeacherPortalStore(tStore);
+  const lessonPlans = tStore.lessonPlans
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => String(b2.updatedAt || b2.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+  res.json({ ok: true, lessonPlans });
+});
+
+app.delete('/api/teacher/lesson-plans/:id', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const id = String(req.params.id || '');
+  const tStore = loadTeacherPortalStore();
+  const exists = tStore.lessonPlans.some((x) => String(x.id) === id && String(x.teacherId) === tid);
+  if (!exists) return res.status(404).json({ error: 'পাঠ পরিকল্পনা পাওয়া যায়নি।' });
+  tStore.lessonPlans = tStore.lessonPlans.filter((x) => !(String(x.id) === id && String(x.teacherId) === tid));
+  saveTeacherPortalStore(tStore);
+  const lessonPlans = tStore.lessonPlans
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => String(b2.updatedAt || b2.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+  res.json({ ok: true, lessonPlans });
+});
+
+// Teacher Class Reminders
+app.post('/api/teacher/reminders', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const b = req.body || {};
+  const title = String(b.title || '').trim();
+  const remindDate = String(b.remindDate || '').trim();
+  if (!title || !remindDate) {
+    return res.status(400).json({ error: 'রিমাইন্ডার শিরোনাম ও তারিখ দিন।' });
+  }
+  const tStore = loadTeacherPortalStore();
+  tStore.reminders.unshift({
+    id: `rem_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+    teacherId: tid,
+    title,
+    className: String(b.className || '').trim(),
+    subject: String(b.subject || '').trim(),
+    remindDate,
+    remindTime: String(b.remindTime || '09:00').trim(),
+    note: String(b.note || '').trim(),
+    done: false,
+    createdAt: new Date().toISOString(),
+  });
+  saveTeacherPortalStore(tStore);
+  const reminders = tStore.reminders
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => `${a.remindDate || ''} ${a.remindTime || ''}`.localeCompare(`${b2.remindDate || ''} ${b2.remindTime || ''}`));
+  res.json({ ok: true, reminders });
+});
+
+app.patch('/api/teacher/reminders/:id/toggle', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const id = String(req.params.id || '');
+  const tStore = loadTeacherPortalStore();
+  const idx = tStore.reminders.findIndex((x) => String(x.id) === id && String(x.teacherId) === tid);
+  if (idx === -1) return res.status(404).json({ error: 'রিমাইন্ডার পাওয়া যায়নি।' });
+  tStore.reminders[idx].done = !tStore.reminders[idx].done;
+  saveTeacherPortalStore(tStore);
+  const reminders = tStore.reminders
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => `${a.remindDate || ''} ${a.remindTime || ''}`.localeCompare(`${b2.remindDate || ''} ${b2.remindTime || ''}`));
+  res.json({ ok: true, reminders });
+});
+
+app.delete('/api/teacher/reminders/:id', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const id = String(req.params.id || '');
+  const tStore = loadTeacherPortalStore();
+  const exists = tStore.reminders.some((x) => String(x.id) === id && String(x.teacherId) === tid);
+  if (!exists) return res.status(404).json({ error: 'রিমাইন্ডার পাওয়া যায়নি।' });
+  tStore.reminders = tStore.reminders.filter((x) => !(String(x.id) === id && String(x.teacherId) === tid));
+  saveTeacherPortalStore(tStore);
+  const reminders = tStore.reminders
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => `${a.remindDate || ''} ${a.remindTime || ''}`.localeCompare(`${b2.remindDate || ''} ${b2.remindTime || ''}`));
+  res.json({ ok: true, reminders });
+});
+
+// Teacher Subject-wise Syllabus Entries
+app.post('/api/teacher/syllabus', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const b = req.body || {};
+  const className = String(b.className || '').trim();
+  const subject = String(b.subject || '').trim();
+  const chapters = String(b.chapters || '').trim();
+  if (!className || !subject || !chapters) {
+    return res.status(400).json({ error: 'শ্রেণি, বিষয় এবং অধ্যায়/পাঠ্যসূচি লিখুন।' });
+  }
+  const pctRaw = Number.parseInt(bnToEnNumber(String(b.completionPercent ?? '0')), 10);
+  const completionPercent = Number.isNaN(pctRaw) ? 0 : Math.max(0, Math.min(100, pctRaw));
+  const tStore = loadTeacherPortalStore();
+  const now = new Date().toISOString();
+  const id = b.id ? String(b.id).trim() : '';
+
+  if (id) {
+    const idx = tStore.syllabusEntries.findIndex((x) => String(x.id) === id && String(x.teacherId) === tid);
+    if (idx === -1) return res.status(404).json({ error: 'সিলেবাস এন্ট্রি পাওয়া যায়নি।' });
+    tStore.syllabusEntries[idx] = {
+      ...tStore.syllabusEntries[idx],
+      className,
+      subject,
+      examTerm: String(b.examTerm || 'বার্ষিক ২০২৬').trim(),
+      chapters,
+      pageRef: String(b.pageRef || '').trim(),
+      completionPercent,
+      updatedAt: now,
+    };
+  } else {
+    tStore.syllabusEntries.unshift({
+      id: `syl_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      teacherId: tid,
+      className,
+      subject,
+      examTerm: String(b.examTerm || 'বার্ষিক ২০২৬').trim(),
+      chapters,
+      pageRef: String(b.pageRef || '').trim(),
+      completionPercent,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+  saveTeacherPortalStore(tStore);
+  const syllabusEntries = tStore.syllabusEntries
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => String(b2.updatedAt || b2.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+  res.json({ ok: true, syllabusEntries });
+});
+
+app.delete('/api/teacher/syllabus/:id', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const id = String(req.params.id || '');
+  const tStore = loadTeacherPortalStore();
+  const exists = tStore.syllabusEntries.some((x) => String(x.id) === id && String(x.teacherId) === tid);
+  if (!exists) return res.status(404).json({ error: 'সিলেবাস এন্ট্রি পাওয়া যায়নি।' });
+  tStore.syllabusEntries = tStore.syllabusEntries.filter((x) => !(String(x.id) === id && String(x.teacherId) === tid));
+  saveTeacherPortalStore(tStore);
+  const syllabusEntries = tStore.syllabusEntries
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => String(b2.updatedAt || b2.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+  res.json({ ok: true, syllabusEntries });
+});
+
+// Teacher Question Papers & Exam Suggestions
+app.post('/api/teacher/suggestions', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const b = req.body || {};
+  const title = String(b.title || '').trim();
+  const className = String(b.className || '').trim();
+  const subject = String(b.subject || '').trim();
+  const content = String(b.content || '').trim();
+  const kind = b.kind === 'question' ? 'question' : 'suggestion';
+  if (!title || !className || !subject || !content) {
+    return res.status(400).json({ error: 'শিরোনাম, শ্রেণি, বিষয় এবং প্রশ্ন/সাজেশন বিবরণ লিখুন।' });
+  }
+  const tStore = loadTeacherPortalStore();
+  const now = new Date().toISOString();
+  const id = b.id ? String(b.id).trim() : '';
+
+  if (id) {
+    const idx = tStore.suggestions.findIndex((x) => String(x.id) === id && String(x.teacherId) === tid);
+    if (idx === -1) return res.status(404).json({ error: 'ডকুমেন্ট পাওয়া যায়নি।' });
+    tStore.suggestions[idx] = {
+      ...tStore.suggestions[idx],
+      title,
+      kind,
+      className,
+      subject,
+      examTerm: String(b.examTerm || 'বার্ষিক পরীক্ষা ২০২৬').trim(),
+      totalMarks: String(b.totalMarks || '১০০').trim(),
+      duration: String(b.duration || '৩ ঘণ্টা').trim(),
+      content,
+      updatedAt: now,
+    };
+  } else {
+    tStore.suggestions.unshift({
+      id: `sug_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      teacherId: tid,
+      title,
+      kind,
+      className,
+      subject,
+      examTerm: String(b.examTerm || 'বার্ষিক পরীক্ষা ২০২৬').trim(),
+      totalMarks: String(b.totalMarks || '১০০').trim(),
+      duration: String(b.duration || '৩ ঘণ্টা').trim(),
+      content,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+  saveTeacherPortalStore(tStore);
+  const suggestions = tStore.suggestions
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => String(b2.updatedAt || b2.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+  res.json({ ok: true, suggestions });
+});
+
+app.delete('/api/teacher/suggestions/:id', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const id = String(req.params.id || '');
+  const tStore = loadTeacherPortalStore();
+  const exists = tStore.suggestions.some((x) => String(x.id) === id && String(x.teacherId) === tid);
+  if (!exists) return res.status(404).json({ error: 'ডকুমেন্ট পাওয়া যায়নি।' });
+  tStore.suggestions = tStore.suggestions.filter((x) => !(String(x.id) === id && String(x.teacherId) === tid));
+  saveTeacherPortalStore(tStore);
+  const suggestions = tStore.suggestions
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => String(b2.updatedAt || b2.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+  res.json({ ok: true, suggestions });
+});
+
+// Teacher Casual Leaves (CL)
+app.post('/api/teacher/leaves', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const { teacher, account } = req.teacherSession;
+  const tid = String(teacher.id);
+  const b = req.body || {};
+  const startDate = String(b.startDate || '').trim();
+  const endDate = String(b.endDate || startDate).trim();
+  const reason = String(b.reason || '').trim();
+  let days = Number.parseInt(bnToEnNumber(String(b.days || '')), 10);
+
+  if (!startDate || !reason) {
+    return res.status(400).json({ error: 'ছুটির তারিখ এবং কারণ লিখুন।' });
+  }
+  if (Number.isNaN(days) || days < 1) {
+    const sTime = Date.parse(startDate);
+    const eTime = Date.parse(endDate || startDate);
+    if (!Number.isNaN(sTime) && !Number.isNaN(eTime) && eTime >= sTime) {
+      days = Math.round((eTime - sTime) / (24 * 60 * 60 * 1000)) + 1;
+    } else {
+      days = 1;
+    }
+  }
+  if (days < 1 || days > 20) {
+    return res.status(400).json({ error: 'নৈমিত্তিক ছুটি ১ থেকে ২০ দিনের মধ্যে হতে হবে।' });
+  }
+
+  const tStore = loadTeacherPortalStore();
+  const summary = computeLeaveSummary(tStore.leaveRequests, tid, account);
+  if (days > summary.remainingDays) {
+    return res.status(400).json({
+      error: `আপনার অবশিষ্ট নৈমিত্তিক ছুটি (${convertToBengali(summary.remainingDays)} দিন) এর চেয়ে বেশি দিনের আবেদন করা যাবে না।`,
+    });
+  }
+
+  tStore.leaveRequests.unshift({
+    id: `cl_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+    teacherId: tid,
+    teacherName: teacher.name || '',
+    teacherIndex: teacher.index_no || '',
+    startDate,
+    endDate: endDate || startDate,
+    days,
+    reason,
+    status: 'pending',
+    adminNote: '',
+    createdAt: new Date().toISOString(),
+    decidedAt: null,
+  });
+  saveTeacherPortalStore(tStore);
+
+  const leaveRequests = tStore.leaveRequests
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => String(b2.createdAt || '').localeCompare(String(a.createdAt || '')));
+  res.json({
+    ok: true,
+    leaveRequests,
+    leaveSummary: computeLeaveSummary(tStore.leaveRequests, tid, account),
+  });
+});
+
+app.delete('/api/teacher/leaves/:id', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const { teacher, account } = req.teacherSession;
+  const tid = String(teacher.id);
+  const id = String(req.params.id || '');
+  const tStore = loadTeacherPortalStore();
+  const target = tStore.leaveRequests.find((x) => String(x.id) === id && String(x.teacherId) === tid);
+  if (!target) return res.status(404).json({ error: 'ছুটির আবেদন পাওয়া যায়নি।' });
+  if (target.status !== 'pending') {
+    return res.status(400).json({ error: 'সিদ্ধান্ত হয়ে যাওয়া আবেদন মুছে ফেলা যাবে না।' });
+  }
+  tStore.leaveRequests = tStore.leaveRequests.filter((x) => !(String(x.id) === id && String(x.teacherId) === tid));
+  saveTeacherPortalStore(tStore);
+
+  const leaveRequests = tStore.leaveRequests
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => String(b2.createdAt || '').localeCompare(String(a.createdAt || '')));
+  res.json({
+    ok: true,
+    leaveRequests,
+    leaveSummary: computeLeaveSummary(tStore.leaveRequests, tid, account),
+  });
+});
+
+// Teacher Personal Notebook
+app.post('/api/teacher/notes', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const b = req.body || {};
+  const title = String(b.title || '').trim();
+  const content = String(b.content || '').trim();
+  if (!title && !content) {
+    return res.status(400).json({ error: 'নোটের শিরোনাম বা বিবরণ লিখুন।' });
+  }
+  const color = ['emerald', 'amber', 'sky', 'rose', 'violet'].includes(String(b.color))
+    ? String(b.color)
+    : 'emerald';
+  const tStore = loadTeacherPortalStore();
+  const now = new Date().toISOString();
+  const id = b.id ? String(b.id).trim() : '';
+
+  if (id) {
+    const idx = tStore.notes.findIndex((x) => String(x.id) === id && String(x.teacherId) === tid);
+    if (idx === -1) return res.status(404).json({ error: 'নোট পাওয়া যায়নি।' });
+    tStore.notes[idx] = {
+      ...tStore.notes[idx],
+      title: title || 'শিরোনামহীন নোট',
+      category: String(b.category || 'সাধারণ').trim(),
+      color,
+      content,
+      pinned: Boolean(b.pinned),
+      updatedAt: now,
+    };
+  } else {
+    tStore.notes.unshift({
+      id: `note_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      teacherId: tid,
+      title: title || 'শিরোনামহীন নোট',
+      category: String(b.category || 'সাধারণ').trim(),
+      color,
+      content,
+      pinned: Boolean(b.pinned),
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+  saveTeacherPortalStore(tStore);
+  const notes = tStore.notes
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => {
+      if (Boolean(b2.pinned) !== Boolean(a.pinned)) return b2.pinned ? 1 : -1;
+      return String(b2.updatedAt || b2.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || ''));
+    });
+  res.json({ ok: true, notes });
+});
+
+app.patch('/api/teacher/notes/:id/pin', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const id = String(req.params.id || '');
+  const tStore = loadTeacherPortalStore();
+  const idx = tStore.notes.findIndex((x) => String(x.id) === id && String(x.teacherId) === tid);
+  if (idx === -1) return res.status(404).json({ error: 'নোট পাওয়া যায়নি।' });
+  tStore.notes[idx].pinned = !tStore.notes[idx].pinned;
+  tStore.notes[idx].updatedAt = new Date().toISOString();
+  saveTeacherPortalStore(tStore);
+  const notes = tStore.notes
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => {
+      if (Boolean(b2.pinned) !== Boolean(a.pinned)) return b2.pinned ? 1 : -1;
+      return String(b2.updatedAt || b2.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || ''));
+    });
+  res.json({ ok: true, notes });
+});
+
+app.delete('/api/teacher/notes/:id', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const id = String(req.params.id || '');
+  const tStore = loadTeacherPortalStore();
+  const exists = tStore.notes.some((x) => String(x.id) === id && String(x.teacherId) === tid);
+  if (!exists) return res.status(404).json({ error: 'নোট পাওয়া যায়নি।' });
+  tStore.notes = tStore.notes.filter((x) => !(String(x.id) === id && String(x.teacherId) === tid));
+  saveTeacherPortalStore(tStore);
+  const notes = tStore.notes
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => {
+      if (Boolean(b2.pinned) !== Boolean(a.pinned)) return b2.pinned ? 1 : -1;
+      return String(b2.updatedAt || b2.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || ''));
+    });
+  res.json({ ok: true, notes });
 });
 
 const server = app.listen(PORT, HOST, () => {

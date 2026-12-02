@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title><%= typeof pageTitle !== 'undefined' ? pageTitle : 'শিক্ষক পোর্টাল' %></title>
+    <link rel="shortcut icon" href="/logo.png" type="image/x-icon">
+    <link rel="icon" href="/pwa-192x192.png" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta name="theme-color" content="#15803d">
+    <link rel="stylesheet" href="/fonts.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Kalpurush', sans-serif;
+            background: #f3f6f4;
+            color: #0f172a;
+            min-height: 100vh;
+        }
+        button, input, select, textarea { font-family: inherit; }
+        .tp-shell {
+            display: grid;
+            grid-template-columns: 268px 1fr;
+            min-height: 100vh;
+        }
+        .tp-sidebar {
+            background: #ffffff;
+            border-right: 1px solid rgba(15, 23, 42, 0.08);
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 30;
+        }
+        .tp-brand {
+            padding: 18px 16px;
+            background: linear-gradient(135deg, #064e3b 0%, #15803d 100%);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+        .tp-brand img {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            background: #fff;
+            padding: 2px;
+            object-fit: contain;
+        }
+        .tp-brand h2 { font-size: 1rem; font-weight: 700; line-height: 1.25; }
+        .tp-brand p { font-size: 0.78rem; opacity: 0.88; }
+        .tp-nav {
+            padding: 12px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+        }
+        .tp-nav-btn {
+            border: none;
+            background: transparent;
+            color: #334155;
+            padding: 10px 12px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.93rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.14s ease, color 0.14s ease;
+        }
+        .tp-nav-btn:hover { background: #f1f5f3; color: #14532d; }
+        .tp-nav-btn.active {
+            background: #dcfce7;
+            color: #14532d;
+            font-weight: 700;
+        }
+        .tp-nav-badge {
+            margin-left: auto;
+            background: #15803d;
+            color: #fff;
+            font-size: 0.74rem;
+            padding: 1px 7px;
+            border-radius: 999px;
+        }
+        .tp-sidebar-foot {
+            padding: 12px 10px 16px;
+            border-top: 1px solid rgba(15, 23, 42, 0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .tp-foot-link, .tp-logout-btn {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 9px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .tp-foot-link {
+            background: #f8faf9;
+            color: #1e293b;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+        }
+        .tp-logout-btn {
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+
+        .tp-main {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .tp-topbar {
+            background: #ffffff;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+            padding: 12px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+        .tp-top-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .tp-menu-btn {
+            display: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 9px;
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            background: #f8faf9;
+            color: #14532d;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .tp-top-title h1 { font-size: 1.15rem; font-weight: 700; color: #14532d; }
+        .tp-top-title p { font-size: 0.8rem; color: #64748b; }
+        .tp-top-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .tp-top-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 1px solid rgba(15, 23, 42, 0.12);
+        }
+        .tp-top-meta { text-align: right; }
+        .tp-top-meta strong { display: block; font-size: 0.9rem; color: #0f172a; }
+        .tp-top-meta span { font-size: 0.78rem; color: #15803d; font-weight: 700; }
+
+        .tp-content {
+            padding: 20px 22px 42px;
+            max-width: 1260px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        .tp-toast {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            z-index: 100;
+            background: #14532d;
+            color: #ffffff;
+            padding: 12px 18px;
+            border-radius: 11px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+            max-width: 380px;
+        }
+        .tp-toast.is-error { background: #b91c1c; }
+
+        .tp-grid-2 { display: grid; grid-template-columns: 360px 1fr; gap: 18px; align-items: start; }
+        .tp-grid-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+        .tp-card {
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.08);
+        }
+        .tp-card + .tp-card { margin-top: 16px; }
+        .tp-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding-bottom: 11px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .tp-card-head h2, .tp-card-head h3 {
+            font-size: 1.04rem;
+            font-weight: 700;
+            color: #14532d;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .stat-box {
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-radius: 14px;
+            padding: 15px 16px;
+        }
+        .stat-box span { display: block; font-size: 0.84rem; color: #64748b; font-weight: 600; }
+        .stat-box strong { display: block; font-size: 1.55rem; color: #14532d; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+        .profile-hero {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .profile-photo {
+            width: 80px;
+            height: 80px;
+            border-radius: 16px;
+            object-fit: cover;
+            border: 2px solid #bbf7d0;
+        }
+        .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+        .chip.is-amber { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+        .chip.is-blue { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+        .chip.is-red { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+        .chip.is-slate { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+
+        .field { margin-bottom: 11px; }
+        .field label { display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 4px; }
+        .input, .select, .textarea {
+            width: 100%;
+            border: 1px solid rgba(15, 23, 42, 0.14);
+            border-radius: 9px;
+            background: #f8faf9;
+            padding: 8px 11px;
+            font-size: 0.92rem;
+            color: #0f172a;
+            outline: none;
+        }
+        .input, .select { height: 40px; }
+        .textarea { min-height: 92px; resize: vertical; line-height: 1.5; }
+        .input:focus, .select:focus, .textarea:focus { border-color: #15803d; background: #fff; }
+        .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+        .btn {
+            min-height: 39px;
+            padding: 0 14px;
+            border-radius: 9px;
+            border: 1px solid transparent;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn-primary {
+            background: linear-gradient(180deg, #1ea34d 0%, #15803d 100%);
+            color: #fff;
+            border-color: #146c34;
+        }
+        .btn-secondary { background: #f1f5f3; color: #1e293b; border-color: rgba(15, 23, 42, 0.14); }
+        .btn-sm { min-height: 31px; padding: 0 10px; font-size: 0.8rem; border-radius: 7px; }
+        .btn-blue { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+        .btn-red { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+        .btn-amber { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+
+        .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+        th { background: #f8faf9; color: #14532d; text-align: left; padding: 10px 11px; border-bottom: 1px solid rgba(15, 23, 42, 0.1); white-space: nowrap; }
+        td { padding: 9px 11px; border-bottom: 1px solid rgba(15, 23, 42, 0.06); vertical-align: middle; }
+
+        .sub-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        .sub-tab {
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            background: #fff;
+            color: #475569;
+            padding: 7px 14px;
+            border-radius: 9px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .sub-tab.active { background: #15803d; color: #fff; border-color: #15803d; }
+
+        .mark-input {
+            width: 82px;
+            height: 34px;
+            text-align: center;
+            border: 1px solid #15803d;
+            border-radius: 7px;
+            background: #f0fdf4;
+            font-weight: 700;
+            color: #14532d;
+        }
+        .mark-input:focus { background: #fff; outline: 2px solid rgba(21, 128, 61, 0.25); }
+
+        .item-list { display: flex; flex-direction: column; gap: 11px; }
+        .item-card {
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-radius: 12px;
+            padding: 13px 14px;
+            background: #fcfdfc;
+        }
+        .item-card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .item-card h4 { font-size: 0.98rem; font-weight: 700; color: #0f172a; }
+        .item-meta { font-size: 0.82rem; color: #64748b; margin-top: 3px; }
+        .item-body { font-size: 0.9rem; color: #334155; margin-top: 8px; line-height: 1.5; white-space: pre-wrap; }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .progress-fill { height: 100%; background: #15803d; border-radius: 999px; }
+
+        .notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 13px; }
+        .note-card {
+            border-radius: 12px;
+            padding: 14px;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .note-emerald { background: #f0fdf4; border-color: #bbf7d0; }
+        .note-amber { background: #fffbeb; border-color: #fde68a; }
+        .note-sky { background: #f0f9ff; border-color: #bae6fd; }
+        .note-rose { background: #fff1f2; border-color: #fecdd3; }
+        .note-violet { background: #f5f3ff; border-color: #ddd6fe; }
+
+        .tp-drawer-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            z-index: 25;
+        }
+        .tp-panel[hidden] { display: none; }
+
+        /* A4 Print Preview Area */
+        #printSheetArea { display: none; }
+        @media print {
+            body * { visibility: hidden; }
+            #printSheetArea, #printSheetArea * { visibility: visible; }
+            #printSheetArea {
+                display: block !important;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                padding: 24px;
+                background: #fff;
+                color: #000;
+            }
+        }
+
+        @media (max-width: 960px) {
+            .tp-shell { grid-template-columns: 1fr; }
+            .tp-sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 272px;
+                transform: translateX(-105%);
+                transition: transform 0.2s ease;
+            }
+            .tp-sidebar.open { transform: translateX(0); }
+            .tp-drawer-backdrop.open { display: block; }
+            .tp-menu-btn { display: inline-flex; }
+            .tp-grid-2 { grid-template-columns: 1fr; }
+            .tp-grid-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .form-row-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div id="tpDrawerBackdrop" class="tp-drawer-backdrop" onclick="toggleMobileSidebar(false)"></div>
+
+    <div class="tp-shell">
+        <aside id="tpSidebar" class="tp-sidebar" aria-label="শিক্ষক পোর্টাল মেনু">
+            <div class="tp-brand">
+                <img src="/logo.png" alt="লোগো">
+                <div>
+                    <h2>শিক্ষক পোর্টাল</h2>
+                    <p>Nadu fm স্মার্ট ক্যাম্পাস</p>
+                </div>
+            </div>
+
+            <nav class="tp-nav">
+                <button type="button" class="tp-nav-btn active" data-panel="overview" onclick="switchPanel('overview')">
+                    <%- iconSvg('tie-user', 'app-svg-icon', 18) %> <span>ড্যাশবোর্ড ও প্রোফাইল</span>
+                </button>
+                <button type="button" class="tp-nav-btn" data-panel="lessons" onclick="switchPanel('lessons')">
+                    <%- iconSvg('chalkboard', 'app-svg-icon', 18) %> <span>পাঠ পরিকল্পনা ও ক্লাস</span>
+                </button>
+                <button type="button" class="tp-nav-btn" data-panel="students" onclick="switchPanel('students')">
+                    <%- iconSvg('grad-cap', 'app-svg-icon', 18) %> <span>শিক্ষার্থী তথ্য</span>
+                </button>
+                <button type="button" class="tp-nav-btn" data-panel="results" onclick="switchPanel('results')">
+                    <%- iconSvg('award', 'app-svg-icon', 18) %> <span>রেজাল্ট ও নম্বর আপডেট</span>
+                </button>
+                <button type="button" class="tp-nav-btn" data-panel="notices" onclick="switchPanel('notices')">
+                    <%- iconSvg('bell', 'app-svg-icon', 18) %> <span>মাদ্রাসার নোটিশ</span>
+                </button>
+                <button type="button" class="tp-nav-btn" data-panel="reminders" onclick="switchPanel('reminders')">
+                    <%- iconSvg('clock', 'app-svg-icon', 18) %> <span>ক্লাস রিমাইন্ডার</span>
+                    <span class="tp-nav-badge" id="navBadgeReminders" hidden>০</span>
+                </button>
+                <button type="button" class="tp-nav-btn" data-panel="syllabus" onclick="switchPanel('syllabus')">
+                    <%- iconSvg('book-open', 'app-svg-icon', 18) %> <span>বিষয়ভিত্তিক সিলেবাস</span>
+                </button>
+                <button type="button" class="tp-nav-btn" data-panel="suggestions" onclick="switchPanel('suggestions')">
+                    <%- iconSvg('file-text', 'app-svg-icon', 18) %> <span>প্রশ্নপত্র ও সাজেশন</span>
+                </button>
+                <button type="button" class="tp-nav-btn" data-panel="leaves" onclick="switchPanel('leaves')">
+                    <%- iconSvg('calendar-off', 'app-svg-icon', 18) %> <span>নৈমিত্তিক ছুটি (CL)</span>
+                </button>
+                <button type="button" class="tp-nav-btn" data-panel="notes" onclick="switchPanel('notes')">
+                    <%- iconSvg('books', 'app-svg-icon', 18) %> <span>ব্যক্তিগত নোটবুক</span>
+                </button>
+            </nav>
+
+            <div class="tp-sidebar-foot">
+                <a href="/index.php" class="tp-foot-link">
+                    <%- iconSvg('grid-menu', 'app-svg-icon', 17) %> <span>মূল ওয়েবসাইট</span>
+                </a>
+                <form method="POST" action="/teacher-logout.php">
+                    <button type="submit" class="tp-logout-btn">
+                        <%- iconSvg('logout', 'app-svg-icon', 17) %> <span>লগআউট করুন</span>
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="tp-main">
+            <header class="tp-topbar">
+                <div class="tp-top-left">
+                    <button type="button" class="tp-menu-btn" onclick="toggleMobileSidebar(true)" aria-label="মেনু খুলুন">
+                        <%- iconSvg('grid-menu', 'app-svg-icon', 20) %>
+                    </button>
+                    <div class="tp-top-title">
+                        <h1 id="tpPageHeading">ড্যাশবোর্ড ও প্রোফাইল</h1>
+                        <p>নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা</p>
+                    </div>
+                </div>
+
+                <div class="tp-top-user">
+                    <div class="tp-top-meta">
+                        <strong id="topTeacherName"><%= teacherProfile.name %></strong>
+                        <span id="topTeacherIndex">ইনডেক্স: <%= teacherProfile.index_no %></span>
+                    </div>
+                    <img
+                        src="<%= /^https?:\/\//i.test(teacherProfile.photo || '') ? teacherProfile.photo : ('/' + (teacherProfile.photo || 'logo.png')) %>"
+                        alt="<%= teacherProfile.name %>"
+                        class="tp-top-avatar"
+                        onerror="this.src='/logo.png'"
+                    >
+                </div>
+            </header>
+
+            <div class="tp-content">
+                <!-- 1. OVERVIEW & PROFILE -->
+                <section id="panel-overview" class="tp-panel">
+                    <div class="tp-grid-stats">
+                        <div class="stat-box"><span>সক্রিয় পাঠ পরিকল্পনা</span><strong id="statLessons">০</strong></div>
+                        <div class="stat-box"><span>আসন্ন রিমাইন্ডার</span><strong id="statReminders">০</strong></div>
+                        <div class="stat-box"><span>অবশিষ্ট নৈমিত্তিক ছুটি</span><strong id="statClRemaining">২০ দিন</strong></div>
+                        <div class="stat-box"><span>সংরক্ষিত নোট</span><strong id="statNotes">০</strong></div>
+                    </div>
+
+                    <div class="tp-grid-2">
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h2><%- iconSvg('tie-user', 'app-svg-icon', 19) %> শিক্ষকের প্রোফাইল</h2>
+                            </div>
+                            <div class="profile-hero">
+                                <img id="profilePhoto" src="/logo.png" alt="শিক্ষকের ছবি" class="profile-photo" onerror="this.src='/logo.png'">
+                                <div>
+                                    <h3 id="profileName" style="font-size:1.12rem; color:#0f172a;"></h3>
+                                    <p id="profileDesg" style="color:#475569; font-size:0.9rem;"></p>
+                                    <p id="profileIndex" style="color:#15803d; font-size:0.86rem; font-weight:700; margin-top:2px;"></p>
+                                </div>
+                            </div>
+                            <div style="margin-top:14px; font-size:0.9rem; color:#334155; display:grid; gap:6px;">
+                                <div><strong>মোবাইল:</strong> <span id="profileMobile">—</span></div>
+                                <div><strong>এমপিও তারিখ:</strong> <span id="profileMpo">—</span></div>
+                                <div>
+                                    <strong>নির্ধারিত বিষয়সমূহ (নম্বর আপডেটের অনুমতি):</strong>
+                                    <div id="profileSubjects" class="chip-list"></div>
+                                </div>
+                                <div>
+                                    <strong>নির্ধারিত শ্রেণি:</strong>
+                                    <div id="profileClasses" class="chip-list"></div>
+                                </div>
+                            </div>
+
+                            <hr style="margin:16px 0; border:none; border-top:1px solid rgba(15,23,42,0.08);">
+                            <h3 style="font-size:0.96rem; color:#14532d; margin-bottom:10px;"><%- iconSvg('lock', 'app-svg-icon', 16) %> পাসওয়ার্ড পরিবর্তন</h3>
+                            <form id="changePwForm">
+                                <div class="field">
+                                    <label for="curPw">বর্তমান পাসওয়ার্ড</label>
+                                    <input type="password" id="curPw" class="input" required>
+                                </div>
+                                <div class="field">
+                                    <label for="newPw">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
+                                    <input type="password" id="newPw" class="input" required minlength="6">
+                                </div>
+                                <button type="submit" class="btn btn-primary" style="width:100%;">পাসওয়ার্ড আপডেট করুন</button>
+                            </form>
+                        </div>
+
+                        <div>
+                            <div class="tp-card">
+                                <div class="tp-card-head">
+                                    <h3><%- iconSvg('clock', 'app-svg-icon', 18) %> আসন্ন ক্লাস রিমাইন্ডার</h3>
+                                    <button type="button" class="btn btn-sm btn-secondary" onclick="switchPanel('reminders')">সব দেখুন</button>
+                                </div>
+                                <div id="overviewReminders" class="item-list"></div>
+                            </div>
+
+                            <div class="tp-card">
+                                <div class="tp-card-head">
+                                    <h3><%- iconSvg('bell', 'app-svg-icon', 18) %> সাম্প্রতিক মাদ্রাসার নোটিশ</h3>
+                                    <button type="button" class="btn btn-sm btn-secondary" onclick="switchPanel('notices')">সব দেখুন</button>
+                                </div>
+                                <div id="overviewNotices" class="item-list"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. LESSON PLANS & ROUTINE -->
+                <section id="panel-lessons" class="tp-panel" hidden>
+                    <div class="tp-grid-2">
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h2 id="lpFormTitle"><%- iconSvg('chalkboard', 'app-svg-icon', 18) %> পাঠ পরিকল্পনা যুক্ত করুন</h2>
+                            </div>
+                            <form id="lessonForm">
+                                <input type="hidden" id="lpId">
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="lpClass">শ্রেণি</label>
+                                        <input type="text" id="lpClass" class="input" required placeholder="যেমন: দাখিল ৮ম">
+                                    </div>
+                                    <div class="field">
+                                        <label for="lpSubject">বিষয়</label>
+                                        <input type="text" id="lpSubject" class="input" required placeholder="যেমন: আরবি ১ম">
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="lpTopic">পাঠের শিরোনাম / অধ্যায়</label>
+                                    <input type="text" id="lpTopic" class="input" required placeholder="আজকের আলোচ্য বিষয়">
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="lpDate">ক্লাসের তারিখ</label>
+                                        <input type="date" id="lpDate" class="input">
+                                    </div>
+                                    <div class="field">
+                                        <label for="lpStatus">অবস্থা</label>
+                                        <select id="lpStatus" class="select">
+                                            <option value="planned">পরিকল্পিত</option>
+                                            <option value="in-progress">চলমান</option>
+                                            <option value="completed">সম্পন্ন</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="lpMethod">পাঠদান পদ্ধতি / উপকরণ</label>
+                                    <input type="text" id="lpMethod" class="input" placeholder="বোর্ড, দলগত আলোচনা, প্রশ্নোত্তর...">
+                                </div>
+                                <div class="field">
+                                    <label for="lpHomework">বাড়ির কাজ</label>
+                                    <textarea id="lpHomework" class="textarea" style="min-height:66px;" placeholder="শিক্ষার্থীদের বাড়ির কাজ লিখুন"></textarea>
+                                </div>
+                                <div style="display:flex; gap:8px;">
+                                    <button type="submit" class="btn btn-primary" style="flex:1;">সংরক্ষণ করুন</button>
+                                    <button type="button" id="lpResetBtn" class="btn btn-secondary" onclick="resetLessonForm()" hidden>বাতিল</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div>
+                            <div class="tp-card">
+                                <div class="tp-card-head">
+                                    <h3>বিষয়ভিত্তিক পাঠ পরিকল্পনা তালিকা</h3>
+                                    <select id="lpFilterStatus" class="select" style="width:auto;" onchange="renderLessons()">
+                                        <option value="all">সব অবস্থা</option>
+                                        <option value="planned">পরিকল্পিত</option>
+                                        <option value="in-progress">চলমান</option>
+                                        <option value="completed">সম্পন্ন</option>
+                                    </select>
+                                </div>
+                                <div id="lessonsList" class="item-list"></div>
+                            </div>
+
+                            <div class="tp-card">
+                                <div class="tp-card-head">
+                                    <h3>প্রতিষ্ঠানের ক্লাস রুটিন</h3>
+                                </div>
+                                <div class="table-wrap">
+                                    <table>
+                                        <thead><tr><th>শ্রেণি</th><th>বার</th><th>সময়</th><th>বিষয়</th><th>শিক্ষক ও কক্ষ</th></tr></thead>
+                                        <tbody id="routinesBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. STUDENTS DIRECTORY -->
+                <section id="panel-students" class="tp-panel" hidden>
+                    <div class="tp-card">
+                        <div class="tp-card-head">
+                            <h2><%- iconSvg('grad-cap', 'app-svg-icon', 19) %> শিক্ষার্থী তথ্য (<span id="studentsCount">০</span>)</h2>
+                            <div class="toolbar" style="margin:0;">
+                                <select id="studentClassFilter" class="select" style="width:auto; min-width:165px;" onchange="renderStudents()"></select>
+                                <input type="search" id="studentSearchBox" class="input" style="width:220px;" placeholder="নাম, রোল বা মোবাইল খুঁজুন..." oninput="renderStudents()">
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>রোল</th>
+                                        <th>শিক্ষার্থীর নাম</th>
+                                        <th>শ্রেণি</th>
+                                        <th>পিতা ও মাতা</th>
+                                        <th>মোবাইল</th>
+                                        <th>ঠিকানা</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="studentsBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. RESULTS VIEW & SUBJECT-SCOPED MARKS UPDATE -->
+                <section id="panel-results" class="tp-panel" hidden>
+                    <div class="tp-card">
+                        <div class="tp-card-head">
+                            <h2><%- iconSvg('award', 'app-svg-icon', 19) %> পরীক্ষা ও ফলাফল ব্যবস্থাপনা</h2>
+                            <div class="toolbar" style="margin:0;">
+                                <select id="resultExamSelect" class="select" style="min-width:250px;" onchange="onResultExamChange()"></select>
+                            </div>
+                        </div>
+
+                        <div class="sub-tabs">
+                            <button type="button" class="sub-tab active" data-res-tab="edit" onclick="switchResultTab('edit')">নিজ বিষয়ের নম্বর আপডেট</button>
+                            <button type="button" class="sub-tab" data-res-tab="view" onclick="switchResultTab('view')">পূর্ণাঙ্গ রেজাল্ট ও মেধা তালিকা</button>
+                        </div>
+
+                        <div id="resultEditPane">
+                            <div id="resultEditBanner" style="margin-bottom:12px;"></div>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead id="resultEditHead"></thead>
+                                    <tbody id="resultEditBody"></tbody>
+                                </table>
+                            </div>
+                            <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+                                <button type="button" id="saveSubjectMarksBtn" class="btn btn-primary" onclick="saveSubjectMarks()">
+                                    <%- iconSvg('clipboard-check', 'app-svg-icon', 18) %> <span>পরিবর্তিত নম্বর সংরক্ষণ করুন</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="resultViewPane" hidden>
+                            <div class="table-wrap">
+                                <table id="resultFullTable">
+                                    <thead id="resultFullHead"></thead>
+                                    <tbody id="resultFullBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. NOTICES -->
+                <section id="panel-notices" class="tp-panel" hidden>
+                    <div class="tp-card">
+                        <div class="tp-card-head">
+                            <h2><%- iconSvg('bell', 'app-svg-icon', 19) %> মাদ্রাসার নোটিশ বোর্ড</h2>
+                        </div>
+                        <div id="noticesList" class="item-list"></div>
+                    </div>
+                </section>
+
+                <!-- 6. CLASS REMINDERS -->
+                <section id="panel-reminders" class="tp-panel" hidden>
+                    <div class="tp-grid-2">
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h2><%- iconSvg('clock', 'app-svg-icon', 18) %> নতুন ক্লাস রিমাইন্ডার</h2>
+                            </div>
+                            <form id="reminderForm">
+                                <div class="field">
+                                    <label for="remTitle">শিরোনাম</label>
+                                    <input type="text" id="remTitle" class="input" required placeholder="যেমন: আলিম ১ম বর্ষ ক্লাস পরীক্ষা">
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="remClass">শ্রেণি</label>
+                                        <input type="text" id="remClass" class="input" placeholder="শ্রেণি">
+                                    </div>
+                                    <div class="field">
+                                        <label for="remSubject">বিষয়</label>
+                                        <input type="text" id="remSubject" class="input" placeholder="বিষয়">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="remDate">তারিখ</label>
+                                        <input type="date" id="remDate" class="input" required>
+                                    </div>
+                                    <div class="field">
+                                        <label for="remTime">সময়</label>
+                                        <input type="time" id="remTime" class="input" value="10:00">
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="remNote">নোট</label>
+                                    <textarea id="remNote" class="textarea" style="min-height:68px;" placeholder="সংক্ষিপ্ত নির্দেশনা"></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary" style="width:100%;">রিমাইন্ডার সেট করুন</button>
+                            </form>
+                            <button type="button" id="notifPermBtn" class="btn btn-secondary" style="width:100%; margin-top:10px;" onclick="enableBrowserNotifications()">
+                                <%- iconSvg('bell', 'app-svg-icon', 16) %> <span>ব্রাউজার নোটিফিকেশন চালু করুন</span>
+                            </button>
+                        </div>
+
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h3>নির্ধারিত রিমাইন্ডার সমূহ</h3>
+                            </div>
+                            <div id="remindersList" class="item-list"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. SUBJECT SYLLABUS -->
+                <section id="panel-syllabus" class="tp-panel" hidden>
+                    <div class="tp-grid-2">
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h2 id="sylFormTitle"><%- iconSvg('book-open', 'app-svg-icon', 18) %> বিষয়ভিত্তিক সিলেবাস যুক্ত করুন</h2>
+                            </div>
+                            <form id="syllabusForm">
+                                <input type="hidden" id="sylId">
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="sylClass">শ্রেণি</label>
+                                        <input type="text" id="sylClass" class="input" required placeholder="যেমন: দাখিল ৯ম">
+                                    </div>
+                                    <div class="field">
+                                        <label for="sylSubject">বিষয়</label>
+                                        <input type="text" id="sylSubject" class="input" required placeholder="বিষয়ের নাম">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="sylTerm">পরীক্ষা / টার্ম</label>
+                                        <input type="text" id="sylTerm" class="input" value="বার্ষিক পরীক্ষা ২০২৬">
+                                    </div>
+                                    <div class="field">
+                                        <label for="sylPct">অগ্রগতি (%)</label>
+                                        <input type="number" id="sylPct" class="input" min="0" max="100" value="0">
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="sylChapters">অধ্যায় ও পাঠ্যসূচি বিবরণ</label>
+                                    <textarea id="sylChapters" class="textarea" required placeholder="অধ্যায়সমূহের তালিকা লিখুন"></textarea>
+                                </div>
+                                <div class="field">
+                                    <label for="sylPageRef">বই / পৃষ্ঠা রেফারেন্স</label>
+                                    <input type="text" id="sylPageRef" class="input" placeholder="যেমন: পৃষ্ঠা ১২ - ৪৮">
+                                </div>
+                                <div style="display:flex; gap:8px;">
+                                    <button type="submit" class="btn btn-primary" style="flex:1;">সংরক্ষণ করুন</button>
+                                    <button type="button" id="sylResetBtn" class="btn btn-secondary" onclick="resetSyllabusForm()" hidden>বাতিল</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div>
+                            <div class="tp-card">
+                                <div class="tp-card-head">
+                                    <h3>আমার বিষয়ভিত্তিক সিলেবাস</h3>
+                                </div>
+                                <div id="mySyllabusList" class="item-list"></div>
+                            </div>
+
+                            <div class="tp-card">
+                                <div class="tp-card-head">
+                                    <h3>প্রতিষ্ঠানের সাধারণ সিলেবাস</h3>
+                                </div>
+                                <div id="officialSyllabusList" class="item-list"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 8. QUESTION PAPERS & SUGGESTIONS -->
+                <section id="panel-suggestions" class="tp-panel" hidden>
+                    <div class="tp-grid-2">
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h2 id="sugFormTitle"><%- iconSvg('file-text', 'app-svg-icon', 18) %> প্রশ্নপত্র বা সাজেশন তৈরি</h2>
+                            </div>
+                            <form id="suggestionForm">
+                                <input type="hidden" id="sugId">
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="sugKind">ধরন</label>
+                                        <select id="sugKind" class="select">
+                                            <option value="suggestion">সাজেশন</option>
+                                            <option value="question">প্রশ্নপত্র</option>
+                                        </select>
+                                    </div>
+                                    <div class="field">
+                                        <label for="sugTerm">পরীক্ষা</label>
+                                        <input type="text" id="sugTerm" class="input" value="বার্ষিক পরীক্ষা ২০২৬">
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="sugTitle">শিরোনাম</label>
+                                    <input type="text" id="sugTitle" class="input" required placeholder="যেমন: দাখিল ১০ম শ্রেণি চূড়ান্ত সাজেশন">
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="sugClass">শ্রেণি</label>
+                                        <input type="text" id="sugClass" class="input" required placeholder="শ্রেণি">
+                                    </div>
+                                    <div class="field">
+                                        <label for="sugSubject">বিষয়</label>
+                                        <input type="text" id="sugSubject" class="input" required placeholder="বিষয়">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="sugMarks">পূর্ণমান</label>
+                                        <input type="text" id="sugMarks" class="input" value="১০০">
+                                    </div>
+                                    <div class="field">
+                                        <label for="sugDuration">সময়</label>
+                                        <input type="text" id="sugDuration" class="input" value="৩ ঘণ্টা">
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="sugContent">প্রশ্নসমূহ / সাজেশন</label>
+                                    <textarea id="sugContent" class="textarea" style="min-height:140px;" required placeholder="১. ...&#10;২. ..."></textarea>
+                                </div>
+                                <div style="display:flex; gap:8px;">
+                                    <button type="submit" class="btn btn-primary" style="flex:1;">সংরক্ষণ করুন</button>
+                                    <button type="button" id="sugResetBtn" class="btn btn-secondary" onclick="resetSuggestionForm()" hidden>বাতিল</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h3>সংরক্ষিত প্রশ্নপত্র ও সাজেশন</h3>
+                            </div>
+                            <div id="suggestionsList" class="item-list"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 9. CASUAL LEAVE (CL) -->
+                <section id="panel-leaves" class="tp-panel" hidden>
+                    <div class="tp-grid-stats">
+                        <div class="stat-box"><span>বাৎসরিক নৈমিত্তিক কোটা</span><strong id="clQuota">২০ দিন</strong></div>
+                        <div class="stat-box"><span>ব্যবহৃত (অনুমোদিত)</span><strong id="clApproved">০ দিন</strong></div>
+                        <div class="stat-box"><span>অপেক্ষমাণ আবেদন</span><strong id="clPending">০ দিন</strong></div>
+                        <div class="stat-box"><span>অবশিষ্ট ছুটি</span><strong id="clRemaining">২০ দিন</strong></div>
+                    </div>
+
+                    <div class="tp-grid-2">
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h2><%- iconSvg('calendar-off', 'app-svg-icon', 18) %> নৈমিত্তিক ছুটির আবেদন</h2>
+                            </div>
+                            <form id="leaveForm">
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="clStart">শুরুর তারিখ</label>
+                                        <input type="date" id="clStart" class="input" required onchange="syncLeaveDays()">
+                                    </div>
+                                    <div class="field">
+                                        <label for="clEnd">শেষ তারিখ</label>
+                                        <input type="date" id="clEnd" class="input" onchange="syncLeaveDays()">
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="clDays">মোট দিন</label>
+                                    <input type="number" id="clDays" class="input" min="1" max="20" value="1" required>
+                                </div>
+                                <div class="field">
+                                    <label for="clReason">ছুটির কারণ</label>
+                                    <textarea id="clReason" class="textarea" required placeholder="পারিবারিক বা ব্যক্তিগত কারণ লিখুন"></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary" style="width:100%;">আবেদন জমা দিন</button>
+                            </form>
+                        </div>
+
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h3>ছুটির আবেদনের হিসাব ও ইতিহাস</h3>
+                            </div>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>তারিখ</th><th>দিন</th><th>কারণ</th><th>অবস্থা</th><th style="text-align:right;">অ্যাকশন</th></tr></thead>
+                                    <tbody id="leavesBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 10. PERSONAL NOTEBOOK -->
+                <section id="panel-notes" class="tp-panel" hidden>
+                    <div class="tp-grid-2">
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h2 id="noteFormTitle"><%- iconSvg('books', 'app-svg-icon', 18) %> নতুন নোট লিখুন</h2>
+                            </div>
+                            <form id="noteForm">
+                                <input type="hidden" id="noteId">
+                                <div class="field">
+                                    <label for="noteTitle">শিরোনাম</label>
+                                    <input type="text" id="noteTitle" class="input" placeholder="নোটের শিরোনাম">
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="noteCat">ক্যাটাগরি</label>
+                                        <input type="text" id="noteCat" class="input" value="সাধারণ" placeholder="ক্লাস নোট / মিটিং / ব্যক্তিগত">
+                                    </div>
+                                    <div class="field">
+                                        <label for="noteColor">কার্ডের রঙ</label>
+                                        <select id="noteColor" class="select">
+                                            <option value="emerald">সবুজ</option>
+                                            <option value="amber">হলুদ</option>
+                                            <option value="sky">নীল</option>
+                                            <option value="rose">গোলাপি</option>
+                                            <option value="violet">বেগুনি</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="noteContent">বিস্তারিত নোট</label>
+                                    <textarea id="noteContent" class="textarea" style="min-height:130px;" placeholder="এখানে আপনার প্রয়োজনীয় নোট লিখুন..."></textarea>
+                                </div>
+                                <div class="field" style="display:flex; align-items:center; gap:8px;">
+                                    <input type="checkbox" id="notePinned" style="width:17px; height:17px;">
+                                    <label for="notePinned" style="margin:0;">উপরে পিন করে রাখুন</label>
+                                </div>
+                                <div style="display:flex; gap:8px;">
+                                    <button type="submit" class="btn btn-primary" style="flex:1;">নোট সংরক্ষণ করুন</button>
+                                    <button type="button" id="noteResetBtn" class="btn btn-secondary" onclick="resetNoteForm()" hidden>বাতিল</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h3>আমার নোটবুক</h3>
+                                <input type="search" id="noteSearchBox" class="input" style="width:210px;" placeholder="নোট খুঁজুন..." oninput="renderNotes()">
+                            </div>
+                            <div id="notesGrid" class="notes-grid"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <div id="printSheetArea"></div>
+    <div id="tpToast" class="tp-toast" hidden></div>
+
+    <script>
+        var STATE = {
+            teacher: <%- JSON.stringify(teacherProfile || {}) %>,
+            students: [],
+            classMap: {},
+            exams: [],
+            notices: [],
+            headlines: [],
+            routines: [],
+            officialSyllabus: [],
+            lessonPlans: [],
+            reminders: [],
+            syllabusEntries: [],
+            suggestions: [],
+            leaveRequests: [],
+            leaveSummary: { quota: 20, approvedDays: 0, pendingDays: 0, remainingDays: 20 },
+            notes: [],
+            selectedExamId: '',
+            activeResultTab: 'edit',
+            notifiedIds: new Set(),
+        };
+
+        var PANEL_TITLES = {
+            overview: 'ড্যাশবোর্ড ও প্রোফাইল',
+            lessons: 'পাঠ পরিকল্পনা ও ক্লাস রুটিন',
+            students: 'শিক্ষার্থীদের তথ্য',
+            results: 'রেজাল্ট দেখা ও নিজ বিষয়ের নম্বর আপডেট',
+            notices: 'মাদ্রাসার নোটিশ বোর্ড',
+            reminders: 'ক্লাস রিমাইন্ডার',
+            syllabus: 'বিষয়ভিত্তিক সিলেবাস',
+            suggestions: 'প্রশ্নপত্র ও সাজেশন',
+            leaves: 'নৈমিত্তিক ছুটির হিসাব (CL)',
+            notes: 'ব্যক্তিগত নোটবুক',
+        };
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+            });
+        }
+
+        function bnNum(v) {
+            var d = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+            return String(v == null ? '' : v).replace(/[0-9]/g, function (ch) { return d[Number(ch)]; });
+        }
+
+        var toastTimer = null;
+        function showToast(msg, isError) {
+            var el = document.getElementById('tpToast');
+            if (!el) return;
+            el.textContent = msg;
+            el.className = 'tp-toast' + (isError ? ' is-error' : '');
+            el.hidden = false;
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () { el.hidden = true; }, 4000);
+        }
+
+        async function apiJson(url, method, payload) {
+            var opts = { method: method || 'GET', headers: {} };
+            if (payload !== undefined) {
+                opts.headers['Content-Type'] = 'application/json';
+                opts.body = JSON.stringify(payload);
+            }
+            var res = await fetch(url, opts);
+            if (res.status === 401) {
+                window.location.href = '/teacher-login.php';
+                throw new Error('লগইন মেয়াদ শেষ হয়েছে।');
+            }
+            var data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.error || 'অপারেশন সম্পন্ন হয়নি।');
+            }
+            return data;
+        }
+
+        function toggleMobileSidebar(open) {
+            var sb = document.getElementById('tpSidebar');
+            var bd = document.getElementById('tpDrawerBackdrop');
+            if (sb) sb.classList.toggle('open', Boolean(open));
+            if (bd) bd.classList.toggle('open', Boolean(open));
+        }
+
+        function switchPanel(panelId) {
+            document.querySelectorAll('.tp-panel').forEach(function (el) {
+                el.hidden = el.id !== ('panel-' + panelId);
+            });
+            document.querySelectorAll('.tp-nav-btn').forEach(function (btn) {
+                btn.classList.toggle('active', btn.getAttribute('data-panel') === panelId);
+            });
+            var heading = document.getElementById('tpPageHeading');
+            if (heading) heading.textContent = PANEL_TITLES[panelId] || 'শিক্ষক পোর্টাল';
+            toggleMobileSidebar(false);
+        }
+
+        function renderAll() {
+            renderOverview();
+            renderLessons();
+            renderRoutines();
+            renderStudentsFilters();
+            renderStudents();
+            renderExamOptions();
+            renderResultSection();
+            renderNotices();
+            renderReminders();
+            renderSyllabus();
+            renderSuggestions();
+            renderLeaves();
+            renderNotes();
+        }
+
+        function renderOverview() {
+            var t = STATE.teacher || {};
+            var photo = t.photo && /^https?:\/\//i.test(t.photo) ? t.photo : ('/' + (t.photo || 'logo.png'));
+            document.getElementById('profilePhoto').src = photo;
+            document.getElementById('profileName').textContent = t.name || '—';
+            document.getElementById('profileDesg').textContent = t.designation || '—';
+            document.getElementById('profileIndex').textContent = 'ইনডেক্স নং: ' + (t.index_no || '—');
+            document.getElementById('profileMobile').textContent = t.mobile || '—';
+            document.getElementById('profileMpo').textContent = t.mpo_date || '—';
+
+            var subs = Array.isArray(t.assignedSubjects) ? t.assignedSubjects : [];
+            document.getElementById('profileSubjects').innerHTML = subs.length
+                ? subs.map(function (s) { return '<span class="chip">' + esc(s) + '</span>'; }).join('')
+                : '<span class="chip is-amber">বিষয় নির্ধারিত নেই (অ্যাডমিন প্যানেল থেকে নির্ধারণযোগ্য)</span>';
+
+            var cls = Array.isArray(t.assignedClasses) ? t.assignedClasses : [];
+            document.getElementById('profileClasses').innerHTML = cls.length
+                ? cls.map(function (c) { return '<span class="chip is-blue">' + esc(c) + '</span>'; }).join('')
+                : '<span class="chip is-slate">সকল শ্রেণি</span>';
+
+            var activeLessons = (STATE.lessonPlans || []).filter(function (x) { return x.status !== 'completed'; }).length;
+            var activeRems = (STATE.reminders || []).filter(function (x) { return !x.done; }).length;
+            var clRem = (STATE.leaveSummary && STATE.leaveSummary.remainingDays != null) ? STATE.leaveSummary.remainingDays : 20;
+
+            document.getElementById('statLessons').textContent = bnNum(activeLessons);
+            document.getElementById('statReminders').textContent = bnNum(activeRems);
+            document.getElementById('statClRemaining').textContent = bnNum(clRem) + ' দিন';
+            document.getElementById('statNotes').textContent = bnNum((STATE.notes || []).length);
+
+            var remBadge = document.getElementById('navBadgeReminders');
+            if (remBadge) {
+                remBadge.hidden = activeRems <= 0;
+                remBadge.textContent = bnNum(activeRems);
+            }
+
+            var ovRem = document.getElementById('overviewReminders');
+            var pendingRems = (STATE.reminders || []).filter(function (x) { return !x.done; }).slice(0, 4);
+            ovRem.innerHTML = pendingRems.length
+                ? pendingRems.map(function (r) {
+                    return '<div class="item-card"><div class="item-card-top"><h4>' + esc(r.title) + '</h4><span class="chip is-amber">' + esc(r.remindDate) + ' ' + esc(r.remindTime || '') + '</span></div><div class="item-meta">' + esc([r.className, r.subject].filter(Boolean).join(' · ') || 'সাধারণ রিমাইন্ডার') + '</div></div>';
+                }).join('')
+                : '<p style="color:#64748b; font-size:0.9rem;">কোনো আসন্ন রিমাইন্ডার নেই।</p>';
+
+            var ovNot = document.getElementById('overviewNotices');
+            var topNotices = (STATE.notices || []).slice(0, 4);
+            ovNot.innerHTML = topNotices.length
+                ? topNotices.map(function (n) {
+                    return '<div class="item-card"><div class="item-card-top"><h4>' + esc(n.subject) + '</h4><span class="chip is-slate">' + esc(n.date || '') + '</span></div></div>';
+                }).join('')
+                : '<p style="color:#64748b; font-size:0.9rem;">কোনো নোটিশ পাওয়া যায়নি।</p>';
+        }
+
+        // LESSONS
+        function renderLessons() {
+            var filter = document.getElementById('lpFilterStatus').value || 'all';
+            var list = (STATE.lessonPlans || []).filter(function (x) { return filter === 'all' || x.status === filter; });
+            var box = document.getElementById('lessonsList');
+            if (!list.length) {
+                box.innerHTML = '<p style="color:#64748b; padding:10px 0;">এখনো কোনো পাঠ পরিকল্পনা যুক্ত করা হয়নি।</p>';
+                return;
+            }
+            var statusLabel = { planned: 'পরিকল্পিত', 'in-progress': 'চলমান', completed: 'সম্পন্ন' };
+            var statusClass = { planned: 'is-slate', 'in-progress': 'is-amber', completed: '' };
+            var nextStatus = { planned: 'in-progress', 'in-progress': 'completed', completed: 'planned' };
+            box.innerHTML = list.map(function (lp) {
+                return '<div class="item-card">'
+                    + '<div class="item-card-top">'
+                    + '<div><h4>' + esc(lp.topic) + '</h4><div class="item-meta">' + esc(lp.className) + ' · ' + esc(lp.subject) + (lp.targetDate ? (' · তারিখ: ' + esc(lp.targetDate)) : '') + '</div></div>'
+                    + '<span class="chip ' + (statusClass[lp.status] || '') + '">' + esc(statusLabel[lp.status] || lp.status) + '</span>'
+                    + '</div>'
+                    + (lp.method ? '<div class="item-body"><strong>পদ্ধতি:</strong> ' + esc(lp.method) + '</div>' : '')
+                    + (lp.homework ? '<div class="item-body"><strong>বাড়ির কাজ:</strong> ' + esc(lp.homework) + '</div>' : '')
+                    + '<div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap;">'
+                    + '<button type="button" class="btn btn-sm btn-secondary" onclick="cycleLessonStatus(\'' + esc(lp.id) + '\', \'' + esc(nextStatus[lp.status] || 'completed') + '\')">অবস্থা বদলান</button>'
+                    + '<button type="button" class="btn btn-sm btn-blue" onclick="editLesson(\'' + esc(lp.id) + '\')">এডিট</button>'
+                    + '<button type="button" class="btn btn-sm btn-red" onclick="deleteLesson(\'' + esc(lp.id) + '\')">ডিলিট</button>'
+                    + '</div></div>';
+            }).join('');
+        }
+
+        function renderRoutines() {
+            var tbody = document.getElementById('routinesBody');
+            var list = STATE.routines || [];
+            tbody.innerHTML = list.length
+                ? list.map(function (r) {
+                    return '<tr><td><strong>' + esc(r.className) + '</strong></td><td>' + esc(r.day) + '</td><td>' + esc(r.time) + '</td><td>' + esc(r.subject) + '</td><td>' + esc(r.teacher) + (r.room ? (' (' + esc(r.room) + ')') : '') + '</td></tr>';
+                }).join('')
+                : '<tr><td colspan="5" style="text-align:center; color:#64748b;">কোনো রুটিন পাওয়া যায়নি।</td></tr>';
+        }
+
+        function editLesson(id) {
+            var lp = (STATE.lessonPlans || []).find(function (x) { return x.id === id; });
+            if (!lp) return;
+            document.getElementById('lpId').value = lp.id;
+            document.getElementById('lpClass').value = lp.className || '';
+            document.getElementById('lpSubject').value = lp.subject || '';
+            document.getElementById('lpTopic').value = lp.topic || '';
+            document.getElementById('lpDate').value = lp.targetDate || '';
+            document.getElementById('lpStatus').value = lp.status || 'planned';
+            document.getElementById('lpMethod').value = lp.method || '';
+            document.getElementById('lpHomework').value = lp.homework || '';
+            document.getElementById('lpFormTitle').textContent = 'পাঠ পরিকল্পনা এডিট করুন';
+            document.getElementById('lpResetBtn').hidden = false;
+        }
+
+        function resetLessonForm() {
+            document.getElementById('lessonForm').reset();
+            document.getElementById('lpId').value = '';
+            document.getElementById('lpFormTitle').textContent = 'পাঠ পরিকল্পনা যুক্ত করুন';
+            document.getElementById('lpResetBtn').hidden = true;
+        }
+
+        async function cycleLessonStatus(id, nextSt) {
+            try {
+                var data = await apiJson('/api/teacher/lesson-plans/' + encodeURIComponent(id) + '/status', 'PATCH', { status: nextSt });
+                STATE.lessonPlans = data.lessonPlans || [];
+                renderLessons();
+                renderOverview();
+                showToast('পাঠ পরিকল্পনার অবস্থা আপডেট হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        }
+
+        async function deleteLesson(id) {
+            try {
+                var data = await apiJson('/api/teacher/lesson-plans/' + encodeURIComponent(id), 'DELETE');
+                STATE.lessonPlans = data.lessonPlans || [];
+                renderLessons();
+                renderOverview();
+                showToast('পাঠ পরিকল্পনা মুছে ফেলা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        }
+
+        // STUDENTS
+        function renderStudentsFilters() {
+            var sel = document.getElementById('studentClassFilter');
+            var prev = sel.value;
+            var names = new Set();
+            (STATE.students || []).forEach(function (s) {
+                if (s.className) names.add(s.className);
+            });
+            var opts = ['<option value="">সকল শ্রেণি</option>'];
+            Array.from(names).forEach(function (cn) {
+                opts.push('<option value="' + esc(cn) + '">' + esc(cn) + '</option>');
+            });
+            sel.innerHTML = opts.join('');
+            if (prev) sel.value = prev;
+        }
+
+        function renderStudents() {
+            var cls = document.getElementById('studentClassFilter').value || '';
+            var q = (document.getElementById('studentSearchBox').value || '').trim().toLowerCase();
+            var list = (STATE.students || []).filter(function (s) {
+                if (cls && s.className !== cls) return false;
+                if (!q) return true;
+                var hay = [s.name, s.roll, s.father, s.mother, s.mobile, s.className].join(' ').toLowerCase();
+                return hay.includes(q);
+            });
+            document.getElementById('studentsCount').textContent = bnNum(list.length);
+            var tbody = document.getElementById('studentsBody');
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b;">কোনো শিক্ষার্থী পাওয়া যায়নি।</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.slice(0, 300).map(function (s) {
+                return '<tr>'
+                    + '<td><strong>' + esc(bnNum(s.roll || '—')) + '</strong></td>'
+                    + '<td><strong>' + esc(s.name || '—') + '</strong></td>'
+                    + '<td>' + esc(s.className || '—') + '</td>'
+                    + '<td><div>পিতা: ' + esc(s.father || '—') + '</div><div style="font-size:0.8rem; color:#64748b;">মাতা: ' + esc(s.mother || '—') + '</div></td>'
+                    + '<td>' + (s.mobile ? '<a href="tel:' + esc(s.mobile) + '" style="color:#15803d; font-weight:700; text-decoration:none;">' + esc(s.mobile) + '</a>' : '—') + '</td>'
+                    + '<td style="font-size:0.84rem; color:#475569;">' + esc(s.address || '—') + '</td>'
+                    + '</tr>';
+            }).join('');
+        }
+
+        // RESULTS
+        function renderExamOptions() {
+            var sel = document.getElementById('resultExamSelect');
+            var exams = STATE.exams || [];
+            if (!exams.length) {
+                sel.innerHTML = '<option value="">কোনো পরীক্ষার শিট নেই</option>';
+                STATE.selectedExamId = '';
+                return;
+            }
+            if (!STATE.selectedExamId || !exams.some(function (e) { return e.id === STATE.selectedExamId; })) {
+                var preferred = exams.find(function (e) { return e.editableColumnKeys && e.editableColumnKeys.length > 0 && (e.rows || []).length > 0; })
+                    || exams.find(function (e) { return (e.rows || []).length > 0; })
+                    || exams[0];
+                STATE.selectedExamId = preferred.id;
+            }
+            sel.innerHTML = exams.map(function (ex) {
+                var hasEdit = ex.editableColumnKeys && ex.editableColumnKeys.length > 0;
+                var label = (ex.className || ex.classId || 'শ্রেণি') + ' - ' + (ex.examName || 'পরীক্ষা') + ' (' + (ex.year || '') + ')'
+                    + (hasEdit ? ' [নম্বর আপডেটযোগ্য]' : ' [শুধু দেখুন]');
+                return '<option value="' + esc(ex.id) + '">' + esc(label) + '</option>';
+            }).join('');
+            sel.value = STATE.selectedExamId;
+        }
+
+        function onResultExamChange() {
+            STATE.selectedExamId = document.getElementById('resultExamSelect').value;
+            renderResultSection();
+        }
+
+        function switchResultTab(tab) {
+            STATE.activeResultTab = tab;
+            document.querySelectorAll('.sub-tab[data-res-tab]').forEach(function (b) {
+                b.classList.toggle('active', b.getAttribute('data-res-tab') === tab);
+            });
+            document.getElementById('resultEditPane').hidden = tab !== 'edit';
+            document.getElementById('resultViewPane').hidden = tab !== 'view';
+        }
+
+        function renderResultSection() {
+            var exam = (STATE.exams || []).find(function (e) { return e.id === STATE.selectedExamId; });
+            var banner = document.getElementById('resultEditBanner');
+            var eHead = document.getElementById('resultEditHead');
+            var eBody = document.getElementById('resultEditBody');
+            var saveBtn = document.getElementById('saveSubjectMarksBtn');
+            var fHead = document.getElementById('resultFullHead');
+            var fBody = document.getElementById('resultFullBody');
+
+            if (!exam) {
+                banner.innerHTML = '<div class="chip is-amber">কোনো পরীক্ষার ফলাফল শিট পাওয়া যায়নি।</div>';
+                eHead.innerHTML = '';
+                eBody.innerHTML = '';
+                saveBtn.hidden = true;
+                fHead.innerHTML = '';
+                fBody.innerHTML = '';
+                return;
+            }
+
+            var cols = exam.columns || [];
+            var map = exam.mapping || {};
+            var rollKey = map.roll || 'roll';
+            var nameKey = map.name || 'name';
+            var editableKeys = Array.isArray(exam.editableColumnKeys) ? exam.editableColumnKeys : [];
+            var editableCols = cols.filter(function (c) { return editableKeys.includes(c.key); });
+            var rows = exam.rows || [];
+
+            if (!exam.classAllowed) {
+                banner.innerHTML = '<div class="chip is-red">এই শ্রেণি আপনার দায়িত্বপ্রাপ্ত শ্রেণির অন্তর্ভুক্ত নয়। আপনি কেবল পূর্ণাঙ্গ ফলাফল দেখতে পারবেন।</div>';
+                eHead.innerHTML = '';
+                eBody.innerHTML = '';
+                saveBtn.hidden = true;
+            } else if (!editableCols.length) {
+                banner.innerHTML = '<div class="chip is-amber">এই পরীক্ষায় আপনার নির্ধারিত কোনো বিষয়ের কলাম নেই। শুধুমাত্র নির্ধারিত বিষয়ের নম্বর আপডেট করা যাবে।</div>';
+                eHead.innerHTML = '';
+                eBody.innerHTML = '';
+                saveBtn.hidden = true;
+            } else if (!rows.length) {
+                banner.innerHTML = '<div class="chip is-amber">এই পরীক্ষায় এখনো কোনো শিক্ষার্থী যুক্ত করা হয়নি।</div>';
+                eHead.innerHTML = '';
+                eBody.innerHTML = '';
+                saveBtn.hidden = true;
+            } else {
+                banner.innerHTML = '<div class="chip">অনুমোদিত বিষয়: ' + editableCols.map(function (c) { return esc(c.label); }).join(', ') + ' (অনুপস্থিত হলে Abs লিখুন)</div>';
+                eHead.innerHTML = '<tr><th>রোল</th><th>শিক্ষার্থীর নাম</th>'
+                    + editableCols.map(function (c) {
+                        return '<th>' + esc(c.label) + ' (পূর্ণমান: ' + bnNum(c.fullMarks || 100) + ')</th>';
+                    }).join('') + '</tr>';
+                eBody.innerHTML = rows.map(function (r, idx) {
+                    var rollVal = r[rollKey] || r['রোল'] || (idx + 1);
+                    var nameVal = r[nameKey] || r.name || r['নাম'] || r['শিক্ষার্থীর নাম'] || '—';
+                    return '<tr>'
+                        + '<td><strong>' + esc(bnNum(rollVal)) + '</strong></td>'
+                        + '<td>' + esc(nameVal) + '</td>'
+                        + editableCols.map(function (c) {
+                            var val = r[c.key] != null ? r[c.key] : '';
+                            return '<td><input type="text" class="mark-input" data-row-idx="' + idx + '" data-row-id="' + esc(r._id || '') + '" data-col-key="' + esc(c.key) + '" value="' + esc(val) + '" placeholder="০-' + esc(c.fullMarks || 100) + '"></td>';
+                        }).join('') + '</tr>';
+                }).join('');
+                saveBtn.hidden = false;
+            }
+
+            // Full Result & Merit View
+            var compRows = (exam.computed && Array.isArray(exam.computed.rows)) ? exam.computed.rows : [];
+            var subCols = cols.filter(function (c) { return c.isSubject; });
+            if (!compRows.length) {
+                fHead.innerHTML = '';
+                fBody.innerHTML = '<tr><td style="padding:20px; text-align:center; color:#64748b;">এই পরীক্ষার কোনো ফলাফল ডেটা নেই।</td></tr>';
+            } else {
+                fHead.innerHTML = '<tr><th>মেধা</th><th>রোল</th><th>নাম</th>'
+                    + subCols.map(function (c) { return '<th>' + esc(c.label) + '</th>'; }).join('')
+                    + '<th>মোট</th><th>GPA</th><th>গ্রেড</th><th>ফলাফল</th></tr>';
+                fBody.innerHTML = compRows.map(function (cr) {
+                    var rawRow = rows.find(function (rr) {
+                        return String(rr._id || '') === String(cr._id || '') || String(rr[rollKey] || '') === String(cr.roll || '');
+                    }) || {};
+                    return '<tr>'
+                        + '<td>' + (cr.meritRank ? ('<span class="chip">' + bnNum(cr.meritRank) + '</span>') : '—') + '</td>'
+                        + '<td><strong>' + esc(bnNum(cr.roll)) + '</strong></td>'
+                        + '<td><strong>' + esc(cr.name) + '</strong></td>'
+                        + subCols.map(function (c) {
+                            var v = rawRow[c.key] != null ? rawRow[c.key] : '—';
+                            return '<td>' + esc(bnNum(v)) + '</td>';
+                        }).join('')
+                        + '<td><strong>' + esc(bnNum(cr.totalObtained)) + '</strong></td>'
+                        + '<td><strong>' + esc(bnNum(cr.gpa)) + '</strong></td>'
+                        + '<td>' + esc(cr.grade) + '</td>'
+                        + '<td><span class="chip ' + (cr.status === 'Fail' ? 'is-red' : '') + '">' + esc(cr.statusBn || cr.status) + '</span></td>'
+                        + '</tr>';
+                }).join('');
+            }
+        }
+
+        async function saveSubjectMarks() {
+            var inputs = document.querySelectorAll('#resultEditBody .mark-input');
+            if (!inputs.length || !STATE.selectedExamId) return;
+            var updates = [];
+            inputs.forEach(function (inp) {
+                updates.push({
+                    rowIndex: Number(inp.getAttribute('data-row-idx')),
+                    rowId: inp.getAttribute('data-row-id') || '',
+                    colKey: inp.getAttribute('data-col-key') || '',
+                    value: inp.value.trim(),
+                });
+            });
+            var btn = document.getElementById('saveSubjectMarksBtn');
+            btn.disabled = true;
+            try {
+                var data = await apiJson('/api/teacher/results/update-marks', 'POST', {
+                    examId: STATE.selectedExamId,
+                    updates: updates,
+                });
+                if (data.exam) {
+                    var idx = STATE.exams.findIndex(function (x) { return x.id === data.exam.id; });
+                    if (idx !== -1) STATE.exams[idx] = data.exam;
+                    renderResultSection();
+                }
+                showToast(data.message || 'নম্বর আপডেট হয়েছে।');
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // NOTICES
+        function renderNotices() {
+            var box = document.getElementById('noticesList');
+            var list = STATE.notices || [];
+            if (!list.length) {
+                box.innerHTML = '<p style="color:#64748b;">কোনো নোটিশ পাওয়া যায়নি।</p>';
+                return;
+            }
+            box.innerHTML = list.map(function (n) {
+                return '<div class="item-card">'
+                    + '<div class="item-card-top">'
+                    + '<h4>' + esc(n.subject) + (n.isNew ? ' <span class="chip">নতুন</span>' : '') + '</h4>'
+                    + '<span class="chip is-slate">' + esc(n.date || '') + '</span>'
+                    + '</div>'
+                    + (n.description ? '<div class="item-body">' + esc(n.description) + '</div>' : '')
+                    + (n.id ? '<div style="margin-top:8px;"><a href="/view_notice.php?id=' + encodeURIComponent(n.id) + '" target="_blank" class="btn btn-sm btn-blue" style="text-decoration:none;">বিস্তারিত দেখুন</a></div>' : '')
+                    + '</div>';
+            }).join('');
+        }
+
+        // REMINDERS
+        function renderReminders() {
+            var box = document.getElementById('remindersList');
+            var list = STATE.reminders || [];
+            if (!list.length) {
+                box.innerHTML = '<p style="color:#64748b;">কোনো রিমাইন্ডার সেট করা নেই।</p>';
+                return;
+            }
+            box.innerHTML = list.map(function (r) {
+                return '<div class="item-card" style="' + (r.done ? 'opacity:0.65;' : '') + '">'
+                    + '<div class="item-card-top">'
+                    + '<h4 style="' + (r.done ? 'text-decoration:line-through;' : '') + '">' + esc(r.title) + '</h4>'
+                    + '<span class="chip ' + (r.done ? 'is-slate' : 'is-amber') + '">' + esc(r.remindDate) + ' · ' + esc(r.remindTime || '') + '</span>'
+                    + '</div>'
+                    + '<div class="item-meta">' + esc([r.className, r.subject].filter(Boolean).join(' · ')) + '</div>'
+                    + (r.note ? '<div class="item-body">' + esc(r.note) + '</div>' : '')
+                    + '<div style="margin-top:10px; display:flex; gap:6px;">'
+                    + '<button type="button" class="btn btn-sm btn-secondary" onclick="toggleReminder(\'' + esc(r.id) + '\')">' + (r.done ? 'পুনরায় সক্রিয় করুন' : 'সম্পন্ন চিহ্নিত করুন') + '</button>'
+                    + '<button type="button" class="btn btn-sm btn-red" onclick="deleteReminder(\'' + esc(r.id) + '\')">ডিলিট</button>'
+                    + '</div></div>';
+            }).join('');
+        }
+
+        async function toggleReminder(id) {
+            try {
+                var data = await apiJson('/api/teacher/reminders/' + encodeURIComponent(id) + '/toggle', 'PATCH');
+                STATE.reminders = data.reminders || [];
+                renderReminders();
+                renderOverview();
+            } catch (err) { showToast(err.message, true); }
+        }
+
+        async function deleteReminder(id) {
+            try {
+                var data = await apiJson('/api/teacher/reminders/' + encodeURIComponent(id), 'DELETE');
+                STATE.reminders = data.reminders || [];
+                renderReminders();
+                renderOverview();
+                showToast('রিমাইন্ডার মুছে ফেলা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        }
+
+        function enableBrowserNotifications() {
+            if (!('Notification' in window)) {
+                showToast('এই ব্রাউজারে নোটিফিকেশন সমর্থন করে না।', true);
+                return;
+            }
+            Notification.requestPermission().then(function (perm) {
+                if (perm === 'granted') {
+                    showToast('ব্রাউজার নোটিফিকেশন চালু হয়েছে!');
+                } else {
+                    showToast('নোটিফিকেশন অনুমতি পাওয়া যায়নি।', true);
+                }
+            });
+        }
+
+        function checkDueReminders() {
+            var now = new Date();
+            var yyyy = now.getFullYear();
+            var mm = String(now.getMonth() + 1).padStart(2, '0');
+            var dd = String(now.getDate()).padStart(2, '0');
+            var hh = String(now.getHours()).padStart(2, '0');
+            var mi = String(now.getMinutes()).padStart(2, '0');
+            var today = yyyy + '-' + mm + '-' + dd;
+            var curTime = hh + ':' + mi;
+            (STATE.reminders || []).forEach(function (r) {
+                if (r.done || STATE.notifiedIds.has(r.id)) return;
+                if (r.remindDate === today && r.remindTime && r.remindTime <= curTime) {
+                    STATE.notifiedIds.add(r.id);
+                    showToast('ক্লাস রিমাইন্ডার: ' + r.title);
+                    if ('Notification' in window && Notification.permission === 'granted') {
+                        new Notification('ক্লাস রিমাইন্ডার: ' + r.title, {
+                            body: [r.className, r.subject, r.note].filter(Boolean).join(' · ') || 'নির্ধারিত সময় হয়েছে',
+                            icon: '/pwa-192x192.png',
+                        });
+                    }
+                }
+            });
+        }
+
+        // SYLLABUS
+        function renderSyllabus() {
+            var myBox = document.getElementById('mySyllabusList');
+            var mine = STATE.syllabusEntries || [];
+            myBox.innerHTML = mine.length
+                ? mine.map(function (s) {
+                    var pct = Math.max(0, Math.min(100, Number(s.completionPercent) || 0));
+                    return '<div class="item-card">'
+                        + '<div class="item-card-top"><h4>' + esc(s.className) + ' · ' + esc(s.subject) + '</h4><span class="chip">' + bnNum(pct) + '% সম্পন্ন</span></div>'
+                        + '<div class="item-meta">' + esc(s.examTerm || '') + (s.pageRef ? (' · ' + esc(s.pageRef)) : '') + '</div>'
+                        + '<div class="item-body">' + esc(s.chapters) + '</div>'
+                        + '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%;"></div></div>'
+                        + '<div style="margin-top:10px; display:flex; gap:6px;">'
+                        + '<button type="button" class="btn btn-sm btn-blue" onclick="editSyllabus(\'' + esc(s.id) + '\')">এডিট</button>'
+                        + '<button type="button" class="btn btn-sm btn-red" onclick="deleteSyllabus(\'' + esc(s.id) + '\')">ডিলিট</button>'
+                        + '</div></div>';
+                }).join('')
+                : '<p style="color:#64748b;">এখনো কোনো নিজস্ব সিলেবাস যুক্ত করা হয়নি।</p>';
+
+            var offBox = document.getElementById('officialSyllabusList');
+            var off = STATE.officialSyllabus || [];
+            offBox.innerHTML = off.length
+                ? off.map(function (o) {
+                    return '<div class="item-card"><div class="item-card-top"><h4>' + esc(o.className) + '</h4><span class="chip is-blue">' + esc(o.examTerm || '') + '</span></div>'
+                        + '<div class="item-meta"><strong>বিষয়:</strong> ' + esc(o.subject) + '</div>'
+                        + '<div class="item-body">' + esc(o.topics) + (o.note ? ('\n(' + esc(o.note) + ')') : '') + '</div></div>';
+                }).join('')
+                : '<p style="color:#64748b;">সাধারণ সিলেবাস পাওয়া যায়নি।</p>';
+        }
+
+        function editSyllabus(id) {
+            var s = (STATE.syllabusEntries || []).find(function (x) { return x.id === id; });
+            if (!s) return;
+            document.getElementById('sylId').value = s.id;
+            document.getElementById('sylClass').value = s.className || '';
+            document.getElementById('sylSubject').value = s.subject || '';
+            document.getElementById('sylTerm').value = s.examTerm || '';
+            document.getElementById('sylPct').value = s.completionPercent || 0;
+            document.getElementById('sylChapters').value = s.chapters || '';
+            document.getElementById('sylPageRef').value = s.pageRef || '';
+            document.getElementById('sylFormTitle').textContent = 'সিলেবাস এডিট করুন';
+            document.getElementById('sylResetBtn').hidden = false;
+        }
+
+        function resetSyllabusForm() {
+            document.getElementById('syllabusForm').reset();
+            document.getElementById('sylId').value = '';
+            document.getElementById('sylFormTitle').textContent = 'বিষয়ভিত্তিক সিলেবাস যুক্ত করুন';
+            document.getElementById('sylResetBtn').hidden = true;
+        }
+
+        async function deleteSyllabus(id) {
+            try {
+                var data = await apiJson('/api/teacher/syllabus/' + encodeURIComponent(id), 'DELETE');
+                STATE.syllabusEntries = data.syllabusEntries || [];
+                renderSyllabus();
+                showToast('সিলেবাস এন্ট্রি মুছে ফেলা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        }
+
+        // SUGGESTIONS & QUESTION PAPERS
+        function renderSuggestions() {
+            var box = document.getElementById('suggestionsList');
+            var list = STATE.suggestions || [];
+            if (!list.length) {
+                box.innerHTML = '<p style="color:#64748b;">কোনো প্রশ্নপত্র বা সাজেশন সংরক্ষিত নেই।</p>';
+                return;
+            }
+            box.innerHTML = list.map(function (sg) {
+                var isQ = sg.kind === 'question';
+                return '<div class="item-card">'
+                    + '<div class="item-card-top"><h4>' + esc(sg.title) + '</h4><span class="chip ' + (isQ ? 'is-blue' : 'is-amber') + '">' + (isQ ? 'প্রশ্নপত্র' : 'সাজেশন') + '</span></div>'
+                    + '<div class="item-meta">' + esc(sg.className) + ' · ' + esc(sg.subject) + ' · ' + esc(sg.examTerm) + ' · পূর্ণমান: ' + esc(sg.totalMarks) + ' (' + esc(sg.duration) + ')</div>'
+                    + '<div class="item-body">' + esc(sg.content) + '</div>'
+                    + '<div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap;">'
+                    + '<button type="button" class="btn btn-sm btn-secondary" onclick="printSuggestion(\'' + esc(sg.id) + '\')">প্রিন্ট করুন</button>'
+                    + '<button type="button" class="btn btn-sm btn-blue" onclick="editSuggestion(\'' + esc(sg.id) + '\')">এডিট</button>'
+                    + '<button type="button" class="btn btn-sm btn-red" onclick="deleteSuggestion(\'' + esc(sg.id) + '\')">ডিলিট</button>'
+                    + '</div></div>';
+            }).join('');
+        }
+
+        function printSuggestion(id) {
+            var sg = (STATE.suggestions || []).find(function (x) { return x.id === id; });
+            if (!sg) return;
+            var area = document.getElementById('printSheetArea');
+            area.innerHTML = '<div style="text-align:center; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:16px;">'
+                + '<h2 style="font-size:1.35rem; margin-bottom:4px;">নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা</h2>'
+                + '<p style="font-size:1.05rem; font-weight:700;">' + esc(sg.examTerm || '') + ' — ' + (sg.kind === 'question' ? 'প্রশ্নপত্র' : 'চূড়ান্ত সাজেশন') + '</p>'
+                + '<p style="font-size:0.96rem; margin-top:4px;"><strong>' + esc(sg.title) + '</strong></p>'
+                + '<div style="display:flex; justify-content:space-between; font-size:0.92rem; margin-top:8px;">'
+                + '<span>শ্রেণি: ' + esc(sg.className) + ' | বিষয়: ' + esc(sg.subject) + '</span>'
+                + '<span>সময়: ' + esc(sg.duration) + ' | পূর্ণমান: ' + esc(sg.totalMarks) + '</span>'
+                + '</div></div>'
+                + '<div style="white-space:pre-wrap; font-size:1rem; line-height:1.7;">' + esc(sg.content) + '</div>';
+            window.print();
+        }
+
+        function editSuggestion(id) {
+            var sg = (STATE.suggestions || []).find(function (x) { return x.id === id; });
+            if (!sg) return;
+            document.getElementById('sugId').value = sg.id;
+            document.getElementById('sugKind').value = sg.kind || 'suggestion';
+            document.getElementById('sugTerm').value = sg.examTerm || '';
+            document.getElementById('sugTitle').value = sg.title || '';
+            document.getElementById('sugClass').value = sg.className || '';
+            document.getElementById('sugSubject').value = sg.subject || '';
+            document.getElementById('sugMarks').value = sg.totalMarks || '';
+            document.getElementById('sugDuration').value = sg.duration || '';
+            document.getElementById('sugContent').value = sg.content || '';
+            document.getElementById('sugFormTitle').textContent = 'প্রশ্নপত্র / সাজেশন এডিট';
+            document.getElementById('sugResetBtn').hidden = false;
+        }
+
+        function resetSuggestionForm() {
+            document.getElementById('suggestionForm').reset();
+            document.getElementById('sugId').value = '';
+            document.getElementById('sugFormTitle').textContent = 'প্রশ্নপত্র বা সাজেশন তৈরি';
+            document.getElementById('sugResetBtn').hidden = true;
+        }
+
+        async function deleteSuggestion(id) {
+            try {
+                var data = await apiJson('/api/teacher/suggestions/' + encodeURIComponent(id), 'DELETE');
+                STATE.suggestions = data.suggestions || [];
+                renderSuggestions();
+                showToast('মুছে ফেলা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        }
+
+        // CASUAL LEAVES
+        function syncLeaveDays() {
+            var s = document.getElementById('clStart').value;
+            var e = document.getElementById('clEnd').value;
+            if (s && e) {
+                var t1 = Date.parse(s);
+                var t2 = Date.parse(e);
+                if (!Number.isNaN(t1) && !Number.isNaN(t2) && t2 >= t1) {
+                    document.getElementById('clDays').value = String(Math.round((t2 - t1) / 86400000) + 1);
+                }
+            }
+        }
+
+        function renderLeaves() {
+            var sum = STATE.leaveSummary || { quota: 20, approvedDays: 0, pendingDays: 0, remainingDays: 20 };
+            document.getElementById('clQuota').textContent = bnNum(sum.quota) + ' দিন';
+            document.getElementById('clApproved').textContent = bnNum(sum.approvedDays) + ' দিন';
+            document.getElementById('clPending').textContent = bnNum(sum.pendingDays) + ' দিন';
+            document.getElementById('clRemaining').textContent = bnNum(sum.remainingDays) + ' দিন';
+
+            var tbody = document.getElementById('leavesBody');
+            var list = STATE.leaveRequests || [];
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px; color:#64748b;">এখনো কোনো ছুটির আবেদন করা হয়নি।</td></tr>';
+                return;
+            }
+            var stMap = { pending: { txt: 'অপেক্ষমাণ', cls: 'is-amber' }, approved: { txt: 'অনুমোদিত', cls: '' }, rejected: { txt: 'নামঞ্জুর', cls: 'is-red' } };
+            tbody.innerHTML = list.map(function (lr) {
+                var st = stMap[lr.status] || stMap.pending;
+                var range = lr.endDate && lr.endDate !== lr.startDate ? (lr.startDate + ' → ' + lr.endDate) : lr.startDate;
+                return '<tr>'
+                    + '<td>' + esc(range) + '</td>'
+                    + '<td><strong>' + bnNum(lr.days) + ' দিন</strong></td>'
+                    + '<td><div>' + esc(lr.reason) + '</div>' + (lr.adminNote ? '<div style="font-size:0.8rem; color:#475569;">মন্তব্য: ' + esc(lr.adminNote) + '</div>' : '') + '</td>'
+                    + '<td><span class="chip ' + st.cls + '">' + st.txt + '</span></td>'
+                    + '<td style="text-align:right;">' + (lr.status === 'pending' ? '<button type="button" class="btn btn-sm btn-red" onclick="deleteLeave(\'' + esc(lr.id) + '\')">বাতিল</button>' : '—') + '</td>'
+                    + '</tr>';
+            }).join('');
+        }
+
+        async function deleteLeave(id) {
+            try {
+                var data = await apiJson('/api/teacher/leaves/' + encodeURIComponent(id), 'DELETE');
+                STATE.leaveRequests = data.leaveRequests || [];
+                STATE.leaveSummary = data.leaveSummary || STATE.leaveSummary;
+                renderLeaves();
+                renderOverview();
+                showToast('ছুটির আবেদন বাতিল করা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        }
+
+        // PERSONAL NOTEBOOK
+        function renderNotes() {
+            var q = (document.getElementById('noteSearchBox').value || '').trim().toLowerCase();
+            var list = (STATE.notes || []).filter(function (n) {
+                if (!q) return true;
+                return [n.title, n.category, n.content].join(' ').toLowerCase().includes(q);
+            });
+            var grid = document.getElementById('notesGrid');
+            if (!list.length) {
+                grid.innerHTML = '<p style="color:#64748b;">নোটবুকে কোনো নোট পাওয়া যায়নি।</p>';
+                return;
+            }
+            grid.innerHTML = list.map(function (n) {
+                return '<div class="note-card note-' + esc(n.color || 'emerald') + '">'
+                    + '<div class="item-card-top">'
+                    + '<h4>' + (n.pinned ? '📌 ' : '') + esc(n.title) + '</h4>'
+                    + '<span class="chip is-slate">' + esc(n.category || 'সাধারণ') + '</span>'
+                    + '</div>'
+                    + '<div class="item-body" style="margin-top:0; flex:1;">' + esc(n.content) + '</div>'
+                    + '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">'
+                    + '<button type="button" class="btn btn-sm btn-secondary" onclick="toggleNotePin(\'' + esc(n.id) + '\')">' + (n.pinned ? 'আনপিন' : 'পিন') + '</button>'
+                    + '<button type="button" class="btn btn-sm btn-blue" onclick="editNote(\'' + esc(n.id) + '\')">এডিট</button>'
+                    + '<button type="button" class="btn btn-sm btn-red" onclick="deleteNote(\'' + esc(n.id) + '\')">ডিলিট</button>'
+                    + '</div></div>';
+            }).join('');
+        }
+
+        function editNote(id) {
+            var n = (STATE.notes || []).find(function (x) { return x.id === id; });
+            if (!n) return;
+            document.getElementById('noteId').value = n.id;
+            document.getElementById('noteTitle').value = n.title || '';
+            document.getElementById('noteCat').value = n.category || 'সাধারণ';
+            document.getElementById('noteColor').value = n.color || 'emerald';
+            document.getElementById('noteContent').value = n.content || '';
+            document.getElementById('notePinned').checked = Boolean(n.pinned);
+            document.getElementById('noteFormTitle').textContent = 'নোট এডিট করুন';
+            document.getElementById('noteResetBtn').hidden = false;
+        }
+
+        function resetNoteForm() {
+            document.getElementById('noteForm').reset();
+            document.getElementById('noteId').value = '';
+            document.getElementById('noteFormTitle').textContent = 'নতুন নোট লিখুন';
+            document.getElementById('noteResetBtn').hidden = true;
+        }
+
+        async function toggleNotePin(id) {
+            try {
+                var data = await apiJson('/api/teacher/notes/' + encodeURIComponent(id) + '/pin', 'PATCH');
+                STATE.notes = data.notes || [];
+                renderNotes();
+            } catch (err) { showToast(err.message, true); }
+        }
+
+        async function deleteNote(id) {
+            try {
+                var data = await apiJson('/api/teacher/notes/' + encodeURIComponent(id), 'DELETE');
+                STATE.notes = data.notes || [];
+                renderNotes();
+                renderOverview();
+                showToast('নোট মুছে ফেলা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        }
+
+        // FORM SUBMISSIONS
+        document.getElementById('changePwForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            try {
+                var data = await apiJson('/api/teacher/change-password', 'POST', {
+                    currentPassword: document.getElementById('curPw').value,
+                    newPassword: document.getElementById('newPw').value,
+                });
+                e.target.reset();
+                showToast(data.message || 'পাসওয়ার্ড পরিবর্তন হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        });
+
+        document.getElementById('lessonForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            try {
+                var data = await apiJson('/api/teacher/lesson-plans', 'POST', {
+                    id: document.getElementById('lpId').value || undefined,
+                    className: document.getElementById('lpClass').value.trim(),
+                    subject: document.getElementById('lpSubject').value.trim(),
+                    topic: document.getElementById('lpTopic').value.trim(),
+                    targetDate: document.getElementById('lpDate').value,
+                    status: document.getElementById('lpStatus').value,
+                    method: document.getElementById('lpMethod').value.trim(),
+                    homework: document.getElementById('lpHomework').value.trim(),
+                });
+                STATE.lessonPlans = data.lessonPlans || [];
+                resetLessonForm();
+                renderLessons();
+                renderOverview();
+                showToast('পাঠ পরিকল্পনা সংরক্ষণ করা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        });
+
+        document.getElementById('reminderForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            try {
+                var data = await apiJson('/api/teacher/reminders', 'POST', {
+                    title: document.getElementById('remTitle').value.trim(),
+                    className: document.getElementById('remClass').value.trim(),
+                    subject: document.getElementById('remSubject').value.trim(),
+                    remindDate: document.getElementById('remDate').value,
+                    remindTime: document.getElementById('remTime').value,
+                    note: document.getElementById('remNote').value.trim(),
+                });
+                STATE.reminders = data.reminders || [];
+                e.target.reset();
+                document.getElementById('remTime').value = '10:00';
+                renderReminders();
+                renderOverview();
+                showToast('রিমাইন্ডার সেট করা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        });
+
+        document.getElementById('syllabusForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            try {
+                var data = await apiJson('/api/teacher/syllabus', 'POST', {
+                    id: document.getElementById('sylId').value || undefined,
+                    className: document.getElementById('sylClass').value.trim(),
+                    subject: document.getElementById('sylSubject').value.trim(),
+                    examTerm: document.getElementById('sylTerm').value.trim(),
+                    completionPercent: document.getElementById('sylPct').value,
+                    chapters: document.getElementById('sylChapters').value.trim(),
+                    pageRef: document.getElementById('sylPageRef').value.trim(),
+                });
+                STATE.syllabusEntries = data.syllabusEntries || [];
+                resetSyllabusForm();
+                renderSyllabus();
+                showToast('সিলেবাস সংরক্ষণ করা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        });
+
+        document.getElementById('suggestionForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            try {
+                var data = await apiJson('/api/teacher/suggestions', 'POST', {
+                    id: document.getElementById('sugId').value || undefined,
+                    kind: document.getElementById('sugKind').value,
+                    examTerm: document.getElementById('sugTerm').value.trim(),
+                    title: document.getElementById('sugTitle').value.trim(),
+                    className: document.getElementById('sugClass').value.trim(),
+                    subject: document.getElementById('sugSubject').value.trim(),
+                    totalMarks: document.getElementById('sugMarks').value.trim(),
+                    duration: document.getElementById('sugDuration').value.trim(),
+                    content: document.getElementById('sugContent').value.trim(),
+                });
+                STATE.suggestions = data.suggestions || [];
+                resetSuggestionForm();
+                renderSuggestions();
+                showToast('প্রশ্নপত্র / সাজেশন সংরক্ষণ করা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        });
+
+        document.getElementById('leaveForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            try {
+                var data = await apiJson('/api/teacher/leaves', 'POST', {
+                    startDate: document.getElementById('clStart').value,
+                    endDate: document.getElementById('clEnd').value || document.getElementById('clStart').value,
+                    days: document.getElementById('clDays').value,
+                    reason: document.getElementById('clReason').value.trim(),
+                });
+                STATE.leaveRequests = data.leaveRequests || [];
+                STATE.leaveSummary = data.leaveSummary || STATE.leaveSummary;
+                e.target.reset();
+                document.getElementById('clDays').value = '1';
+                renderLeaves();
+                renderOverview();
+                showToast('নৈমিত্তিক ছুটির আবেদন জমা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        });
+
+        document.getElementById('noteForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            try {
+                var data = await apiJson('/api/teacher/notes', 'POST', {
+                    id: document.getElementById('noteId').value || undefined,
+                    title: document.getElementById('noteTitle').value.trim(),
+                    category: document.getElementById('noteCat').value.trim(),
+                    color: document.getElementById('noteColor').value,
+                    content: document.getElementById('noteContent').value.trim(),
+                    pinned: document.getElementById('notePinned').checked,
+                });
+                STATE.notes = data.notes || [];
+                resetNoteForm();
+                renderNotes();
+                renderOverview();
+                showToast('নোট সংরক্ষণ করা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        });
+
+        (async function initPortal() {
+            try {
+                var data = await apiJson('/api/teacher/bootstrap', 'GET');
+                Object.assign(STATE, data);
+                renderAll();
+                checkDueReminders();
+                setInterval(checkDueReminders, 30000);
+            } catch (err) {
+                showToast(err.message || 'তথ্য লোড করা যায়নি।', true);
+            }
+        })();
+    </script>
+</body>
+</html>

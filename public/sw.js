@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'nadufm-pwa-v21';
+const CACHE_VERSION = 'nadufm-pwa-v22';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const ADMIN_PAGE_CACHE = `${CACHE_VERSION}-admin-pages`;
@@ -105,7 +105,19 @@ const ADMIN_PATHS = [
   '/excel-studio.php',
 ];
 
-const AUTH_BYPASS_PATHS = ['/admin-login', '/admin-login.php', '/admin-logout', '/admin-logout.php'];
+const AUTH_BYPASS_PATHS = [
+  '/admin-login',
+  '/admin-login.php',
+  '/admin-logout',
+  '/admin-logout.php',
+  '/teacher-login',
+  '/teacher-login.php',
+  '/teacher-logout',
+  '/teacher-logout.php',
+  '/teacher-portal',
+  '/teacher-portal.php',
+  '/teacher.php',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -271,7 +283,7 @@ self.addEventListener('fetch', (event) => {
 
   // Read API requests: network-first, fall back to cached API JSON when offline
   if (url.pathname.startsWith('/api/')) {
-    if (url.pathname === '/api/offline/bootstrap') return;
+    if (url.pathname === '/api/offline/bootstrap' || url.pathname.startsWith('/api/teacher/') || url.pathname.startsWith('/api/admin/')) return;
     event.respondWith(
       fetch(req)
         .then((res) => {

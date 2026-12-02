@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title><%= typeof pageTitle !== 'undefined' ? pageTitle : 'শিক্ষক পোর্টাল লগইন' %></title>
+    <link rel="shortcut icon" href="/logo.png" type="image/x-icon">
+    <link rel="icon" href="/pwa-192x192.png" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta name="theme-color" content="#15803d">
+    <link rel="stylesheet" href="/fonts.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Kalpurush', sans-serif;
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at top left, rgba(16, 185, 129, 0.14), transparent 36%),
+                radial-gradient(circle at bottom right, rgba(15, 118, 110, 0.12), transparent 40%),
+                #f3f7f4;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .login-shell {
+            width: 100%;
+            max-width: 470px;
+            background: #ffffff;
+            border-radius: 18px;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            box-shadow: 0 22px 46px -18px rgba(15, 23, 42, 0.22);
+            overflow: hidden;
+        }
+        .login-header {
+            background: linear-gradient(135deg, #064e3b 0%, #15803d 62%, #0f766e 100%);
+            color: #ffffff;
+            padding: 24px 24px 20px;
+            text-align: center;
+        }
+        .login-logo {
+            width: 60px;
+            height: 60px;
+            border-radius: 14px;
+            background: #ffffff;
+            padding: 4px;
+            object-fit: contain;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
+            margin-bottom: 10px;
+        }
+        .login-header h1 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+        .login-header p {
+            font-size: 0.88rem;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+        .login-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: #f1f5f3;
+            padding: 6px;
+            margin: 18px 22px 0;
+            border-radius: 12px;
+        }
+        .login-tab {
+            border: none;
+            background: transparent;
+            color: #475569;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 700;
+            padding: 9px 10px;
+            border-radius: 9px;
+            cursor: pointer;
+            transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+        }
+        .login-tab.active {
+            background: #ffffff;
+            color: #14532d;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+        }
+        .login-body {
+            padding: 18px 22px 24px;
+        }
+        .alert-box {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            margin-bottom: 14px;
+            line-height: 1.45;
+        }
+        .alert-error {
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+        .alert-info {
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+        .field { margin-bottom: 13px; }
+        .field label {
+            display: block;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 5px;
+        }
+        .input-box, .pw-wrap input {
+            width: 100%;
+            height: 44px;
+            border: 1px solid rgba(15, 23, 42, 0.15);
+            border-radius: 10px;
+            background: #f8faf9;
+            padding: 0 13px;
+            font-family: inherit;
+            font-size: 0.96rem;
+            color: #0f172a;
+            outline: none;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .input-box:focus, .pw-wrap input:focus {
+            border-color: #15803d;
+            background: #ffffff;
+        }
+        .pw-wrap {
+            position: relative;
+        }
+        .pw-wrap input { padding-right: 44px; }
+        .pw-toggle {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 34px;
+            height: 34px;
+            border: none;
+            background: transparent;
+            color: #64748b;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+        }
+        .pw-toggle:hover { background: rgba(15, 23, 42, 0.05); color: #0f172a; }
+        .hint {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+        .submit-btn {
+            width: 100%;
+            height: 46px;
+            border: 1px solid #146c34;
+            border-radius: 11px;
+            background: linear-gradient(180deg, #1ea34d 0%, #15803d 100%);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.98rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 3.5px 0 #0e5427;
+            transition: transform 0.13s ease, filter 0.13s ease;
+            margin-top: 4px;
+        }
+        .submit-btn:hover { filter: brightness(1.04); transform: translateY(-1px); }
+        .submit-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0e5427; }
+        .submit-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+        .footer-links {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(15, 23, 42, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            color: #15803d;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .panel[hidden] { display: none; }
+    </style>
+</head>
+<body>
+    <main class="login-shell">
+        <div class="login-header">
+            <img src="/logo.png" alt="মাদ্রাসার লোগো" class="login-logo">
+            <h1>শিক্ষক পোর্টাল লগইন</h1>
+            <p>নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা</p>
+        </div>
+
+        <div class="login-tabs" role="tablist" aria-label="লগইন পদ্ধতি">
+            <button type="button" class="login-tab active" data-tab="signin" onclick="switchAuthTab('signin')">লগইন করুন</button>
+            <button type="button" class="login-tab" data-tab="claim" onclick="switchAuthTab('claim')">প্রথমবার পাসওয়ার্ড সেট</button>
+        </div>
+
+        <div class="login-body">
+            <div id="clientAlert" class="alert-box alert-error" role="alert" <%= error ? '' : 'hidden' %>>
+                <%- iconSvg('alert-circle', 'app-svg-icon', 18) %>
+                <span id="clientAlertText"><%= error || '' %></span>
+            </div>
+
+            <!-- Sign-in Form -->
+            <section id="tabPanelSignin" class="panel">
+                <form id="teacherLoginForm" method="POST" action="/teacher-login.php" autocomplete="on">
+                    <input type="hidden" name="next" value="<%= nextUrl || '/teacher-portal.php' %>">
+                    <div class="field">
+                        <label for="loginIndexNo">শিক্ষক ইনডেক্স নম্বর</label>
+                        <input
+                            type="text"
+                            id="loginIndexNo"
+                            name="indexNo"
+                            class="input-box"
+                            placeholder="যেমন: M0041854 বা K2004885"
+                            required
+                            autocomplete="username"
+                        >
+                        <div class="hint">শিক্ষক তালিকায় থাকা আপনার এমপিও/ইনডেক্স নম্বর লিখুন।</div>
+                    </div>
+
+                    <div class="field">
+                        <label for="loginPassword">পাসওয়ার্ড</label>
+                        <div class="pw-wrap">
+                            <input
+                                type="password"
+                                id="loginPassword"
+                                name="password"
+                                placeholder="আপনার পাসওয়ার্ড লিখুন"
+                                required
+                                autocomplete="current-password"
+                            >
+                            <button type="button" class="pw-toggle" onclick="togglePwField('loginPassword', this)" aria-label="পাসওয়ার্ড দেখুন বা লুকান">
+                                <span class="eye-open"><%- iconSvg('eye', 'app-svg-icon', 18) %></span>
+                                <span class="eye-closed" hidden><%- iconSvg('eye-off', 'app-svg-icon', 18) %></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="loginSubmitBtn" class="submit-btn">
+                        <%- iconSvg('lock', 'app-svg-icon', 18) %>
+                        <span>পোর্টালে প্রবেশ করুন</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- First-Time Password Claim Form -->
+            <section id="tabPanelClaim" class="panel" hidden>
+                <div class="alert-box alert-info">
+                    <%- iconSvg('shield-user', 'app-svg-icon', 18) %>
+                    <span>প্রথমবার লগইনের জন্য আপনার ইনডেক্স নম্বর ও তালিকায় থাকা মোবাইল নম্বর যাচাই করে নতুন পাসওয়ার্ড তৈরি করুন।</span>
+                </div>
+                <form id="teacherClaimForm" autocomplete="off">
+                    <div class="field">
+                        <label for="claimIndexNo">শিক্ষক ইনডেক্স নম্বর</label>
+                        <input
+                            type="text"
+                            id="claimIndexNo"
+                            class="input-box"
+                            placeholder="যেমন: M0041854"
+                            required
+                        >
+                    </div>
+                    <div class="field">
+                        <label for="claimMobile">নিবন্ধিত মোবাইল নম্বর</label>
+                        <input
+                            type="tel"
+                            id="claimMobile"
+                            class="input-box"
+                            placeholder="017XXXXXXXX"
+                            required
+                        >
+                    </div>
+                    <div class="field">
+                        <label for="claimPassword">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
+                        <div class="pw-wrap">
+                            <input type="password" id="claimPassword" placeholder="নতুন পাসওয়ার্ড দিন" required minlength="6">
+                            <button type="button" class="pw-toggle" onclick="togglePwField('claimPassword', this)" aria-label="পাসওয়ার্ড দেখুন বা লুকান">
+                                <span class="eye-open"><%- iconSvg('eye', 'app-svg-icon', 18) %></span>
+                                <span class="eye-closed" hidden><%- iconSvg('eye-off', 'app-svg-icon', 18) %></span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="claimPasswordConfirm">পাসওয়ার্ড পুনরায় লিখুন</label>
+                        <div class="pw-wrap">
+                            <input type="password" id="claimPasswordConfirm" placeholder="একই পাসওয়ার্ড লিখুন" required minlength="6">
+                            <button type="button" class="pw-toggle" onclick="togglePwField('claimPasswordConfirm', this)" aria-label="পাসওয়ার্ড দেখুন বা লুকান">
+                                <span class="eye-open"><%- iconSvg('eye', 'app-svg-icon', 18) %></span>
+                                <span class="eye-closed" hidden><%- iconSvg('eye-off', 'app-svg-icon', 18) %></span>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" id="claimSubmitBtn" class="submit-btn">
+                        <%- iconSvg('clipboard-check', 'app-svg-icon', 18) %>
+                        <span>পাসওয়ার্ড সেট করে প্রবেশ করুন</span>
+                    </button>
+                </form>
+            </section>
+
+            <div class="footer-links">
+                <a href="/index.php" class="back-link">
+                    <%- iconSvg('chevron-left', 'app-svg-icon', 16) %>
+                    <span>হোমপেজে ফিরে যান</span>
+                </a>
+                <a href="/teacher-list.php" class="back-link">শিক্ষক তালিকা দেখুন</a>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function switchAuthTab(tab) {
+            document.querySelectorAll('.login-tab').forEach(function (b) {
+                b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+            });
+            document.getElementById('tabPanelSignin').hidden = tab !== 'signin';
+            document.getElementById('tabPanelClaim').hidden = tab !== 'claim';
+            hideAlert();
+        }
+
+        function togglePwField(inputId, btn) {
+            var input = document.getElementById(inputId);
+            if (!input) return;
+            var showing = input.type === 'text';
+            input.type = showing ? 'password' : 'text';
+            var openEl = btn.querySelector('.eye-open');
+            var closedEl = btn.querySelector('.eye-closed');
+            if (openEl) openEl.hidden = !showing;
+            if (closedEl) closedEl.hidden = showing;
+        }
+
+        function showAlert(msg) {
+            var box = document.getElementById('clientAlert');
+            var text = document.getElementById('clientAlertText');
+            if (!box || !text) return;
+            text.textContent = msg || 'সমস্যা হয়েছে।';
+            box.hidden = false;
+        }
+
+        function hideAlert() {
+            var box = document.getElementById('clientAlert');
+            if (box) box.hidden = true;
+        }
+
+        document.getElementById('teacherLoginForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            hideAlert();
+            var btn = document.getElementById('loginSubmitBtn');
+            btn.disabled = true;
+            try {
+                var res = await fetch('/teacher-login.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        indexNo: document.getElementById('loginIndexNo').value.trim(),
+                        password: document.getElementById('loginPassword').value,
+                        next: document.querySelector('#teacherLoginForm input[name="next"]').value || '/teacher-portal.php',
+                    }),
+                });
+                var data = await res.json();
+                if (!res.ok || !data.ok) {
+                    showAlert(data.error || 'ইনডেক্স বা পাসওয়ার্ড সঠিক নয়।');
+                    btn.disabled = false;
+                    return;
+                }
+                window.location.href = data.redirectTo || '/teacher-portal.php';
+            } catch (err) {
+                showAlert('নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+                btn.disabled = false;
+            }
+        });
+
+        document.getElementById('teacherClaimForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            hideAlert();
+            var pw = document.getElementById('claimPassword').value;
+            var pw2 = document.getElementById('claimPasswordConfirm').value;
+            if (pw.length < 6) {
+                showAlert('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+                return;
+            }
+            if (pw !== pw2) {
+                showAlert('দুটি পাসওয়ার্ড একরকম হয়নি।');
+                return;
+            }
+            var btn = document.getElementById('claimSubmitBtn');
+            btn.disabled = true;
+            try {
+                var res = await fetch('/api/teacher/claim-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        indexNo: document.getElementById('claimIndexNo').value.trim(),
+                        mobile: document.getElementById('claimMobile').value.trim(),
+                        newPassword: pw,
+                        next: document.querySelector('#teacherLoginForm input[name="next"]').value || '/teacher-portal.php',
+                    }),
+                });
+                var data = await res.json();
+                if (!res.ok || !data.ok) {
+                    showAlert(data.error || 'পাসওয়ার্ড সেট করা যায়নি।');
+                    btn.disabled = false;
+                    return;
+                }
+                window.location.href = data.redirectTo || '/teacher-portal.php';
+            } catch (err) {
+                showAlert('সার্ভারে সংযোগ দেওয়া যায়নি। আবার চেষ্টা করুন।');
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
