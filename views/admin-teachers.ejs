@@ -51,14 +51,30 @@
         .badge-off { background: #fee2e2; color: #b91c1c; }
         .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
         .modal-bg[hidden] { display: none; }
-        .modal-box { background: #fff; width: 100%; max-width: 480px; border-radius: 16px; padding: 20px; box-shadow: 0 24px 50px rgba(15,23,42,0.28); max-height: 92vh; overflow-y: auto; }
+        .modal-box { background: #fff; width: 100%; max-width: 560px; border-radius: 16px; padding: 20px; box-shadow: 0 24px 50px rgba(15,23,42,0.28); max-height: 92vh; overflow-y: auto; }
+        .modal-box.modal-lg { max-width: 820px; }
         .modal-box h3 { font-size: 1.05rem; color: #14532d; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(15,23,42,0.08); }
+        .chip-picker { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding: 8px; background: #f8faf9; border: 1px solid rgba(15,23,42,0.08); border-radius: 9px; max-height: 150px; overflow-y: auto; }
+        .chip-btn { border: 1px solid rgba(15,23,42,0.14); background: #fff; color: #334155; padding: 4px 10px; border-radius: 6px; font-family: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.12s ease; }
+        .chip-btn:hover { border-color: #15803d; color: #14532d; }
+        .chip-btn.active { background: #15803d; color: #fff; border-color: #15803d; }
+        .rev-meta-box { background: #f8faf9; border: 1px solid rgba(15,23,42,0.09); border-radius: 10px; padding: 12px; margin-bottom: 12px; font-size: 0.88rem; }
+        .rev-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
+        .rev-stat { background: #fff; border: 1px solid rgba(15,23,42,0.09); border-radius: 8px; padding: 8px 10px; text-align: center; }
+        .rev-stat .lbl { font-size: 0.76rem; color: #64748b; }
+        .rev-stat .val { font-size: 1rem; font-weight: 700; color: #14532d; }
+        .mark-edit-inp { width: 92px; height: 34px; padding: 0 8px; border: 1px solid rgba(15,23,42,0.18); border-radius: 7px; font-family: inherit; font-size: 0.9rem; font-weight: 700; text-align: center; background: #fff; }
+        .mark-edit-inp:focus { border-color: #15803d; outline: none; }
+        .field textarea { width: 100%; min-height: 66px; padding: 8px 12px; border: 1px solid rgba(15,23,42,0.14); border-radius: 9px; background: #f8faf9; font-family: inherit; font-size: 0.9rem; outline: none; resize: vertical; }
+        .field textarea:focus { border-color: #15803d; background: #fff; }
+        .btn-warn { background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%); color: #b91c1c; border-color: #fca5a5; }
         @media (max-width: 920px) { .wrap { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
     <div class="admin-tabs">
         <button type="button" class="admin-tab active" data-atab="teachers" onclick="switchAdminTab('teachers')">শিক্ষক তালিকা ও পোর্টাল অ্যাকাউন্ট</button>
+        <button type="button" class="admin-tab" data-atab="reviews" onclick="switchAdminTab('reviews')">নম্বরপত্র রিভিউ (<span id="pendingReviewBadge">০</span>)</button>
         <button type="button" class="admin-tab" data-atab="leaves" onclick="switchAdminTab('leaves')">নৈমিত্তিক ছুটি আবেদন (<span id="pendingLeaveBadge">০</span>)</button>
     </div>
 
@@ -123,6 +139,38 @@
         </div>
     </div>
 
+    <div id="tabReviewsPane" style="max-width:1180px; margin:0 auto;" hidden>
+        <div class="card">
+            <div class="toolbar">
+                <h2 style="margin:0; border:none; padding:0;">শিক্ষকদের জমাকৃত মূল্যায়ন নম্বরপত্র রিভিউ</h2>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <select id="revStatusFilter" class="search-input" style="min-width:160px;" onchange="renderReviewTable()">
+                        <option value="">সব অবস্থা</option>
+                        <option value="pending">অপেক্ষমাণ (রিভিউ)</option>
+                        <option value="approved">অনুমোদিত ও যুক্ত</option>
+                        <option value="rejected">সংশোধনের জন্য ফেরত</option>
+                    </select>
+                    <input type="search" id="revSearchBox" class="search-input" placeholder="শিক্ষক, শ্রেণি বা বিষয় খুঁজুন..." oninput="renderReviewTable()">
+                </div>
+            </div>
+            <div id="reviewStatusMsg" class="status-msg"></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>শিক্ষক ও ইনডেক্স</th>
+                            <th>শ্রেণি, পরীক্ষা ও বিষয়</th>
+                            <th>ফলাফল সারসংক্ষেপ</th>
+                            <th>অবস্থা ও সময়</th>
+                            <th style="text-align:right;">রিভিউ ও অনুমোদন</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminReviewsBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
     <div id="tabLeavesPane" style="max-width:1180px; margin:0 auto;" hidden>
         <div class="card">
             <h2>শিক্ষকদের নৈমিত্তিক ছুটির (CL) আবেদনসমূহ</h2>
@@ -154,12 +202,14 @@
                     <input type="password" id="accPassword" placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড">
                 </div>
                 <div class="field">
-                    <label for="accSubjects">নম্বর আপডেটের অনুমোদিত বিষয় (কমা দিয়ে)</label>
-                    <input type="text" id="accSubjects" placeholder="যেমন: বাংলা, ইংরেজি বা আরবি">
+                    <label for="accSubjects">নম্বর আপডেটের অনুমোদিত বিষয়সমূহ (একাধিক বিষয় ক্লিক করুন বা কমা দিয়ে লিখুন)</label>
+                    <input type="text" id="accSubjects" placeholder="যেমন: কুরআন মাজিদ ও তাজভিদ, আরবি ১ম পত্র, বাংলা">
+                    <div id="subjectChipList" class="chip-picker" aria-label="বিষয় নির্বাচন"></div>
                 </div>
                 <div class="field">
-                    <label for="accClasses">অনুমোদিত শ্রেণি (সব শ্রেণির জন্য ফাঁকা রাখুন)</label>
+                    <label for="accClasses">অনুমোদিত শ্রেণিসমূহ (সব শ্রেণির অনুমতির জন্য ফাঁকা রাখুন)</label>
                     <input type="text" id="accClasses" placeholder="যেমন: দাখিল ৮ম, দাখিল ৯ম">
+                    <div id="classChipList" class="chip-picker" aria-label="শ্রেণি নির্বাচন"></div>
                 </div>
                 <div class="field">
                     <label for="accClQuota">বাৎসরিক নৈমিত্তিক ছুটি কোটা (দিন)</label>
@@ -177,11 +227,48 @@
         </div>
     </div>
 
+    <div id="reviewModalBg" class="modal-bg" hidden onclick="closeReviewModal()">
+        <div class="modal-box modal-lg" onclick="event.stopPropagation()">
+            <h3 id="revModalTitle">নম্বরপত্র রিভিউ ও মূল্যায়ন শিটে সংযুক্তি</h3>
+            <div id="revModalMeta" class="rev-meta-box"></div>
+            <div id="revModalStats" class="rev-stats"></div>
+            <div id="revModalAppliedBanner" class="status-msg" style="margin-bottom:10px;"></div>
+            <div class="table-wrap" style="max-height:330px; overflow-y:auto; border:1px solid rgba(15,23,42,0.08); border-radius:10px; margin-bottom:12px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>রোল</th>
+                            <th>শিক্ষার্থীর নাম</th>
+                            <th>পিতার নাম</th>
+                            <th id="revFullMarksTh">প্রাপ্ত নম্বর</th>
+                            <th>গ্রেড</th>
+                        </tr>
+                    </thead>
+                    <tbody id="revModalEntriesBody"></tbody>
+                </table>
+            </div>
+            <div class="field">
+                <label for="revAdminNote">অ্যাডমিন মন্তব্য (ঐচ্ছিক — ফেরত পাঠালে কারণ লিখতে পারেন)</label>
+                <textarea id="revAdminNote" placeholder="যেমন: যাচাইকৃত ও অনুমোদিত / রোল ৫ এর নম্বর পুনরায় যাচাই করুন"></textarea>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+                <button type="button" id="revApproveBtn" class="btn btn-primary" style="flex:2; min-width:210px;" onclick="decideSubmission('approved')">অনুমোদন ও মূল্যায়ন শিটে যোগ করুন</button>
+                <button type="button" id="revRejectBtn" class="btn btn-warn" style="flex:1; min-width:170px;" onclick="decideSubmission('rejected')">সংশোধনের জন্য ফেরত</button>
+                <button type="button" class="btn btn-cancel" style="display:inline-flex; flex:0 0 auto; margin-top:0;" onclick="closeReviewModal()">বন্ধ</button>
+            </div>
+        </div>
+    </div>
+
     <script src="/offline-sync.js"></script>
     <script>
-        let teachers = <%- JSON.stringify(teachers || []) %>;
-        let accountsMeta = <%- JSON.stringify(typeof accountsMeta !== 'undefined' ? accountsMeta : {}) %>;
-        let leaveRequests = <%- JSON.stringify(typeof leaveRequests !== 'undefined' ? leaveRequests : []) %>;
+        let teachers = <%- JSON.stringify(teachers || []).replace(/</g, '\\u003c') %>;
+        let accountsMeta = <%- JSON.stringify(typeof accountsMeta !== 'undefined' ? accountsMeta : {}).replace(/</g, '\\u003c') %>;
+        let leaveRequests = <%- JSON.stringify(typeof leaveRequests !== 'undefined' ? leaveRequests : []).replace(/</g, '\\u003c') %>;
+        let markSubmissions = <%- JSON.stringify(typeof markSubmissions !== 'undefined' ? markSubmissions : []).replace(/</g, '\\u003c') %>;
+        const classMapData = <%- JSON.stringify(typeof classMap !== 'undefined' ? classMap : {}).replace(/</g, '\\u003c') %>;
+        const commonSubjects = <%- JSON.stringify(typeof commonSubjects !== 'undefined' ? commonSubjects : []).replace(/</g, '\\u003c') %>;
+        const initialAdminTab = <%- JSON.stringify(typeof initialTab !== 'undefined' ? initialTab : 'teachers').replace(/</g, '\\u003c') %>;
+        let activeReviewSub = null;
 
         function bnNum(v) {
             const d = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
@@ -249,10 +336,82 @@
         }
 
         function switchAdminTab(tab) {
-            document.querySelectorAll('.admin-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-atab') === tab));
-            document.getElementById('tabTeachersPane').hidden = tab !== 'teachers';
-            document.getElementById('tabLeavesPane').hidden = tab !== 'leaves';
+            const validTab = ['teachers', 'reviews', 'leaves'].includes(tab) ? tab : 'teachers';
+            document.querySelectorAll('.admin-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-atab') === validTab));
+            document.getElementById('tabTeachersPane').hidden = validTab !== 'teachers';
+            document.getElementById('tabReviewsPane').hidden = validTab !== 'reviews';
+            document.getElementById('tabLeavesPane').hidden = validTab !== 'leaves';
         }
+
+        function parseCommaTokens(val) {
+            return String(val || '')
+                .split(/[,،;\n]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+        }
+
+        function renderSubjectChips() {
+            const box = document.getElementById('subjectChipList');
+            const inp = document.getElementById('accSubjects');
+            if (!box || !inp) return;
+            const selected = parseCommaTokens(inp.value);
+            const selectedLower = new Set(selected.map(s => s.toLowerCase()));
+            const pool = Array.from(new Set([].concat(commonSubjects || [], selected)));
+            box.innerHTML = pool.map(sub => {
+                const isAct = selectedLower.has(String(sub).toLowerCase());
+                return `<button type="button" class="chip-btn${isAct ? ' active' : ''}" data-chip-sub="${esc(sub)}">${esc(sub)}</button>`;
+            }).join('');
+        }
+
+        function renderClassChips() {
+            const box = document.getElementById('classChipList');
+            const inp = document.getElementById('accClasses');
+            if (!box || !inp) return;
+            const selected = parseCommaTokens(inp.value);
+            const selectedLower = new Set(selected.map(s => s.toLowerCase()));
+            const classNames = Object.values(classMapData || {}).map(c => c && c.name).filter(Boolean);
+            const pool = Array.from(new Set([].concat(classNames, selected)));
+            const allResetBtn = `<button type="button" class="chip-btn${selected.length === 0 ? ' active' : ''}" data-chip-cls-all="1">সব শ্রেণি (উন্মুক্ত)</button>`;
+            box.innerHTML = allResetBtn + pool.map(cls => {
+                const isAct = selectedLower.has(String(cls).toLowerCase());
+                return `<button type="button" class="chip-btn${isAct ? ' active' : ''}" data-chip-cls="${esc(cls)}">${esc(cls)}</button>`;
+            }).join('');
+        }
+
+        document.getElementById('subjectChipList').addEventListener('click', function (e) {
+            const btn = e.target.closest('[data-chip-sub]');
+            if (!btn) return;
+            const sub = btn.getAttribute('data-chip-sub');
+            const inp = document.getElementById('accSubjects');
+            const list = parseCommaTokens(inp.value);
+            const idx = list.findIndex(x => x.toLowerCase() === sub.toLowerCase());
+            if (idx === -1) list.push(sub);
+            else list.splice(idx, 1);
+            inp.value = list.join(', ');
+            renderSubjectChips();
+        });
+
+        document.getElementById('classChipList').addEventListener('click', function (e) {
+            const allBtn = e.target.closest('[data-chip-cls-all]');
+            const inp = document.getElementById('accClasses');
+            if (allBtn) {
+                inp.value = '';
+                renderClassChips();
+                return;
+            }
+            const btn = e.target.closest('[data-chip-cls]');
+            if (!btn) return;
+            const cls = btn.getAttribute('data-chip-cls');
+            const list = parseCommaTokens(inp.value);
+            const idx = list.findIndex(x => x.toLowerCase() === cls.toLowerCase());
+            if (idx === -1) list.push(cls);
+            else list.splice(idx, 1);
+            inp.value = list.join(', ');
+            renderClassChips();
+        });
+
+        document.getElementById('accSubjects').addEventListener('input', renderSubjectChips);
+        document.getElementById('accClasses').addEventListener('input', renderClassChips);
 
         function openAccountModal(teacherId) {
             const t = teachers.find(x => String(x.id) === String(teacherId));
@@ -261,10 +420,15 @@
             document.getElementById('accTeacherId').value = t.id;
             document.getElementById('accModalTitle').textContent = (t.name || 'শিক্ষক') + ' (' + (t.index_no || 'ইনডেক্স নেই') + ')';
             document.getElementById('accPassword').value = '';
-            document.getElementById('accSubjects').value = (meta.assignedSubjects || []).join(', ');
+            const initialSubs = (meta.assignedSubjects && meta.assignedSubjects.length)
+                ? meta.assignedSubjects
+                : parseCommaTokens(t.subject || '');
+            document.getElementById('accSubjects').value = initialSubs.join(', ');
             document.getElementById('accClasses').value = (meta.assignedClasses || []).join(', ');
             document.getElementById('accClQuota').value = meta.casualLeaveQuota || 20;
             document.getElementById('accIsActive').checked = meta.isActive !== false;
+            renderSubjectChips();
+            renderClassChips();
             document.getElementById('accountModalBg').hidden = false;
         }
 
@@ -297,6 +461,201 @@
             renderTable();
             showStatus(data.message || 'অ্যাকাউন্ট আপডেট হয়েছে।');
         });
+
+        function showReviewStatus(msg, isError) {
+            const el = document.getElementById('reviewStatusMsg');
+            if (!el) return;
+            el.textContent = msg;
+            el.style.background = isError ? '#fee2e2' : '#dcfce7';
+            el.style.color = isError ? '#b91c1c' : '#166534';
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, 4800);
+        }
+
+        function calcGradeLabel(markStr, fullMarks) {
+            const raw = String(markStr ?? '').trim();
+            if (!raw) return '—';
+            if (/^(?:abs|absent|অনুপস্থিত|অনু)$/i.test(raw)) return 'Abs';
+            const d = {'০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9'};
+            const en = Number(raw.replace(/[০-৯]/g, c => d[c]));
+            const fm = Number(fullMarks) > 0 ? Number(fullMarks) : 100;
+            if (!Number.isFinite(en) || en < 0 || en > fm) return 'অবৈধ';
+            const pct = (en / fm) * 100;
+            if (pct >= 80) return 'A+';
+            if (pct >= 70) return 'A';
+            if (pct >= 60) return 'A-';
+            if (pct >= 50) return 'B';
+            if (pct >= 40) return 'C';
+            if (pct >= 33) return 'D';
+            return 'F';
+        }
+
+        function renderReviewTable() {
+            const list = markSubmissions || [];
+            const pendingCount = list.filter(x => x.status === 'pending').length;
+            const badgeEl = document.getElementById('pendingReviewBadge');
+            if (badgeEl) badgeEl.textContent = bnNum(pendingCount);
+
+            const statusFilter = (document.getElementById('revStatusFilter')?.value || '').trim();
+            const q = (document.getElementById('revSearchBox')?.value || '').trim().toLowerCase();
+            const filtered = list.filter(m => {
+                if (statusFilter && m.status !== statusFilter) return false;
+                if (!q) return true;
+                const hay = `${m.teacherName} ${m.teacherIndex} ${m.className} ${m.examName} ${m.subjectName} ${m.year}`.toLowerCase();
+                return hay.includes(q);
+            });
+
+            const tbody = document.getElementById('adminReviewsBody');
+            if (!tbody) return;
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:24px; color:#64748b;">রিভিউয়ের জন্য কোনো নম্বরপত্র পাওয়া যায়নি।</td></tr>';
+                return;
+            }
+            const statusMap = {
+                pending: '<span class="badge badge-warn">রিভিউ অপেক্ষমাণ</span>',
+                approved: '<span class="badge badge-ok">অনুমোদিত ও যুক্ত</span>',
+                rejected: '<span class="badge badge-off">ফেরত পাঠানো</span>',
+            };
+            tbody.innerHTML = filtered.map(m => {
+                const st = m.stats || {};
+                const dt = m.submittedAt ? new Date(m.submittedAt).toLocaleString('bn-BD') : '—';
+                const btnText = m.status === 'pending' ? 'যাচাই ও অনুমোদন' : 'বিস্তারিত দেখুন';
+                return `
+                    <tr>
+                        <td>
+                            <div style="font-weight:700;">${esc(m.teacherName || 'শিক্ষক')}</div>
+                            <div style="font-size:0.8rem; color:#475569;">ইনডেক্স: ${esc(m.teacherIndex || '—')}</div>
+                        </td>
+                        <td>
+                            <div style="font-weight:700; color:#14532d;">${esc(m.subjectName)} <span style="font-weight:400; color:#475569;">(পূর্ণমান: ${bnNum(m.fullMarks || 100)})</span></div>
+                            <div style="font-size:0.82rem; color:#334155;">${esc(m.className)} • ${esc(m.examName)} (${esc(m.year || '')})</div>
+                        </td>
+                        <td>
+                            <div>শিক্ষার্থী: <strong>${bnNum(st.totalStudents || (m.entries || []).length)}</strong> | উপস্থিত: <strong>${bnNum(st.presentCount || 0)}</strong></div>
+                            <div style="font-size:0.8rem; color:#475569;">পাশ: ${bnNum(st.passCount || 0)} | সর্বোচ্চ: ${bnNum(st.highestMark || 0)} | গড়: ${bnNum(st.averageMark || 0)}</div>
+                        </td>
+                        <td>
+                            <div>${statusMap[m.status] || statusMap.pending}</div>
+                            <div style="font-size:0.78rem; color:#64748b; margin-top:3px;">${esc(dt)}</div>
+                        </td>
+                        <td>
+                            <div class="act-group">
+                                <button type="button" class="act-btn act-acc" onclick="openReviewModal('${esc(m.id)}')">${btnText}</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openReviewModal(subId) {
+            const sub = (markSubmissions || []).find(x => String(x.id) === String(subId));
+            if (!sub) return;
+            activeReviewSub = sub;
+            const fm = Number(sub.fullMarks) > 0 ? Number(sub.fullMarks) : 100;
+            const st = sub.stats || {};
+            document.getElementById('revModalTitle').textContent = `${sub.subjectName || 'বিষয়'} — নম্বরপত্র রিভিউ`;
+            document.getElementById('revModalMeta').innerHTML = `
+                <div><strong>শিক্ষক:</strong> ${esc(sub.teacherName)} (ইনডেক্স: ${esc(sub.teacherIndex || '—')})</div>
+                <div style="margin-top:4px;"><strong>শ্রেণি ও পরীক্ষা:</strong> ${esc(sub.className)} — ${esc(sub.examName)} (${esc(sub.year || '')}) | <strong>পূর্ণমান:</strong> ${bnNum(fm)}</div>
+                ${sub.teacherNote ? `<div style="margin-top:4px; color:#14532d;"><strong>শিক্ষকের নোট:</strong> ${esc(sub.teacherNote)}</div>` : ''}
+            `;
+            document.getElementById('revModalStats').innerHTML = `
+                <div class="rev-stat"><div class="lbl">মোট শিক্ষার্থী</div><div class="val">${bnNum(st.totalStudents || (sub.entries || []).length)}</div></div>
+                <div class="rev-stat"><div class="lbl">উপস্থিত</div><div class="val">${bnNum(st.presentCount || 0)}</div></div>
+                <div class="rev-stat"><div class="lbl">অনুপস্থিত</div><div class="val">${bnNum(st.absentCount || 0)}</div></div>
+                <div class="rev-stat"><div class="lbl">পাশ করেছে</div><div class="val">${bnNum(st.passCount || 0)}</div></div>
+                <div class="rev-stat"><div class="lbl">সর্বোচ্চ নম্বর</div><div class="val">${bnNum(st.highestMark || 0)}</div></div>
+                <div class="rev-stat"><div class="lbl">গড় নম্বর</div><div class="val">${bnNum(st.averageMark || 0)}</div></div>
+            `;
+
+            const banner = document.getElementById('revModalAppliedBanner');
+            if (sub.status === 'approved' && sub.appliedColLabel) {
+                banner.textContent = `মূল্যায়ন শিটে ইতিমধ্যে "${sub.appliedColLabel}" হিসেবে সংযুক্ত হয়েছে। প্রয়োজনে পুনরায় সংশোধন করে অনুমোদন দিলে শিট আপডেট হবে।`;
+                banner.style.background = '#dcfce7';
+                banner.style.color = '#166534';
+                banner.style.display = 'block';
+            } else {
+                banner.style.display = 'none';
+            }
+
+            document.getElementById('revFullMarksTh').textContent = `প্রাপ্ত নম্বর (${bnNum(fm)})`;
+            document.getElementById('revAdminNote').value = sub.adminNote || '';
+
+            const entries = Array.isArray(sub.entries) ? sub.entries : [];
+            document.getElementById('revModalEntriesBody').innerHTML = entries.map((en, i) => {
+                const grade = calcGradeLabel(en.obtainedMark, fm);
+                return `
+                    <tr data-rev-idx="${i}">
+                        <td><strong>${esc(en.roll || '—')}</strong></td>
+                        <td>${esc(en.name || '—')}</td>
+                        <td style="color:#475569;">${esc(en.father || '—')}</td>
+                        <td>
+                            <input type="text" class="mark-edit-inp" value="${esc(en.obtainedMark ?? '')}" placeholder="নম্বর / Abs" oninput="updateRevRowGrade(this, ${fm})">
+                        </td>
+                        <td><span class="badge ${grade === 'F' || grade === 'Abs' ? 'badge-off' : (grade === '—' ? 'badge-warn' : 'badge-ok')}" data-rev-grade>${esc(grade)}</span></td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('reviewModalBg').hidden = false;
+        }
+
+        function updateRevRowGrade(inp, fm) {
+            const tr = inp.closest('tr');
+            if (!tr) return;
+            const gEl = tr.querySelector('[data-rev-grade]');
+            if (!gEl) return;
+            const g = calcGradeLabel(inp.value, fm);
+            gEl.textContent = g;
+            gEl.className = 'badge ' + (g === 'F' || g === 'Abs' || g === 'অবৈধ' ? 'badge-off' : (g === '—' ? 'badge-warn' : 'badge-ok'));
+        }
+
+        function closeReviewModal() {
+            document.getElementById('reviewModalBg').hidden = true;
+            activeReviewSub = null;
+        }
+
+        async function decideSubmission(decision) {
+            if (!activeReviewSub) return;
+            const approveBtn = document.getElementById('revApproveBtn');
+            const rejectBtn = document.getElementById('revRejectBtn');
+            approveBtn.disabled = true;
+            rejectBtn.disabled = true;
+            try {
+                const editedEntries = (activeReviewSub.entries || []).map((en, i) => {
+                    const tr = document.querySelector(`#revModalEntriesBody tr[data-rev-idx="${i}"]`);
+                    const inp = tr ? tr.querySelector('.mark-edit-inp') : null;
+                    return {
+                        ...en,
+                        obtainedMark: inp ? inp.value.trim() : (en.obtainedMark ?? ''),
+                    };
+                });
+                const res = await fetch('/api/admin/mark-submissions/' + encodeURIComponent(activeReviewSub.id) + '/decision', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        decision,
+                        adminNote: document.getElementById('revAdminNote').value.trim(),
+                        entries: editedEntries,
+                    }),
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    showReviewStatus(data.error || 'সিদ্ধান্ত সংরক্ষণ করা যায়নি।', true);
+                    return;
+                }
+                if (data.markSubmissions) markSubmissions = data.markSubmissions;
+                closeReviewModal();
+                renderReviewTable();
+                showReviewStatus(data.message || 'সিদ্ধান্ত সংরক্ষিত হয়েছে।', false);
+            } catch (err) {
+                showReviewStatus('সার্ভারের সাথে সংযোগে সমস্যা হয়েছে।', true);
+            } finally {
+                approveBtn.disabled = false;
+                rejectBtn.disabled = false;
+            }
+        }
 
         function renderAdminLeaves() {
             const pendingCount = (leaveRequests || []).filter(x => x.status === 'pending').length;
@@ -505,7 +864,9 @@
         });
 
         renderTable();
+        renderReviewTable();
         renderAdminLeaves();
+        switchAdminTab(initialAdminTab);
         hydrateOfflineTeachers();
     </script>
     <script src="/pwa.js" defer></script>

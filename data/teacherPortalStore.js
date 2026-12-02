@@ -10,6 +10,33 @@ const STORE_PATH = path.join(__dirname, 'teacher-portal-store.json');
 
 export const DEFAULT_CASUAL_LEAVE_QUOTA = 20;
 
+export const COMMON_MADRASAH_SUBJECTS = [
+  'কুরআন মাজিদ ও তাজবিদ',
+  'হাদিস শরিফ',
+  'আকাইদ ও ফিকহ',
+  'আরবি ১ম পত্র',
+  'আরবি ২য় পত্র',
+  'আরবি',
+  'বাংলা ১ম পত্র',
+  'বাংলা ২য় পত্র',
+  'বাংলা',
+  'ইংরেজি ১ম পত্র',
+  'ইংরেজি ২য় পত্র',
+  'ইংরেজি',
+  'গণিত',
+  'সাধারণ বিজ্ঞান',
+  'পদার্থবিজ্ঞান',
+  'রসায়ন',
+  'জীববিজ্ঞান',
+  'বাংলাদেশ ও বিশ্বপরিচয়',
+  'ইসলামের ইতিহাস',
+  'তথ্য ও যোগাযোগ প্রযুক্তি',
+  'কৃষিশিক্ষা',
+  'গার্হস্থ্য অর্থনীতি',
+  'অর্থনীতি',
+  'পৌরনীতি',
+];
+
 function createDefaultTeacherPortalStore() {
   return {
     accounts: {},
@@ -19,6 +46,7 @@ function createDefaultTeacherPortalStore() {
     suggestions: [],
     leaveRequests: [],
     notes: [],
+    markSubmissions: [],
   };
 }
 
@@ -39,6 +67,7 @@ export function loadTeacherPortalStore() {
       suggestions: Array.isArray(parsed?.suggestions) ? parsed.suggestions : [],
       leaveRequests: Array.isArray(parsed?.leaveRequests) ? parsed.leaveRequests : [],
       notes: Array.isArray(parsed?.notes) ? parsed.notes : [],
+      markSubmissions: Array.isArray(parsed?.markSubmissions) ? parsed.markSubmissions : [],
     };
   } catch (err) {
     console.warn('Could not read teacher portal store, resetting defaults:', err.message);
@@ -156,6 +185,49 @@ export function isSubjectAllowedForTeacher(teacher, account, columnLabel) {
     }
   }
   return false;
+}
+
+function extractPaperNumber(raw) {
+  const txt = bnToEnNumber(String(raw || '')).toLowerCase();
+  if (/(?:1|১ম|প্রথম|1st)\s*(?:পত্র|paper)?/.test(txt) && /পত্র|paper|1st|১ম|প্রথম/.test(txt)) return '1';
+  if (/(?:2|২য়|২য়|দ্বিতীয়|দ্বিতীয়|2nd)\s*(?:পত্র|paper)?/.test(txt) && /পত্র|paper|2nd|২য়|২য়|দ্বিতীয়|দ্বিতীয়/.test(txt)) return '2';
+  return '';
+}
+
+export function findMatchingSubjectColumn(columns, subjectName) {
+  const list = (Array.isArray(columns) ? columns : []).filter((c) => c && c.isSubject);
+  if (!list.length || !subjectName) return null;
+
+  const targetExact = bnToEnNumber(String(subjectName).replace(/\([^)]*\)/g, '')).trim().toLowerCase();
+  const targetNorm = normalizeSubjectComparable(subjectName);
+  const targetPaper = extractPaperNumber(subjectName);
+
+  // 1) Exact label match (ignoring full marks parentheses)
+  for (const col of list) {
+    const colExact = bnToEnNumber(String(col.label || '').replace(/\([^)]*\)/g, '')).trim().toLowerCase();
+    if (colExact && colExact === targetExact) return col;
+  }
+
+  // 2) Normalized match respecting paper number (1st/2nd paper) if specified
+  for (const col of list) {
+    const colNorm = normalizeSubjectComparable(col.label);
+    const colPaper = extractPaperNumber(col.label);
+    if (!colNorm || !targetNorm) continue;
+    const sameBase = colNorm === targetNorm || (targetNorm.length >= 2 && (colNorm.includes(targetNorm) || targetNorm.includes(colNorm)));
+    if (!sameBase) continue;
+    if (targetPaper && colPaper && targetPaper !== colPaper) continue;
+    if (!targetPaper || colPaper === targetPaper) return col;
+  }
+
+  // 3) Alias match via fake teacher subject check
+  const fakeTeacher = { subject: subjectName };
+  for (const col of list) {
+    const colPaper = extractPaperNumber(col.label);
+    if (targetPaper && colPaper && targetPaper !== colPaper) continue;
+    if (isSubjectAllowedForTeacher(fakeTeacher, {}, col.label)) return col;
+  }
+
+  return null;
 }
 
 export function isClassAllowedForTeacher(account, exam) {

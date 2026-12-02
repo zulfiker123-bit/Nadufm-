@@ -48,6 +48,7 @@ import {
 } from './data/externalNotices.js';
 import {
   DEFAULT_CASUAL_LEAVE_QUOTA,
+  COMMON_MADRASAH_SUBJECTS,
   loadTeacherPortalStore,
   saveTeacherPortalStore,
   normalizeIndexNo,
@@ -58,6 +59,7 @@ import {
   getTeacherAssignedClasses,
   isSubjectAllowedForTeacher,
   isClassAllowedForTeacher,
+  findMatchingSubjectColumn,
   sanitizeTeacherPublicProfile,
 } from './data/teacherPortalStore.js';
 
@@ -1200,6 +1202,9 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
   const excelStudentsCount = (store.students?.rows || []).length;
   const excelExamsCount = Object.values(store.results?.exams || {}).filter((e) => (e.rows || []).length > 0).length;
   const excelDocsCount = (store.documents?.rows || []).length;
+  const tStore = loadTeacherPortalStore();
+  const pendingMarkReviews = (tStore.markSubmissions || []).filter((m) => m.status === 'pending').length;
+  const pendingLeavesCount = (tStore.leaveRequests || []).filter((l) => l.status === 'pending').length;
   const teachersCount = (portal.teachers || []).length;
   const governingBodyCount = (portal.governingBody?.members || []).length;
   const galleryCount = (portal.gallery || []).length;
@@ -1309,10 +1314,21 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       src: '/add_notice.php?embed=1',
     },
     {
+      id: 'mark-reviews',
+      category: 'excel',
+      label: 'মূল্যায়ন নম্বরপত্র রিভিউ',
+      meta: pendingMarkReviews > 0
+        ? `${convertToBengali(pendingMarkReviews)}টি নম্বরপত্র অনুমোদনের অপেক্ষায়`
+        : 'শিক্ষকদের পাঠানো নম্বরপত্র যাচাই ও অনুমোদন',
+      icon: 'clipboard-check',
+      tone: 'ic-amber',
+      src: '/admin-teachers.php?embed=1&tab=reviews',
+    },
+    {
       id: 'teachers',
       category: 'academic',
-      label: 'শিক্ষক ও কর্মচারী',
-      meta: `${convertToBengali(teachersCount)} জন তালিকাভুক্ত`,
+      label: 'শিক্ষক, অ্যাকাউন্ট ও ছুটি',
+      meta: `${convertToBengali(teachersCount)} জন${pendingLeavesCount > 0 ? ` · ${convertToBengali(pendingLeavesCount)}টি ছুটি অপেক্ষমাণ` : ''}`,
       icon: 'chalkboard',
       tone: 'ic-teal',
       src: '/admin-teachers.php?embed=1',
@@ -1427,6 +1443,27 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
   });
 });
 
+function enrichMarkSubmissionsForAdmin(list, teachers) {
+  const teacherById = new Map((teachers || []).map((t) => [String(t.id), t]));
+  return (list || [])
+    .slice()
+    .sort((a, b) => {
+      if ((a.status === 'pending') !== (b.status === 'pending')) {
+        return a.status === 'pending' ? -1 : 1;
+      }
+      return String(b.submittedAt || b.createdAt || '').localeCompare(String(a.submittedAt || a.createdAt || ''));
+    })
+    .map((m) => {
+      const t = teacherById.get(String(m.teacherId));
+      return {
+        ...m,
+        teacherName: t?.name || m.teacherName || 'অজানা শিক্ষক',
+        teacherIndex: t?.index_no || m.teacherIndex || '—',
+        teacherDesignation: t?.designation || '',
+      };
+    });
+}
+
 app.get(['/admin-teachers', '/admin-teachers.php'], requireAdminPage, (req, res) => {
   const portal = loadPortalStore();
   const tStore = loadTeacherPortalStore();
@@ -1445,10 +1482,210 @@ app.get(['/admin-teachers', '/admin-teachers.php'], requireAdminPage, (req, res)
         teacherDesignation: t?.designation || '',
       };
     });
+  const markSubmissions = enrichMarkSubmissionsForAdmin(tStore.markSubmissions, teachers);
+  const tabReq = String(req.query.tab || 'teachers');
+  const initialTab = ['teachers', 'reviews', 'leaves'].includes(tabReq) ? tabReq : 'teachers';
   res.render('admin-teachers', {
     teachers,
     accountsMeta,
     leaveRequests,
+    markSubmissions,
+    classMap,
+    commonSubjects: COMMON_MADRASAH_SUBJECTS,
+    initialTab,
+  });
+});
+
+app.post('/api/admin/mark-submissions/:id/decision', requireAdminApi, verifySameOrigin, (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const decision = String(req.body?.decision || '').trim();
+  const adminNote = String(req.body?.adminNote || '').trim();
+  if (!['approved', 'rejected'].includes(decision)) {
+    return res.status(400).json({ error: 'সঠিক সিদ্ধান্ত নির্বাচন করুন (অনুমোদিত বা ফেরত)।' });
+  }
+
+  const tStore = loadTeacherPortalStore();
+  const portal = loadPortalStore();
+  const idx = (tStore.markSubmissions || []).findIndex((m) => String(m.id) === id);
+  if (idx === -1) {
+    return res.status(404).json({ error: 'জমাকৃত নম্বরপত্র পাওয়া যায়নি।' });
+  }
+
+  const sub = { ...tStore.markSubmissions[idx] };
+  const fullMarks = Number(sub.fullMarks) > 0 ? Number(sub.fullMarks) : 100;
+  const incomingEntries = Array.isArray(req.body?.entries) ? req.body.entries : sub.entries;
+  const cleanEntries = [];
+
+  for (const e of incomingEntries || []) {
+    const roll = String(e?.roll || '').trim();
+    const name = String(e?.name || '').trim();
+    const father = String(e?.father || '').trim();
+    const rowId = String(e?.rowId || '').trim();
+    const note = String(e?.note || '').trim();
+    const rawStr = String(e?.obtainedMark ?? '').trim();
+    let normalizedMark = '';
+    if (rawStr === '') {
+      normalizedMark = '';
+    } else if (/^(?:abs|absent|অনুপস্থিত|অনু)$/i.test(rawStr)) {
+      normalizedMark = 'Abs';
+    } else {
+      const enNum = Number(bnToEnNumber(rawStr));
+      if (!Number.isFinite(enNum) || enNum < 0 || enNum > fullMarks) {
+        return res.status(400).json({
+          error: `রোল ${roll || '?'} এর নম্বর ০ থেকে ${convertToBengali(fullMarks)} এর মধ্যে হতে হবে।`,
+        });
+      }
+      normalizedMark = String(Math.round(enNum * 100) / 100);
+    }
+    cleanEntries.push({ rowId, roll, name, father, obtainedMark: normalizedMark, note });
+  }
+
+  const now = new Date().toISOString();
+  if (decision === 'rejected') {
+    tStore.markSubmissions[idx] = {
+      ...sub,
+      entries: cleanEntries,
+      status: 'rejected',
+      adminNote,
+      reviewedAt: now,
+    };
+    saveTeacherPortalStore(tStore);
+    return res.json({
+      ok: true,
+      message: 'নম্বরপত্র সংশোধনের জন্য শিক্ষকের কাছে ফেরত পাঠানো হয়েছে।',
+      markSubmissions: enrichMarkSubmissionsForAdmin(tStore.markSubmissions, portal.teachers),
+    });
+  }
+
+  // Approved: merge directly into excelStore.results.exams evaluation sheet
+  const excelStore = loadExcelStore();
+  if (!excelStore.results) excelStore.results = { activeExamId: '', exams: {} };
+  if (!excelStore.results.exams) excelStore.results.exams = {};
+
+  const normTargetClass = normalizeClassInput(sub.classId || sub.className || '');
+  const targetExamKey = normalizeExamMetaKey(sub.examName, 'বার্ষিক পরীক্ষা');
+  const targetYearKey = normalizeExamMetaKey(sub.year, '২০২৬');
+
+  let exam = (sub.examId && excelStore.results.exams[sub.examId]) ? excelStore.results.exams[sub.examId] : null;
+  if (!exam) {
+    exam = Object.values(excelStore.results.exams).find((ex) => {
+      const exClass = normalizeClassInput(ex.classId || ex.className || '');
+      const sameClass = normTargetClass.key && exClass.key
+        ? normTargetClass.key === exClass.key
+        : String(ex.className || '').trim() === String(sub.className || '').trim();
+      return sameClass
+        && normalizeExamMetaKey(ex.examName, 'বার্ষিক পরীক্ষা') === targetExamKey
+        && normalizeExamMetaKey(ex.year, '২০২৬') === targetYearKey;
+    }) || null;
+  }
+
+  if (!exam) {
+    const newId = `exam_eval_${normTargetClass.key || 'cls'}_${Date.now()}`;
+    exam = {
+      id: newId,
+      classId: sub.classId || normTargetClass.key || 'custom',
+      className: sub.className || normTargetClass.label || formatClassLabel('', sub.classId),
+      examName: sub.examName || 'বার্ষিক পরীক্ষা',
+      year: sub.year || '২০২৬',
+      published: true,
+      publishedAt: now,
+      passPercent: 33,
+      maxPromoteFail: 0,
+      promotionLabel: 'বিশেষ বিবেচনায় প্রমোটেড',
+      columns: [
+        { key: 'roll', label: 'রোল', isSubject: false, fullMarks: 0 },
+        { key: 'name', label: 'শিক্ষার্থীর নাম', isSubject: false, fullMarks: 0 },
+        { key: 'father', label: 'পিতার নাম', isSubject: false, fullMarks: 0 },
+      ],
+      mapping: { roll: 'roll', name: 'name', father: 'father', id: '', group: '', optionalSubject: '' },
+      rows: [],
+      updatedAt: now,
+    };
+  }
+
+  const columns = Array.isArray(exam.columns) ? exam.columns.map((c) => ({ ...c })) : [];
+  const mapping = { roll: 'roll', name: 'name', father: 'father', id: '', group: '', optionalSubject: '', ...(exam.mapping || {}) };
+  let targetCol = (sub.targetColKey && columns.find((c) => c.key === sub.targetColKey && c.isSubject))
+    || findMatchingSubjectColumn(columns, sub.subjectName);
+
+  if (!targetCol) {
+    const slug = bnToEnNumber(String(sub.subjectName || 'sub'))
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'subject';
+    let key = `sub_${slug}`;
+    if (columns.some((c) => c.key === key)) {
+      key = `sub_${slug}_${Date.now().toString(36)}`;
+    }
+    targetCol = {
+      key,
+      label: `${sub.subjectName} (${convertToBengali(fullMarks)})`,
+      isSubject: true,
+      fullMarks,
+      isOptional: false,
+    };
+    columns.push(targetCol);
+  }
+
+  const rollKey = mapping.roll || 'roll';
+  const nameKey = mapping.name || 'name';
+  const fatherKey = mapping.father || 'father';
+  const rows = Array.isArray(exam.rows) ? exam.rows.map((r) => ({ ...r })) : [];
+
+  for (const entry of cleanEntries) {
+    const eRollNorm = normalizeRollKey(entry.roll);
+    let rIdx = -1;
+    if (entry.rowId) {
+      rIdx = rows.findIndex((r) => String(r._id || '') === entry.rowId);
+    }
+    if (rIdx === -1 && eRollNorm) {
+      rIdx = rows.findIndex((r) => normalizeRollKey(r[rollKey] ?? r.roll ?? r['রোল']) === eRollNorm);
+    }
+    if (rIdx === -1 && entry.name) {
+      const targetName = entry.name.toLowerCase();
+      rIdx = rows.findIndex((r) => String(r[nameKey] ?? r.name ?? r['নাম'] ?? '').trim().toLowerCase() === targetName);
+    }
+
+    if (rIdx !== -1) {
+      rows[rIdx][targetCol.key] = entry.obtainedMark;
+      if (entry.name && !rows[rIdx][nameKey]) rows[rIdx][nameKey] = entry.name;
+      if (entry.father && fatherKey && !rows[rIdx][fatherKey]) rows[rIdx][fatherKey] = entry.father;
+    } else {
+      const newRow = {
+        _id: entry.rowId || `row_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+        [rollKey]: entry.roll,
+        [nameKey]: entry.name,
+      };
+      if (fatherKey) newRow[fatherKey] = entry.father || '';
+      newRow[targetCol.key] = entry.obtainedMark;
+      rows.push(newRow);
+    }
+  }
+
+  exam.columns = columns;
+  exam.mapping = mapping;
+  exam.rows = rows;
+  exam.updatedAt = now;
+  excelStore.results.exams[exam.id] = exam;
+  excelStore.results.activeExamId = exam.id;
+  saveExcelStore(excelStore);
+
+  tStore.markSubmissions[idx] = {
+    ...sub,
+    entries: cleanEntries,
+    status: 'approved',
+    adminNote,
+    reviewedAt: now,
+    appliedExamId: exam.id,
+    appliedColKey: targetCol.key,
+    appliedColLabel: targetCol.label,
+  };
+  saveTeacherPortalStore(tStore);
+
+  res.json({
+    ok: true,
+    message: `নম্বরপত্র অনুমোদিত হয়েছে এবং "${exam.className} - ${exam.examName}" মূল্যায়ন শিটে "${targetCol.label}" যোগ করা হয়েছে।`,
+    markSubmissions: enrichMarkSubmissionsForAdmin(tStore.markSubmissions, portal.teachers),
   });
 });
 
@@ -3324,14 +3561,14 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
   const tStore = loadTeacherPortalStore();
   const excelStore = loadExcelStore();
 
-  const students = getUnifiedStudents().map((s) => ({
+  const students = getUnifiedStudents(excelStore, portal).map((s) => ({
     id: s.id || '',
-    name: s.name || '',
+    name: s.name_bn || s.name_en || s.displayName || '',
     roll: s.roll || '',
-    classId: s.classId || '',
-    className: s.className || '',
-    father: s.father || '',
-    mother: s.mother || '',
+    classId: s.classKey || '',
+    className: s.class_name || '',
+    father: s.father_bn || '',
+    mother: s.mother_bn || '',
     mobile: s.mobile || '',
     dob: s.dob || '',
     address: s.address || '',
@@ -3383,13 +3620,18 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
       if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
       return String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || ''));
     });
+  const markSubmissions = (tStore.markSubmissions || [])
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b) => String(b.submittedAt || b.createdAt || '').localeCompare(String(a.submittedAt || a.createdAt || '')));
 
   res.setHeader('Cache-Control', 'no-store');
   res.json({
     teacher: sanitizeTeacherPublicProfile(teacher, account),
     students,
     classMap,
+    commonSubjects: COMMON_MADRASAH_SUBJECTS,
     exams,
+    markSubmissions,
     notices: getNoticesForBoard(),
     headlines: getHeadlines(),
     routines: portal.routines || [],
@@ -3402,6 +3644,256 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     leaveSummary: computeLeaveSummary(tStore.leaveRequests, tid, account),
     notes,
   });
+});
+
+const teacherClassCsvCache = new Map();
+const TEACHER_CSV_CACHE_TTL_MS = 10 * 60 * 1000;
+
+app.get('/api/teacher/class-students', requireTeacherApi, async (req, res) => {
+  const { account } = req.teacherSession;
+  const rawClass = String(req.query.classId || req.query.className || '').trim();
+  if (!rawClass) {
+    return res.status(400).json({ error: 'শ্রেণি নির্বাচন করুন।' });
+  }
+
+  const norm = normalizeClassInput(rawClass);
+  const resolvedKey = Object.prototype.hasOwnProperty.call(classMap, rawClass)
+    ? rawClass
+    : (Object.prototype.hasOwnProperty.call(classMap, norm.key) ? norm.key : '');
+  const resolvedName = (resolvedKey && classMap[resolvedKey]?.name) || norm.label || rawClass;
+
+  if (!isClassAllowedForTeacher(account, { classId: resolvedKey || rawClass, className: resolvedName })) {
+    return res.status(403).json({ error: 'আপনার প্রোফাইলে অনুমোদিত শ্রেণি ব্যতীত অন্য শ্রেণির তথ্য দেখা যাবে না।' });
+  }
+
+  const portal = loadPortalStore();
+  const excelStore = loadExcelStore();
+  const localStudents = getUnifiedStudents(excelStore, portal)
+    .filter((s) => {
+      const sk = String(s.classKey || '').trim();
+      const sn = String(s.class_name || '').trim();
+      return (resolvedKey && sk === resolvedKey)
+        || (norm.key && sk === norm.key)
+        || (resolvedName && sn && (sn === resolvedName || sn.includes(resolvedName) || resolvedName.includes(sn)));
+    })
+    .map((s) => ({
+      id: s.id || '',
+      roll: s.roll || '',
+      name: s.name_bn || s.name_en || s.displayName || '',
+      father: s.father_bn || '',
+      classId: resolvedKey || s.classKey || '',
+      className: resolvedName || s.class_name || '',
+    }));
+
+  if (localStudents.length > 0) {
+    return res.json({ ok: true, source: 'local', students: localStudents });
+  }
+
+  const gid = resolvedKey && classMap[resolvedKey]?.gid;
+  if (!gid) {
+    return res.json({ ok: true, source: 'none', students: [] });
+  }
+
+  const now = Date.now();
+  const cached = teacherClassCsvCache.get(gid);
+  if (cached && now - cached.fetchedAt < TEACHER_CSV_CACHE_TTL_MS) {
+    return res.json({ ok: true, source: 'sheet-cache', students: cached.students });
+  }
+
+  const csvUrl = `https://docs.google.com/spreadsheets/d/e/2PACX-1vSYfZ7IOoN4gbjjSgT02E1ugUQvhPmL39Ch4gJns0GGbb9OrCO4Wm9hdmbpPaEerRC5m2S0-WOJQcV4/pub?output=csv&gid=${gid}`;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+    const response = await fetch(csvUrl, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!response.ok) {
+      return res.json({ ok: true, source: 'sheet-empty', students: [] });
+    }
+    const csvText = await response.text();
+    const rows = parseCsv(csvText);
+    if (rows.length <= 1) {
+      return res.json({ ok: true, source: 'sheet-empty', students: [] });
+    }
+    const syn = buildCsvSyntheticExam(resolvedKey, resolvedName, rows);
+    const rKey = syn.mapping?.roll || 'col_2';
+    const nKey = syn.mapping?.name || 'col_0';
+    const fKey = syn.mapping?.father || '';
+    const sheetStudents = (syn.rows || [])
+      .map((row) => ({
+        id: row._id || '',
+        roll: String(row[rKey] || '').trim(),
+        name: String(row[nKey] || '').trim(),
+        father: fKey ? String(row[fKey] || '').trim() : '',
+        classId: resolvedKey,
+        className: resolvedName,
+      }))
+      .filter((s) => s.name && s.roll);
+
+    teacherClassCsvCache.set(gid, { fetchedAt: now, students: sheetStudents });
+    return res.json({ ok: true, source: 'sheet', students: sheetStudents });
+  } catch (err) {
+    console.warn('Teacher class CSV lookup failed:', err.message);
+    return res.json({ ok: true, source: 'error', students: [] });
+  }
+});
+
+// Teacher Mark-Sheet Submission for Admin Review
+app.post('/api/teacher/mark-submissions', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const { teacher, account } = req.teacherSession;
+  const tid = String(teacher.id);
+  const b = req.body || {};
+  const id = b.id ? String(b.id).trim() : '';
+  const examId = String(b.examId || '').trim();
+  const examName = String(b.examName || 'বার্ষিক পরীক্ষা').trim();
+  const year = String(b.year || '২০২৬').trim();
+  const classId = String(b.classId || '').trim();
+  const className = String(b.className || (classId && classMap[classId]?.name) || '').trim();
+  const subjectName = String(b.subjectName || '').trim();
+  const targetColKey = String(b.targetColKey || '').trim();
+  const teacherNote = String(b.teacherNote || '').trim();
+  const rawFullMarks = Number(bnToEnNumber(String(b.fullMarks ?? '100')));
+  const fullMarks = Number.isFinite(rawFullMarks) && rawFullMarks >= 5 && rawFullMarks <= 500 ? rawFullMarks : 100;
+  const entries = Array.isArray(b.entries) ? b.entries : [];
+
+  if (!className || !subjectName || entries.length === 0) {
+    return res.status(400).json({ error: 'শ্রেণি, বিষয় এবং অন্তত একজন শিক্ষার্থীর নম্বর প্রদান করুন।' });
+  }
+
+  if (!isClassAllowedForTeacher(account, { classId, className })) {
+    return res.status(403).json({ error: 'আপনার প্রোফাইলে অনুমোদিত শ্রেণি ব্যতীত অন্য শ্রেণির নম্বরপত্র পাঠানো যাবে না।' });
+  }
+
+  if (!isSubjectAllowedForTeacher(teacher, account, subjectName)) {
+    return res.status(403).json({ error: 'আপনার প্রোফাইলে নির্ধারিত বিষয় ব্যতীত অন্য বিষয়ের নম্বরপত্র পাঠানো যাবে না।' });
+  }
+
+  const cleanEntries = [];
+  let presentCount = 0;
+  let absentCount = 0;
+  let passCount = 0;
+  let totalSum = 0;
+  let highestMark = 0;
+  const passLine = (fullMarks * 33) / 100;
+
+  for (const e of entries) {
+    const roll = String(e?.roll || '').trim();
+    const name = String(e?.name || '').trim();
+    const father = String(e?.father || '').trim();
+    const rowId = String(e?.rowId || '').trim();
+    const note = String(e?.note || '').trim();
+    const rawStr = String(e?.obtainedMark ?? '').trim();
+    if (!roll && !name) continue;
+
+    let normalizedMark = '';
+    if (rawStr === '') {
+      normalizedMark = '';
+    } else if (/^(?:abs|absent|অনুপস্থিত|অনু)$/i.test(rawStr)) {
+      normalizedMark = 'Abs';
+      absentCount++;
+    } else {
+      const enNum = Number(bnToEnNumber(rawStr));
+      if (!Number.isFinite(enNum) || enNum < 0 || enNum > fullMarks) {
+        return res.status(400).json({
+          error: `রোল ${roll || '?'} (${name || 'শিক্ষার্থী'}) এর নম্বর ০ থেকে ${convertToBengali(fullMarks)} এর মধ্যে হতে হবে।`,
+        });
+      }
+      const rounded = Math.round(enNum * 100) / 100;
+      normalizedMark = String(rounded);
+      presentCount++;
+      totalSum += rounded;
+      if (rounded > highestMark) highestMark = rounded;
+      if (rounded >= passLine) passCount++;
+    }
+    cleanEntries.push({ rowId, roll, name, father, obtainedMark: normalizedMark, note });
+  }
+
+  if (cleanEntries.length === 0) {
+    return res.status(400).json({ error: 'কমপক্ষে একজন শিক্ষার্থীর তথ্য ও নম্বর দিন।' });
+  }
+
+  const tStore = loadTeacherPortalStore();
+  const now = new Date().toISOString();
+  const stats = {
+    totalStudents: cleanEntries.length,
+    presentCount,
+    absentCount,
+    passCount,
+    highestMark,
+    averageMark: presentCount > 0 ? Math.round((totalSum / presentCount) * 100) / 100 : 0,
+  };
+
+  if (id) {
+    const idx = tStore.markSubmissions.findIndex((x) => String(x.id) === id && String(x.teacherId) === tid);
+    if (idx === -1) return res.status(404).json({ error: 'নম্বরপত্র পাওয়া যায়নি।' });
+    if (tStore.markSubmissions[idx].status === 'approved') {
+      return res.status(400).json({ error: 'ইতিমধ্যে অনুমোদিত নম্বরপত্র পরিবর্তন করা যাবে না।' });
+    }
+    tStore.markSubmissions[idx] = {
+      ...tStore.markSubmissions[idx],
+      examId,
+      examName,
+      year,
+      classId,
+      className,
+      subjectName,
+      targetColKey,
+      fullMarks,
+      entries: cleanEntries,
+      stats,
+      teacherNote,
+      status: 'pending',
+      submittedAt: now,
+    };
+  } else {
+    tStore.markSubmissions.unshift({
+      id: `msub_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      teacherId: tid,
+      teacherName: teacher.name || '',
+      teacherIndex: teacher.index_no || '',
+      examId,
+      examName,
+      year,
+      classId,
+      className,
+      subjectName,
+      targetColKey,
+      fullMarks,
+      entries: cleanEntries,
+      stats,
+      teacherNote,
+      status: 'pending',
+      adminNote: '',
+      submittedAt: now,
+      reviewedAt: null,
+    });
+  }
+
+  saveTeacherPortalStore(tStore);
+  const markSubmissions = tStore.markSubmissions
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => String(b2.submittedAt || '').localeCompare(String(a.submittedAt || '')));
+  res.json({
+    ok: true,
+    message: 'নম্বরপত্র সফলভাবে অ্যাডমিনের রিভিউতে পাঠানো হয়েছে। অনুমোদন হলে স্বয়ংক্রিয়ভাবে মূল্যায়ন শিটে যুক্ত হবে।',
+    markSubmissions,
+  });
+});
+
+app.delete('/api/teacher/mark-submissions/:id', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const id = String(req.params.id || '');
+  const tStore = loadTeacherPortalStore();
+  const target = (tStore.markSubmissions || []).find((x) => String(x.id) === id && String(x.teacherId) === tid);
+  if (!target) return res.status(404).json({ error: 'নম্বরপত্র পাওয়া যায়নি।' });
+  if (target.status === 'approved') {
+    return res.status(400).json({ error: 'অনুমোদিত নম্বরপত্র মুছে ফেলা যাবে না।' });
+  }
+  tStore.markSubmissions = tStore.markSubmissions.filter((x) => !(String(x.id) === id && String(x.teacherId) === tid));
+  saveTeacherPortalStore(tStore);
+  const markSubmissions = tStore.markSubmissions
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => String(b2.submittedAt || '').localeCompare(String(a.submittedAt || '')));
+  res.json({ ok: true, markSubmissions });
 });
 
 app.post('/api/teacher/results/update-marks', requireTeacherApi, verifySameOrigin, (req, res) => {
