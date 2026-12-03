@@ -2425,11 +2425,11 @@
                         <select id="examSubjectSelect" onchange="onExamSubjectSelectChange()"></select>
                     </div>
                     <div id="singleSubjectExtras" class="single-sub-extra is-hidden">
-                        <div class="field" style="width:120px;">
-                            <label for="singleSubjectFullMarks">পূর্ণমান</label>
-                            <input type="number" id="singleSubjectFullMarks" value="100" readonly style="background:#f1f5f9; cursor:default;">
+                        <div class="field" style="width:130px;">
+                            <label for="singleSubjectFullMarks">পূর্ণমান (কারিকুলাম)</label>
+                            <input type="number" id="singleSubjectFullMarks" min="5" max="500" value="100" readonly style="background:#f1f5f3; font-weight:700; color:#14532d; cursor:not-allowed;">
                         </div>
-                        <label class="auto-pub-check" style="margin-top:16px; cursor:default;">
+                        <label class="auto-pub-check" style="margin-top:16px; opacity:0.85;">
                             <input type="checkbox" id="singleSubjectIsOptional" disabled>
                             <span>৪র্থ বিষয়</span>
                         </label>
@@ -2471,11 +2471,11 @@
                         <button type="button" class="btn btn-outline btn-sm" onclick="bulkPromoteFailed(null)"><i class="fas fa-undo" aria-hidden="true"></i> প্রমোশন রিসেট</button>
                     </div>
                 </div>
-                <div style="font-weight:700; font-size:0.84rem; color:var(--brand); margin-bottom:6px;">পাঠ্যক্রম নির্ধারিত বিষয় ও পূর্ণমান: <span style="font-weight:400; color:var(--muted);">(পরিবর্তন করতে অ্যাডমিন ড্যাশবোর্ডের 'শ্রেণি ও বিষয় ব্যবস্থাপনা' ব্যবহার করুন)</span></div>
+                <div style="font-weight:700; font-size:0.84rem; color:var(--brand); margin-bottom:8px;">বিষয়সমূহ ও পূর্ণমান <span style="font-weight:500; color:var(--muted);">(আপলোডের পর কলাম হেডিং থেকে সংশোধনযোগ্য)</span>:</div>
                 <div class="subject-marks-grid" id="resultsSubjectsGrid"></div>
                 <div class="quick-entry-subadd" style="margin:8px 0 14px;">
                     <select id="advNewSubSelect" style="min-width:240px;"></select>
-                    <button type="button" class="btn btn-outline btn-sm" onclick="addSubjectColumnFromSelect('advNewSubSelect')"><i class="fas fa-plus" aria-hidden="true"></i> বিষয় যোগ করুন</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="addCurriculumSubjectColumn('advNewSubSelect')"><i class="fas fa-plus" aria-hidden="true"></i> বিষয় যোগ করুন</button>
                 </div>
                 <div style="font-weight:700; font-size:0.84rem; color:var(--brand); margin:8px 0;">কলাম ফিল্ড ম্যাপিং:</div>
                 <div class="grid-4" id="resultsMappingGrid"></div>
@@ -2673,7 +2673,7 @@
                         <div class="field"><label>রোল / আইডি</label><input type="text" id="fRoll" oninput="renderA4Document()"></div>
                         <div class="field"><label>পিতার নাম</label><input type="text" id="fFather" oninput="renderA4Document()"></div>
                         <div class="field"><label>মাতার নাম</label><input type="text" id="fMother" oninput="renderA4Document()"></div>
-                        <div class="field"><label>শ্রেণি</label><select id="fClass" onchange="renderA4Document()"></select></div>
+                        <div class="field"><label for="fClass">শ্রেণি</label><select id="fClass" onchange="renderA4Document()"></select></div>
                         <div class="field"><label>শিক্ষাবর্ষ / সেশন</label><input type="text" id="fSession" value="২০২৫-২০২৬" oninput="renderA4Document()"></div>
                         <div class="field"><label>জন্ম তারিখ</label><input type="text" id="fDob" oninput="renderA4Document()"></div>
                         <div class="field"><label>রেজিস্ট্রেশন নং</label><input type="text" id="fReg" oninput="renderA4Document()"></div>
@@ -2899,7 +2899,6 @@
                 results: state.results,
                 documents: state.documents,
                 classMap: state.classMap,
-                academicClasses: state.academicClasses,
                 academicSubjects: state.academicSubjects,
             });
         }
@@ -2911,7 +2910,6 @@
         if (newState.results) state.results = newState.results;
         if (newState.documents) state.documents = newState.documents;
         if (newState.classMap) state.classMap = newState.classMap;
-        if (Array.isArray(newState.academicClasses)) state.academicClasses = newState.academicClasses;
         if (Array.isArray(newState.academicSubjects)) state.academicSubjects = newState.academicSubjects;
         if (Array.isArray(newState.backups)) state.backups = newState.backups;
         markDirty('students', false);
@@ -2950,81 +2948,15 @@
         };
     }
 
-    function getFirstClassIdClient() {
-        return Object.keys(state.classMap || {})[0] || '';
-    }
-
     const _initCtx = getInitialExamContext();
     let selectedAdminYear = _initCtx.year;
     let selectedAdminExamName = _initCtx.examName;
     let selectedAdminClassId = String(
         (state.results?.exams?.[state.results?.activeExamId]?.classId)
-        || getFirstClassIdClient()
+        || Object.keys(state.classMap || {})[0]
+        || ''
     );
     let selectedAdminSubject = '__all__';
-    function getCurriculumSubjectsForClass(classIdOrName) {
-        const list = Array.isArray(state.academicSubjects)
-            ? state.academicSubjects.filter((s) => s && s.active !== false)
-            : [];
-        const raw = String(classIdOrName || '').trim();
-        let cid = raw;
-        if (cid && !state.classMap?.[cid]) {
-            const norm = (s) => String(s || '').replace(/শ্রেণি|শ্রেণী/g, '').trim().toLowerCase();
-            const entry = Object.entries(state.classMap || {}).find(([, info]) => norm(info?.name) === norm(raw));
-            cid = entry ? entry[0] : '';
-        }
-        return list
-            .filter((s) => !cid || !Array.isArray(s.classIds) || !s.classIds.length || s.classIds.includes(cid))
-            .map((s) => {
-                const baseFm = Number(s.fullMarks) > 0 ? Number(s.fullMarks) : 100;
-                const ov = cid && Number(s.classFullMarks?.[cid]) > 0 ? Number(s.classFullMarks[cid]) : 0;
-                const fullMarks = ov > 0 ? ov : baseFm;
-                const basePass = Number(s.passMarks) > 0 ? Number(s.passMarks) : Math.max(1, Math.round((baseFm * 33) / 100));
-                const passMarks = ov > 0 && baseFm > 0
-                    ? Math.max(1, Math.min(fullMarks, Math.round((basePass / baseFm) * fullMarks)))
-                    : Math.min(fullMarks, basePass);
-                return { ...s, fullMarks, passMarks };
-            })
-            .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
-    }
-
-    function buildMissingCurriculumSubjectOptions(exam) {
-        const curSubs = getCurriculumSubjectsForClass(exam?.classId || exam?.className || '');
-        const existingTitles = new Set(
-            (exam?.columns || [])
-                .filter((c) => c.isSubject)
-                .map((c) => cleanSubTitle(c.label).toLowerCase())
-        );
-        const existingIds = new Set(
-            (exam?.columns || [])
-                .filter((c) => c.isSubject && c.curriculumSubjectId)
-                .map((c) => String(c.curriculumSubjectId))
-        );
-        const missing = curSubs.filter((s) => (
-            !existingIds.has(String(s.id))
-            && !existingTitles.has(cleanSubTitle(s.name).toLowerCase())
-        ));
-        if (!missing.length) {
-            return '<option value="">সকল নির্ধারিত বিষয় শিটে যুক্ত আছে</option>';
-        }
-        return '<option value="">বিষয় নির্বাচন করুন...</option>' + missing.map((s) => (
-            `<option value="${esc(s.id)}">${esc(s.name)} (পূর্ণমান: ${bnNum(s.fullMarks)}${s.isOptional ? ', ৪র্থ' : ''})</option>`
-        )).join('');
-    }
-
-    function populateDocStudioClassDropdown() {
-        const sel = document.getElementById('fClass');
-        if (!sel) return;
-        const prev = sel.value;
-        const opts = Object.entries(state.classMap || {}).map(([cid, info]) => {
-            const name = info?.name || cid;
-            return `<option value="${esc(name)}">${esc(formatClassLabelClient(name, cid))}</option>`;
-        }).join('');
-        sel.innerHTML = '<option value="">শ্রেণি নির্বাচন করুন</option>' + opts;
-        if (prev && Array.from(sel.options).some((o) => o.value === prev)) {
-            sel.value = prev;
-        }
-    }
 
     function getActiveExam() {
         const id = state.results?.activeExamId;
@@ -3049,7 +2981,7 @@
             state.results.activeExamId = matchedInCtx.id;
             return matchedInCtx;
         }
-        return ensureClassExamRecord(getFirstClassIdClient());
+        return ensureClassExamRecord(Object.keys(state.classMap || {})[0] || '');
     }
 
     const SCIENCE_SUBJECT_RE_CLIENT = /পদার্থ|রসায়ন|রসায়ন|জীব\s*বিজ্ঞান|জীববিজ্ঞান|উচ্চতর\s*গণিত|physics|chemistry|biology|higher\s*math/i;
@@ -3247,7 +3179,7 @@
         return units;
     }
 
-    function evalSinglePaperClient(rawVal, fm, passPercent, explicitPassMarks = 0) {
+    function evalSinglePaperClient(rawVal, fm, passPercent) {
         const up = rawVal.toUpperCase();
         const isAbsent = up === 'A' || up === 'ABS' || up === 'ABSENT' || rawVal === 'অনুপস্থিত';
         let mark = 0;
@@ -3257,10 +3189,7 @@
         } else {
             const p = parseFloat(enNum(rawVal));
             mark = Number.isNaN(p) ? 0 : p;
-            const reqPass = Number(explicitPassMarks) > 0
-                ? Math.min(fm, Number(explicitPassMarks))
-                : (fm * passPercent) / 100;
-            if (Math.round(mark * 10000) < Math.round(reqPass * 10000)) isFail = true;
+            if (Math.round(mark * 10000) < Math.round(fm * passPercent * 100)) isFail = true;
         }
         return { isAbsent, mark, isFail };
     }
@@ -3311,9 +3240,8 @@
 
             const pushSingle = (subCol, subName, rawVal, isOptTag) => {
                 const fm = Number(subCol.fullMarks) > 0 ? Number(subCol.fullMarks) : 100;
-                const pm = Number(subCol.passMarks) > 0 ? Number(subCol.passMarks) : 0;
                 if (SCIENCE_SUBJECT_RE_CLIENT.test(String(subCol.label || ''))) hasScienceSubject = true;
-                const { isAbsent, mark, isFail } = evalSinglePaperClient(rawVal, fm, passPercent, pm);
+                const { isAbsent, mark, isFail } = evalSinglePaperClient(rawVal, fm, passPercent);
                 if (isAbsent) absentSubjects++;
                 const [grade, gp] = getGradeClient(mark, fm, isFail);
                 totalObtained += mark;
@@ -3351,20 +3279,15 @@
 
                     const f1 = Number(unit.first.fullMarks) > 0 ? Number(unit.first.fullMarks) : 100;
                     const f2 = Number(unit.second.fullMarks) > 0 ? Number(unit.second.fullMarks) : 100;
-                    const pm1 = Number(unit.first.passMarks) > 0 ? Number(unit.first.passMarks) : 0;
-                    const pm2 = Number(unit.second.passMarks) > 0 ? Number(unit.second.passMarks) : 0;
                     if (SCIENCE_SUBJECT_RE_CLIENT.test(`${unit.first.label} ${unit.second.label}`)) hasScienceSubject = true;
-                    const p1 = evalSinglePaperClient(v1, f1, passPercent, pm1);
-                    const p2 = evalSinglePaperClient(v2, f2, passPercent, pm2);
+                    const p1 = evalSinglePaperClient(v1, f1, passPercent);
+                    const p2 = evalSinglePaperClient(v2, f2, passPercent);
                     const combinedAbsent = p1.isAbsent && p2.isAbsent;
                     if (combinedAbsent) absentSubjects++;
                     const sumMark = Math.round((p1.mark + p2.mark) * 100) / 100;
                     const sumFm = f1 + f2;
                     const avgMark = Math.round((sumMark / 2) * 100) / 100;
-                    const reqCombinedPass = (pm1 > 0 && pm2 > 0)
-                        ? Math.min(sumFm, pm1 + pm2)
-                        : (sumFm * passPercent) / 100;
-                    const combinedTotalFail = Math.round(sumMark * 10000) < Math.round(reqCombinedPass * 10000);
+                    const combinedTotalFail = Math.round(sumMark * 10000) < Math.round(sumFm * passPercent * 100);
                     const isFail = p1.isFail || p2.isFail || combinedTotalFail;
                     const [grade, gp] = getGradeClient(sumMark, sumFm, isFail);
                     totalObtained += sumMark;
@@ -3600,7 +3523,7 @@
         if (target === 'results') {
             const exam = getActiveExam();
             fd.append('examId', exam.id);
-            fd.append('classId', exam.classId ?? getFirstClassIdClient());
+            fd.append('classId', exam.classId ?? (Object.keys(state.classMap || {})[0] || ''));
             fd.append('className', exam.className || '');
             fd.append('examName', exam.examName || 'বার্ষিক পরীক্ষা');
             fd.append('year', exam.year || '২০২৬');
@@ -3829,16 +3752,16 @@
                             <tr>
                                 <td>${bnNum(sl + 1)}</td>
                                 ${sheet.columns.map((c) => {
-                                    const isClsCol = c.key === (sheet.mapping?.class_name || 'class_name') || /শ্রেণি|শ্রেণী|class/i.test(String(c.label || ''));
-                                    if (isClsCol) {
-                                        const curVal = String(r[c.key] ?? '').trim();
-                                        const clsEntries = Object.entries(state.classMap || {});
-                                        const matchedInfo = clsEntries.find(([, info]) => String(info?.name || '').trim() === curVal || normalizeClassClient(curVal) === normalizeClassClient(info?.name || ''));
-                                        const selVal = matchedInfo ? (matchedInfo[1]?.name || curVal) : '';
-                                        return `<td><select class="cell-input" data-col-key="${esc(c.key)}" onchange="updateSimpleCell('${type}', ${i}, this.dataset.colKey, this.value)">
-                                            <option value="">-- শ্রেণি --</option>
-                                            ${clsEntries.map(([, info]) => `<option value="${esc(info.name)}" ${info.name === selVal ? 'selected' : ''}>${esc(info.name)}</option>`).join('')}
-                                        </select></td>`;
+                                    if (c.key === sheet.mapping?.class_name) {
+                                        const curClsVal = String(r[c.key] ?? '').trim();
+                                        const clsNames = Object.values(state.classMap || {}).map((info) => String(info?.name || '').trim()).filter(Boolean);
+                                        const hasMatch = !curClsVal || clsNames.includes(curClsVal);
+                                        const clsOpts = [
+                                            '<option value="">-- শ্রেণি নির্বাচন --</option>',
+                                            ...(hasMatch ? [] : [`<option value="${esc(curClsVal)}" selected>${esc(curClsVal)}</option>`]),
+                                            ...clsNames.map((cn) => `<option value="${esc(cn)}" ${cn === curClsVal ? 'selected' : ''}>${esc(cn)}</option>`),
+                                        ].join('');
+                                        return `<td><select class="cell-input" data-col-key="${esc(c.key)}" onchange="updateSimpleCell('${type}', ${i}, this.dataset.colKey, this.value)">${clsOpts}</select></td>`;
                                     }
                                     return `<td><input class="cell-input" data-col-key="${esc(c.key)}" value="${esc(r[c.key] ?? '')}" onchange="updateSimpleCell('${type}', ${i}, this.dataset.colKey, this.value)"></td>`;
                                 }).join('')}
@@ -3991,26 +3914,57 @@
         return matching.find((ex) => Array.isArray(ex.rows) && ex.rows.length > 0) || matching[0];
     }
 
+    function getConfiguredSubjectsForClass(classId) {
+        const cid = String(classId || '').trim();
+        const catalog = Array.isArray(state.academicSubjects) ? state.academicSubjects : null;
+        if (!catalog) return [];
+        const matched = catalog.filter((s) => {
+            if (!s || s.active === false) return false;
+            const cids = Array.isArray(s.classIds) ? s.classIds : [];
+            if (!cid || cid === 'auto') return true;
+            return cids.length === 0 || cids.includes(cid);
+        });
+        return matched.map((s, idx) => {
+            const fm = (cid && s.classFullMarks && Number(s.classFullMarks[cid]) > 0)
+                ? Number(s.classFullMarks[cid])
+                : (Number(s.fullMarks) || 100);
+            const slug = enNum(String(s.name || 'sub'))
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '_')
+                .replace(/^_+|_+$/g, '') || ('sub_' + (idx + 1));
+            return {
+                id: s.id || '',
+                name: String(s.name || '').trim(),
+                key: 'sub_' + slug + '_' + (idx + 1),
+                label: `${s.name} (${fm})`,
+                isSubject: true,
+                fullMarks: fm,
+                isOptional: Boolean(s.isOptional),
+            };
+        });
+    }
+
     function getDefaultSubjectsForClass(classId) {
-        return getCurriculumSubjectsForClass(classId).map((sub) => ({
-            key: `sub_${sub.id}`,
-            curriculumSubjectId: sub.id,
-            label: formatSubjectColLabelClient(sub.name, sub.fullMarks, sub.isOptional),
-            isSubject: true,
-            fullMarks: sub.fullMarks,
-            passMarks: sub.passMarks,
-            isOptional: Boolean(sub.isOptional),
-        }));
+        if (Array.isArray(state.academicSubjects)) {
+            return getConfiguredSubjectsForClass(classId).map((s) => ({
+                key: s.key,
+                label: s.label,
+                isSubject: true,
+                fullMarks: s.fullMarks,
+                isOptional: s.isOptional,
+            }));
+        }
+        return [];
     }
 
     function ensureClassExamRecord(classId) {
-        const firstCid = getFirstClassIdClient();
-        const cid = String(classId || firstCid).trim();
+        const fallbackCid = Object.keys(state.classMap || {})[0] || '';
+        const cid = String(classId || fallbackCid).trim();
         const year = String(selectedAdminYear || '২০২৬').trim() || '২০২৬';
         const examName = String(selectedAdminExamName || 'বার্ষিক পরীক্ষা').trim() || 'বার্ষিক পরীক্ষা';
         let ex = getExamForClass(cid, year, examName);
         if (ex) return ex;
-        const className = String(state.classMap?.[cid]?.name || state.classMap?.[firstCid]?.name || '').trim();
+        const className = String(state.classMap?.[cid]?.name || 'নতুন শ্রেণি').trim();
         if (!state.results.exams) state.results.exams = {};
         const baseId = `exam_class_${cid}`;
         const examId = !state.results.exams[baseId] ? baseId : `exam_${cid}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
@@ -4053,7 +4007,7 @@
         const bar = document.getElementById('classSheetTabsBar');
         if (!bar) return;
         const active = getActiveExam();
-        const activeCid = String(active?.classId || selectedAdminClassId || getFirstClassIdClient());
+        const activeCid = String(active?.classId || selectedAdminClassId || Object.keys(state.classMap || {})[0] || '');
         const entries = Object.entries(state.classMap || {});
         bar.innerHTML = entries.map(([cid, info]) => {
             const ex = getExamForClass(cid);
@@ -4116,7 +4070,7 @@
             && normExamMetaClient(ex.examName, 'বার্ষিক পরীক্ষা') === eKey
         ));
         const curActive = state.results?.exams?.[state.results?.activeExamId];
-        const fallbackCid = (selectedAdminClassId && selectedAdminClassId !== 'auto') ? selectedAdminClassId : (curActive?.classId || getFirstClassIdClient());
+        const fallbackCid = (selectedAdminClassId && selectedAdminClassId !== 'auto') ? selectedAdminClassId : (curActive?.classId || Object.keys(state.classMap || {})[0] || '');
         const targetCid = preferredClassId || fallbackCid;
         const chosen = matching.find((ex) => String(ex.classId || '') === String(targetCid) && (ex.rows || []).length > 0)
             || matching.find((ex) => Array.isArray(ex.rows) && ex.rows.length > 0)
@@ -4135,11 +4089,9 @@
         if (!selVal || selVal === '__all__') {
             return { mode: 'all', name: '', fullMarks: 100, isOptional: false };
         }
-        const curSubs = getCurriculumSubjectsForClass(selectedAdminClassId === 'auto' ? '' : selectedAdminClassId);
-        const cur = curSubs.find((s) => s.name === selVal);
-        const fm = cur ? cur.fullMarks : (Number(document.getElementById('singleSubjectFullMarks')?.value) || 100);
-        const isOpt = cur ? Boolean(cur.isOptional) : Boolean(document.getElementById('singleSubjectIsOptional')?.checked);
-        return { mode: 'single', name: cur ? cur.name : selVal, fullMarks: fm, isOptional: isOpt };
+        const fm = Number(document.getElementById('singleSubjectFullMarks')?.value) || 100;
+        const isOpt = Boolean(document.getElementById('singleSubjectIsOptional')?.checked);
+        return { mode: 'single', name: selVal, fullMarks: fm, isOptional: isOpt };
     }
 
     async function uploadUnifiedResultExcel(droppedFile, inputEl) {
@@ -4170,12 +4122,12 @@
 
         const year = String(selectedAdminYear || '২০২৬').trim() || '২০২৬';
         const examName = String(selectedAdminExamName || 'বার্ষিক পরীক্ষা').trim() || 'বার্ষিক পরীক্ষা';
-        const cid = String(selectedAdminClassId || document.getElementById('examClassSelect')?.value || getFirstClassIdClient()).trim();
+        const cid = String(selectedAdminClassId || document.getElementById('examClassSelect')?.value || Object.keys(state.classMap || {})[0] || '').trim();
         const subCfg = getUnifiedSubjectConfig();
 
         if (subCfg.mode === 'single' && !subCfg.name) {
             if (inp) inp.value = '';
-            setUploadStatus('results', 'অনুগ্রহ করে বিষয় মোড ড্রপডাউন থেকে বিষয় নির্বাচন করুন।', 'error');
+            setUploadStatus('results', 'অনুগ্রহ করে বিষয় নির্বাচন করুন।', 'error');
             showToast('বিষয় নির্বাচন করুন।', true);
             document.getElementById('examSubjectSelect')?.focus();
             return;
@@ -4185,7 +4137,7 @@
         const examId = existing?.id || '';
         const className = cid === 'auto'
             ? 'সকল শ্রেণি'
-            : String(existing?.className || state.classMap?.[cid]?.name || state.classMap?.[getFirstClassIdClient()]?.name || '').trim();
+            : String(existing?.className || state.classMap?.[cid]?.name || '').trim();
         const autoPubChecked = Boolean(document.getElementById('autoPublishOnUpload')?.checked);
         const shouldPublish = autoPubChecked ? true : (existing && (existing.rows || []).length > 0 ? existing.published !== false : false);
 
@@ -4502,7 +4454,7 @@
     function updateUnifiedUploadTargetLabel() {
         const titleEl = document.getElementById('unifiedUploadTargetTitle');
         const subEl = document.getElementById('unifiedUploadTargetSub');
-        const cid = String(selectedAdminClassId || document.getElementById('examClassSelect')?.value || getFirstClassIdClient());
+        const cid = String(selectedAdminClassId || document.getElementById('examClassSelect')?.value || Object.keys(state.classMap || {})[0] || '');
         const clsText = cid === 'auto'
             ? 'সব শ্রেণি (Excel-এর শ্রেণি কলাম অনুযায়ী)'
             : formatClassLabelClient(state.classMap?.[cid]?.name, cid);
@@ -4586,28 +4538,35 @@
             }).join('');
             clsSel.innerHTML = clsOpts + '<option value="auto">সব শ্রেণি (Excel-এ শ্রেণি কলাম অনুযায়ী অটো ভাগ)</option>';
             const validOpt = selectedAdminClassId === 'auto' || Boolean(state.classMap?.[selectedAdminClassId]);
-            if (!validOpt) selectedAdminClassId = String(active?.classId || getFirstClassIdClient());
+            if (!validOpt) selectedAdminClassId = String(active?.classId || Object.keys(state.classMap || {})[0] || '');
             clsSel.value = selectedAdminClassId;
         }
 
-        // 4. Subject select (All subjects OR single curriculum subject merge)
+        // 4. Subject select (All subjects OR single subject merge) — STRICTLY from Admin curriculum
         const subSel = document.getElementById('examSubjectSelect');
         const subExtra = document.getElementById('singleSubjectExtras');
         if (subSel) {
-            const curSubs = getCurriculumSubjectsForClass(selectedAdminClassId === 'auto' ? '' : selectedAdminClassId);
+            const configuredSubs = getConfiguredSubjectsForClass(selectedAdminClassId);
+            const subOptions = Array.from(new Set(configuredSubs.map((s) => s.name).filter(Boolean)));
             subSel.innerHTML = '<option value="__all__">সকল বিষয় (পূর্ণ রেজাল্ট শিট)</option>'
-                + curSubs.map((s) => `<option value="${esc(s.name)}">${esc(s.name)} — পূর্ণমান: ${bnNum(s.fullMarks)}</option>`).join('');
-            if (selectedAdminSubject !== '__all__' && !curSubs.some((s) => s.name === selectedAdminSubject)) {
+                + subOptions.map((s) => {
+                    const matched = configuredSubs.find((x) => x.name === s);
+                    const fmTxt = matched ? ` — ${bnNum(matched.fullMarks)}` : '';
+                    return `<option value="${esc(s)}">${esc(s + fmTxt)} (একক বিষয়)</option>`;
+                }).join('');
+            if (selectedAdminSubject !== '__all__' && !subOptions.includes(selectedAdminSubject)) {
                 selectedAdminSubject = '__all__';
             }
             subSel.value = selectedAdminSubject;
             if (subExtra) subExtra.classList.toggle('is-hidden', selectedAdminSubject === '__all__');
-            const matchedCur = curSubs.find((s) => s.name === selectedAdminSubject);
-            if (matchedCur) {
-                const fmInp = document.getElementById('singleSubjectFullMarks');
-                const optChk = document.getElementById('singleSubjectIsOptional');
-                if (fmInp) fmInp.value = matchedCur.fullMarks;
-                if (optChk) optChk.checked = Boolean(matchedCur.isOptional);
+            if (selectedAdminSubject !== '__all__') {
+                const matchedCfg = configuredSubs.find((s) => s.name === selectedAdminSubject);
+                if (matchedCfg) {
+                    const fmInp = document.getElementById('singleSubjectFullMarks');
+                    const optChk = document.getElementById('singleSubjectIsOptional');
+                    if (fmInp) fmInp.value = matchedCfg.fullMarks;
+                    if (optChk) optChk.checked = Boolean(matchedCfg.isOptional);
+                }
             }
         }
 
@@ -4642,8 +4601,8 @@
     function onExamClassSelectChange() {
         const clsSel = document.getElementById('examClassSelect');
         if (!clsSel) return;
-        selectedAdminClassId = clsSel.value || getFirstClassIdClient();
-        if (selectedAdminClassId !== 'auto') {
+        selectedAdminClassId = clsSel.value || Object.keys(state.classMap || {})[0] || '';
+        if (selectedAdminClassId && selectedAdminClassId !== 'auto') {
             const ex = ensureClassExamRecord(selectedAdminClassId);
             state.results.activeExamId = ex.id;
             selectedInlineMarksheetRowId = '';
@@ -4658,13 +4617,13 @@
         selectedAdminSubject = subSel.value || '__all__';
         if (subExtra) subExtra.classList.toggle('is-hidden', selectedAdminSubject === '__all__');
         if (selectedAdminSubject !== '__all__') {
-            const curSubs = getCurriculumSubjectsForClass(selectedAdminClassId === 'auto' ? '' : selectedAdminClassId);
-            const cur = curSubs.find((s) => s.name === selectedAdminSubject);
-            if (cur) {
-                const fmInp = document.getElementById('singleSubjectFullMarks');
-                const optChk = document.getElementById('singleSubjectIsOptional');
-                if (fmInp) fmInp.value = cur.fullMarks;
-                if (optChk) optChk.checked = Boolean(cur.isOptional);
+            const configuredSubs = getConfiguredSubjectsForClass(selectedAdminClassId);
+            const matchedCfg = configuredSubs.find((s) => s.name === selectedAdminSubject);
+            const fmInp = document.getElementById('singleSubjectFullMarks');
+            const optChk = document.getElementById('singleSubjectIsOptional');
+            if (matchedCfg) {
+                if (fmInp) fmInp.value = Number(matchedCfg.fullMarks) || 100;
+                if (optChk) optChk.checked = Boolean(matchedCfg.isOptional);
             }
         }
         updateUnifiedUploadTargetLabel();
@@ -4765,14 +4724,23 @@
         renderResultsTableAndStats();
     }
 
+    function renderCurriculumSubjectDropdownOptions(exam) {
+        const cid = exam?.classId || selectedAdminClassId || Object.keys(state.classMap || {})[0] || '';
+        const subs = getConfiguredSubjectsForClass(cid);
+        if (!subs.length) {
+            return '<option value="">-- কারিকুলামে বিষয় নির্ধারিত নেই --</option>';
+        }
+        return '<option value="">-- কারিকুলাম থেকে বিষয় বাছাই করুন --</option>'
+            + subs.map((s) => `<option value="${esc(s.id || s.name)}" data-name="${esc(s.name)}" data-fm="${Number(s.fullMarks) || 100}" data-opt="${s.isOptional ? '1' : '0'}">${esc(s.name)} (পূর্ণমান: ${bnNum(Number(s.fullMarks) || 100)}${s.isOptional ? ', ৪র্থ' : ''})</option>`).join('');
+    }
+
     function renderResultSubjectsAndMapping() {
         const exam = getActiveExam();
         const subGridEl = document.getElementById('resultsSubjectsGrid');
         const mapGridEl = document.getElementById('resultsMappingGrid');
-        const advAddSel = document.getElementById('advNewSubSelect');
-
-        if (advAddSel) {
-            advAddSel.innerHTML = buildMissingCurriculumSubjectOptions(exam);
+        const advSubSel = document.getElementById('advNewSubSelect');
+        if (advSubSel) {
+            advSubSel.innerHTML = renderCurriculumSubjectDropdownOptions(exam);
         }
 
         if (subGridEl) {
@@ -4782,12 +4750,13 @@
             subGridEl.innerHTML = subCols.length
                 ? subCols.map(({ col, idx }) => `
                     <div class="subject-mark-item">
-                        <span style="font-weight:700; color:#0f172a; font-size:0.86rem;">${esc(cleanSubTitle(col.label))}</span>
-                        <span style="font-size:0.78rem; color:#475569; white-space:nowrap;">পূর্ণমান: ${bnNum(Number(col.fullMarks) || 100)}${col.passMarks ? ' · পাশ: ' + bnNum(col.passMarks) : ''}${col.isOptional ? ' · ৪র্থ' : ''}</span>
+                        <span style="font-weight:700; font-size:0.84rem; color:#14532d;">${esc(cleanSubTitle(col.label))}</span>
+                        <span style="font-size:0.78rem; color:#475569; background:#f1f5f3; padding:2px 7px; border-radius:6px;">পূর্ণমান: ${bnNum(Number(col.fullMarks) || 100)}</span>
+                        ${col.isOptional ? '<span style="font-size:0.72rem; font-weight:700; color:#854d0e; background:#fef9c3; border:1px solid #fde047; padding:1px 6px; border-radius:5px;">৪র্থ</span>' : ''}
                         <button type="button" class="subject-del-btn" onclick="removeResultSubjectCol(${idx})" title="বিষয়টি সরান" aria-label="${esc(col.label)} সরান">&times;</button>
                     </div>
                 `).join('')
-                : '<p style="font-size:0.84rem; color:var(--muted);">কোনো বিষয়ের কলাম পাওয়া যায়নি। নিচের ড্রপডাউন থেকে পাঠ্যক্রমের বিষয় যোগ করুন।</p>';
+                : '<p style="font-size:0.84rem; color:var(--muted);">কোনো বিষয়ের কলাম পাওয়া যায়নি। নিচের ড্রপডাউন থেকে কারিকুলামের বিষয় যোগ করুন।</p>';
         }
 
         if (mapGridEl) {
@@ -4808,6 +4777,165 @@
         if (!clean) return '';
         const fm = Number(fullMarks) > 0 ? Number(fullMarks) : 100;
         return `${clean} (${fm})${isOptional ? ' (4th)' : ''}`;
+    }
+
+    let pendingThFocusTarget = null;
+
+    function trackResultHeadPointer(event) {
+        const el = event.target && event.target.closest ? event.target.closest('[data-th-col][data-th-field]') : null;
+        if (el && el.dataset) {
+            pendingThFocusTarget = { colIdx: el.dataset.thCol, field: el.dataset.thField };
+        } else {
+            pendingThFocusTarget = null;
+        }
+    }
+
+    function getActiveTableHeadFocus() {
+        if (pendingThFocusTarget) {
+            return pendingThFocusTarget;
+        }
+        const activeEl = document.activeElement;
+        if (activeEl && activeEl.dataset && activeEl.dataset.thCol !== undefined && activeEl.dataset.thField) {
+            return { colIdx: activeEl.dataset.thCol, field: activeEl.dataset.thField };
+        }
+        return null;
+    }
+
+    function syncResultColumnUpdate(nextFocus) {
+        const focusToRestore = pendingThFocusTarget || nextFocus;
+        pendingThFocusTarget = null;
+        markDirty('results', true);
+        renderClassResultUploadGrid();
+        renderResultSubjectsAndMapping();
+        renderResultsTableAndStats();
+        if (focusToRestore) {
+            const target = document.querySelector(`#resultsTableContainer [data-th-col="${focusToRestore.colIdx}"][data-th-field="${focusToRestore.field}"]`);
+            if (target) target.focus();
+        }
+    }
+
+    function applyColLabelMut(col, rawVal) {
+        if (!col) return false;
+        const trimmed = String(rawVal ?? '').trim();
+        if (!trimmed) return false;
+        if (!col.isSubject) {
+            col.label = trimmed;
+        } else {
+            const fmMatch = enNum(trimmed).match(/\((\d+(?:\.\d+)?)\)/);
+            if (fmMatch) {
+                const parsedFm = parseFloat(fmMatch[1]);
+                if (parsedFm >= 5 && parsedFm <= 500) col.fullMarks = parsedFm;
+            }
+            if (/\(\s*(?:4th|৪র্থ|ঐচ্ছিক|optional|opt|অতিরিক্ত|extra)\s*\)/i.test(trimmed)) {
+                col.isOptional = true;
+            }
+            const baseTitle = trimmed.replace(/\s*\([^)]*\)/g, '').trim() || cleanSubTitle(col.label) || trimmed;
+            col.fullMarks = Number(col.fullMarks) > 0 ? Number(col.fullMarks) : 100;
+            col.label = formatSubjectColLabelClient(baseTitle, col.fullMarks, col.isOptional);
+        }
+        return true;
+    }
+
+    function applyColFmMut(col, val) {
+        if (!col) return;
+        const parsed = parseFloat(enNum(String(val ?? '')));
+        const fm = (!Number.isNaN(parsed) && parsed >= 5 && parsed <= 500) ? parsed : 100;
+        col.fullMarks = fm;
+        if (col.isSubject) {
+            const baseTitle = String(col.label || '').replace(/\s*\([^)]*\)/g, '').trim() || cleanSubTitle(col.label) || col.label;
+            col.label = formatSubjectColLabelClient(baseTitle, fm, col.isOptional);
+        }
+    }
+
+    function preserveThChipClick(e) {
+        const ae = document.activeElement;
+        if (ae && ae.dataset && ae.dataset.thCol !== undefined && ae.dataset.thField) {
+            e.preventDefault();
+        }
+    }
+
+    function flushPendingThInput() {
+        const ae = document.activeElement;
+        if (!ae || !ae.dataset || ae.dataset.thCol === undefined || !ae.dataset.thField) return;
+        const exam = getActiveExam();
+        const cIdx = Number(ae.dataset.thCol);
+        const col = exam?.columns?.[cIdx];
+        if (!col) return;
+        if (ae.dataset.thField === 'label') {
+            applyColLabelMut(col, ae.value);
+        } else if (ae.dataset.thField === 'fm') {
+            applyColFmMut(col, ae.value);
+        }
+        ae.dataset.flushed = '1';
+    }
+
+    function updateResultColLabel(idx, rawVal, el) {
+        if (el && el.dataset && el.dataset.flushed === '1') {
+            delete el.dataset.flushed;
+            return;
+        }
+        const exam = getActiveExam();
+        const col = exam.columns[idx];
+        if (!col) return;
+        const nextFocus = getActiveTableHeadFocus();
+        if (!applyColLabelMut(col, rawVal)) {
+            renderResultSubjectsAndMapping();
+            renderResultsTableAndStats();
+            return;
+        }
+        syncResultColumnUpdate(nextFocus);
+    }
+
+    function updateResultColFM(idx, val, el) {
+        if (el && el.dataset && el.dataset.flushed === '1') {
+            delete el.dataset.flushed;
+            return;
+        }
+        const exam = getActiveExam();
+        const col = exam.columns[idx];
+        if (!col) return;
+        const nextFocus = getActiveTableHeadFocus();
+        applyColFmMut(col, val);
+        syncResultColumnUpdate(nextFocus);
+    }
+
+    function toggleResultColOptional(idx, checked) {
+        flushPendingThInput();
+        const exam = getActiveExam();
+        const col = exam.columns[idx];
+        if (!col) return;
+        const nextFocus = getActiveTableHeadFocus();
+        col.isOptional = Boolean(checked);
+        if (col.isSubject) {
+            const baseTitle = String(col.label || '').replace(/\s*\([^)]*\)/g, '').trim() || cleanSubTitle(col.label) || col.label;
+            col.label = formatSubjectColLabelClient(baseTitle, col.fullMarks, col.isOptional);
+        }
+        syncResultColumnUpdate(nextFocus);
+    }
+
+    function toggleResultColSubject(idx) {
+        flushPendingThInput();
+        const exam = getActiveExam();
+        const col = exam.columns[idx];
+        if (!col) return;
+        col.isSubject = !col.isSubject;
+        if (col.isSubject) {
+            const matchFm = enNum(String(col.label || '')).match(/\((\d+(?:\.\d+)?)\)/);
+            const fallbackFm = matchFm ? parseFloat(matchFm[1]) : 100;
+            col.fullMarks = Number(col.fullMarks) > 0 ? Number(col.fullMarks) : (fallbackFm >= 5 && fallbackFm <= 500 ? fallbackFm : 100);
+            const baseTitle = String(col.label || '').replace(/\s*\([^)]*\)/g, '').trim() || col.label;
+            col.label = formatSubjectColLabelClient(baseTitle, col.fullMarks, col.isOptional);
+            if (exam.mapping) {
+                Object.keys(exam.mapping).forEach((mk) => {
+                    if (exam.mapping[mk] === col.key) exam.mapping[mk] = '';
+                });
+            }
+        } else {
+            col.fullMarks = 0;
+            col.isOptional = false;
+            col.label = cleanSubTitle(col.label) || col.label;
+        }
+        syncResultColumnUpdate(null);
     }
 
     function updateResultMapping(fieldKey, colKey) {
@@ -4942,48 +5070,40 @@
         showToast(`${clsLabel}: ${bnNum(addedCount)} জন নতুন শিক্ষার্থী যুক্ত হয়েছে — এবার নম্বর লিখে সংরক্ষণ করুন।`);
     }
 
-    function addSubjectColumnFromSelect(selectId) {
-        const selEl = document.getElementById(selectId);
-        const subId = String(selEl?.value || '').trim();
-        if (!subId) {
-            showToast('পাঠ্যক্রম থেকে একটি বিষয় নির্বাচন করুন।', true);
-            selEl?.focus();
+    function addCurriculumSubjectColumn(selectId) {
+        const sel = document.getElementById(selectId);
+        const opt = sel && sel.options ? sel.options[sel.selectedIndex] : null;
+        if (!sel || !sel.value || !opt) {
+            showToast('কারিকুলাম থেকে একটি বিষয় নির্বাচন করুন।', true);
+            sel?.focus();
             return;
         }
+        const rawName = String(opt.getAttribute('data-name') || opt.textContent || '').trim();
+        const parsedFm = parseFloat(enNum(String(opt.getAttribute('data-fm') || '100')));
+        const fm = (!Number.isNaN(parsedFm) && parsedFm >= 5 && parsedFm <= 500) ? parsedFm : 100;
+        const isOpt = opt.getAttribute('data-opt') === '1';
+        const cleanTitle = rawName.replace(/\s*\([^)]*\)/g, '').trim() || rawName;
         const exam = getActiveExam();
-        const curSubs = getCurriculumSubjectsForClass(exam?.classId || exam?.className || '');
-        const sub = curSubs.find((s) => String(s.id) === subId);
-        if (!sub) {
-            showToast('নির্বাচিত বিষয়টি এই শ্রেণির পাঠ্যক্রমে পাওয়া যায়নি।', true);
-            return;
-        }
-        const existing = (exam.columns || []).find((c) => (
-            c.isSubject && (
-                String(c.curriculumSubjectId || '') === String(sub.id)
-                || cleanSubTitle(c.label).toLowerCase() === cleanSubTitle(sub.name).toLowerCase()
-            )
-        ));
+        const existing = (exam.columns || []).find((c) => c.isSubject && cleanSubTitle(c.label).toLowerCase() === cleanTitle.toLowerCase());
         if (existing) {
             selectedQuickSubjectKey = existing.key;
-            showToast(`"${sub.name}" বিষয়টি ইতিমধ্যে রয়েছে।`);
+            showToast(`"${cleanTitle}" বিষয়টি ইতিমধ্যে রয়েছে।`);
             renderResultsSection();
             return;
         }
-        const newKey = `sub_${sub.id}`;
+        const newKey = `sub_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
         exam.columns.push({
             key: newKey,
-            curriculumSubjectId: sub.id,
-            label: formatSubjectColLabelClient(sub.name, sub.fullMarks, sub.isOptional),
+            label: formatSubjectColLabelClient(cleanTitle, fm, isOpt),
             isSubject: true,
-            fullMarks: sub.fullMarks,
-            passMarks: sub.passMarks,
-            isOptional: Boolean(sub.isOptional),
+            fullMarks: fm,
+            isOptional: isOpt,
         });
-        (exam.rows || []).forEach((r) => { r[newKey] = r[newKey] ?? ''; });
+        (exam.rows || []).forEach((r) => { r[newKey] = ''; });
         selectedQuickSubjectKey = newKey;
         markDirty('results', true);
         renderResultsSection();
-        showToast(`"${sub.name}" (পূর্ণমান: ${bnNum(sub.fullMarks)}) বিষয়টি যোগ করা হয়েছে।`);
+        showToast(`"${cleanTitle}" (${bnNum(fm)}) বিষয়টি যোগ করা হয়েছে।`);
     }
 
     function removeResultSubjectCol(colIdx) {
@@ -5218,7 +5338,7 @@
         const sel = document.getElementById('resultsTableClassSelect');
         if (!sel) return;
         const active = getActiveExam();
-        const activeCid = String(active?.classId || getFirstClassIdClient());
+        const activeCid = String(active?.classId || Object.keys(state.classMap || {})[0] || '');
         const entries = Object.entries(state.classMap || {});
         sel.innerHTML = entries.map(([cid, info]) => {
             const ex = getExamForClass(cid);
@@ -5397,10 +5517,10 @@
                 container.innerHTML = `
                     <div class="empty-state">
                         <i class="fas fa-book-open" aria-hidden="true"></i>
-                        <p>দ্রুত নম্বর এন্ট্রির জন্য ড্রপডাউন থেকে বিষয় নির্বাচন করে যুক্ত করুন।</p>
+                        <p>দ্রুত নম্বর এন্ট্রির জন্য কমপক্ষে একটি বিষয় যোগ করুন।</p>
                         <div class="quick-entry-subadd" style="justify-content:center; margin-top:12px;">
-                            <select id="quickEmptySubSelect" style="min-width:220px;">${buildMissingCurriculumSubjectOptions(exam)}</select>
-                            <button type="button" class="btn btn-primary btn-sm" onclick="addSubjectColumnFromSelect('quickEmptySubSelect')"><i class="fas fa-plus" aria-hidden="true"></i> বিষয় যোগ করুন</button>
+                            <select id="quickEmptySubSelect" style="min-width:220px;">${renderCurriculumSubjectDropdownOptions(exam)}</select>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="addCurriculumSubjectColumn('quickEmptySubSelect')"><i class="fas fa-plus" aria-hidden="true"></i> বিষয় যোগ করুন</button>
                         </div>
                     </div>
                 `;
@@ -5424,8 +5544,8 @@
                             </select>
                         </div>
                         <div class="quick-entry-subadd">
-                            <select id="quickNewSubSelect" style="min-width:210px;">${buildMissingCurriculumSubjectOptions(exam)}</select>
-                            <button type="button" class="btn btn-outline btn-sm" onclick="addSubjectColumnFromSelect('quickNewSubSelect')"><i class="fas fa-plus" aria-hidden="true"></i> বিষয় যোগ</button>
+                            <select id="quickNewSubSelect" style="min-width:205px;">${renderCurriculumSubjectDropdownOptions(exam)}</select>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="addCurriculumSubjectColumn('quickNewSubSelect')"><i class="fas fa-plus" aria-hidden="true"></i> যোগ</button>
                         </div>
                     </div>
                     <div style="font-size:0.79rem; color:var(--muted);">
@@ -5663,32 +5783,34 @@
         container.innerHTML = `
             <div class="editor-sub-bar">
                 <div class="quick-entry-subadd">
-                    <strong style="font-size:0.82rem; color:var(--brand); margin-right:4px;"><i class="fas fa-plus-circle" aria-hidden="true"></i> পাঠ্যক্রমের বিষয় যুক্ত:</strong>
-                    <select id="editorNewSubSelect" style="min-width:225px;">${buildMissingCurriculumSubjectOptions(exam)}</select>
-                    <button type="button" class="btn btn-outline btn-sm" onclick="addSubjectColumnFromSelect('editorNewSubSelect')"><i class="fas fa-plus" aria-hidden="true"></i> বিষয় যোগ</button>
+                    <strong style="font-size:0.82rem; color:var(--brand); margin-right:4px;"><i class="fas fa-plus-circle" aria-hidden="true"></i> শিটে বিষয় যোগ:</strong>
+                    <select id="editorNewSubSelect" style="min-width:220px;">${renderCurriculumSubjectDropdownOptions(exam)}</select>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="addCurriculumSubjectColumn('editorNewSubSelect')"><i class="fas fa-plus" aria-hidden="true"></i> বিষয় যোগ</button>
                 </div>
                 <div style="font-size:0.78rem; color:var(--muted);">
                     <i class="fas fa-keyboard" aria-hidden="true"></i> এক্সেলের মতো <strong>Enter</strong> / <strong>তীর চিহ্ন (↑↓←→)</strong> বা <strong>Tab</strong> দিয়ে ঘরে ঘরে লিখুন
                 </div>
             </div>
-            <div class="sheet-table-wrap--excel">
+            <div class="sheet-table-wrap--excel" onmousedown="trackResultHeadPointer(event)">
                 <table class="sheet-table sheet-table--excel">
                     <thead>
                         <tr>
                             <th>ক্রম</th>
-                            ${exam.columns.map((c) => {
+                            ${exam.columns.map((c, colIdx) => {
                                 const stickyCls = c.key === rollColKey ? 'excel-sticky-col-1' : (c.key === nameColKey ? 'excel-sticky-col-2' : '');
                                 return c.isSubject ? `
                                     <th class="${stickyCls}">
                                         <div class="th-col-edit">
-                                            <div style="display:flex; align-items:center; justify-content:space-between; gap:4px; width:100%;">
-                                                <span style="font-weight:700; color:#ffffff; font-size:0.82rem;">${esc(cleanSubTitle(c.label))}</span>
-                                                <button type="button" class="th-chip-btn" onclick="removeResultSubjectCol(${exam.columns.indexOf(c)})" title="বিষয়টি সরান" aria-label="${esc(cleanSubTitle(c.label))} সরান" style="padding:0 5px;">&times;</button>
+                                            <div style="display:flex; align-items:center; gap:4px; width:100%;">
+                                                <input type="text" class="th-label-input" data-th-col="${colIdx}" data-th-field="label" value="${esc(cleanSubTitle(c.label))}" onchange="updateResultColLabel(${colIdx}, this.value, this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" title="বিষয়ের নাম সংশোধন করুন" aria-label="বিষয়ের নাম" style="flex:1;">
+                                                <button type="button" class="th-chip-btn" onclick="removeResultSubjectCol(${colIdx})" title="বিষয়টি সরান" aria-label="${esc(cleanSubTitle(c.label))} সরান" style="padding:0 5px;">&times;</button>
                                             </div>
-                                            <div class="th-sub-controls" style="font-size:0.73rem; color:rgba(255,255,255,0.88); gap:6px;">
-                                                <span>পূর্ণমান: ${bnNum(Number(c.fullMarks) || 100)}</span>
-                                                ${c.passMarks ? `<span>· পাশ: ${bnNum(c.passMarks)}</span>` : ''}
-                                                ${c.isOptional ? `<span style="color:#fde047; font-weight:700;">· ৪র্থ</span>` : ''}
+                                            <div class="th-sub-controls">
+                                                <label class="th-fm-wrap" title="পূর্ণমান সংশোধন করুন">
+                                                    <span>পূর্ণমান</span>
+                                                    <input type="number" class="th-fm-input" data-th-col="${colIdx}" data-th-field="fm" min="5" max="500" value="${Number(c.fullMarks) || 100}" onchange="updateResultColFM(${colIdx}, this.value, this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" aria-label="${esc(cleanSubTitle(c.label))} পূর্ণমান">
+                                                </label>
+                                                <button type="button" class="th-chip-btn ${c.isOptional ? 'is-opt' : ''}" onmousedown="preserveThChipClick(event)" onclick="toggleResultColOptional(${colIdx}, ${!c.isOptional})" title="৪র্থ / ঐচ্ছিক বিষয়">${c.isOptional ? '৪র্থ ✓' : '৪র্থ'}</button>
                                             </div>
                                         </div>
                                     </th>
@@ -6412,16 +6534,23 @@
         });
 
         const options = [];
+        const seenKeys = new Set();
         Object.entries(state.classMap || {}).forEach(([k, info]) => {
+            seenKeys.add(k);
             const lbl = formatClassLabelClient(info.name, k);
             const cnt = countByCls.get(k) || 0;
             options.push({ key: k, text: cnt > 0 ? `${lbl} (${bnNum(cnt)} জন)` : lbl });
+        });
+        extraClsLabels.forEach((lbl, k) => {
+            if (!seenKeys.has(k)) {
+                const cnt = countByCls.get(k) || 0;
+                options.push({ key: k, text: cnt > 0 ? `${lbl} (${bnNum(cnt)} জন)` : lbl });
+            }
         });
 
         clsSelect.innerHTML = '<option value="">-- সকল শ্রেণি (' + bnNum(unifiedPoolCache.length) + ' জন) --</option>' +
             options.map((o) => `<option value="${esc(o.key)}">${esc(o.text)}</option>`).join('');
         if (prev && options.some((o) => o.key === prev)) clsSelect.value = prev;
-        populateDocStudioClassDropdown();
     }
 
     function onDocClassFilterChange() {
@@ -6472,6 +6601,21 @@
 
     let currentStudioRecord = null;
 
+    function populateDocClassFormSelect(selectedCls) {
+        const sel = document.getElementById('fClass');
+        if (!sel) return;
+        const target = String(selectedCls !== undefined ? selectedCls : (sel.value || '')).trim();
+        const clsNames = Object.values(state.classMap || {}).map((info) => String(info?.name || '').trim()).filter(Boolean);
+        const hasMatch = !target || clsNames.includes(target);
+        const opts = [
+            ...(hasMatch ? [] : [`<option value="${esc(target)}">${esc(target)}</option>`]),
+            ...clsNames.map((cn) => `<option value="${esc(cn)}">${esc(cn)}</option>`),
+        ];
+        if (!opts.length) opts.push('<option value="">-- শ্রেণি নেই --</option>');
+        sel.innerHTML = opts.join('');
+        if (target) sel.value = target;
+    }
+
     function loadSelectedRecordIntoForm() {
         const selectedKey = document.getElementById('docRecordSelect').value;
         const rec = unifiedPoolCache.find((u) => u.key === selectedKey) || null;
@@ -6480,6 +6624,7 @@
 
         if (!rec) {
             if (noteEl) noteEl.textContent = '';
+            populateDocClassFormSelect();
             renderA4Document();
             return;
         }
@@ -6488,15 +6633,7 @@
         document.getElementById('fRoll').value = rec.roll || '';
         document.getElementById('fFather').value = rec.father || '';
         document.getElementById('fMother').value = rec.mother || '';
-        const fClassEl = document.getElementById('fClass');
-        if (fClassEl) {
-            const rawCls = String(rec.cls || '').trim();
-            const matchEntry = Object.entries(state.classMap || {}).find(([, info]) => (
-                String(info?.name || '').trim() === rawCls
-                || normalizeClassClient(info?.name || '') === normalizeClassClient(rawCls)
-            ));
-            fClassEl.value = matchEntry ? (matchEntry[1]?.name || '') : '';
-        }
+        populateDocClassFormSelect(rec.cls || '');
         document.getElementById('fSession').value = rec.session || '২০২৫-২০২৬';
         document.getElementById('fDob').value = rec.dob || '';
         document.getElementById('fReg').value = rec.reg || rec.id || '';
@@ -7262,10 +7399,10 @@
     }
 
     function renderAll() {
+        populateDocClassFormSelect();
         renderStudentsSection();
         renderResultsSection();
         renderDocumentsSection();
-        populateDocStudioClassDropdown();
         populateDocRecordPicker();
     }
 
