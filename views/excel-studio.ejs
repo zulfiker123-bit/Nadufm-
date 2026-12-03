@@ -2368,7 +2368,7 @@
         </button>
         <button type="button" class="studio-tab" data-tab="results" onclick="switchTab('results')">
             <i class="fas fa-clipboard-check" aria-hidden="true"></i>
-            <span>২. রেজাল্ট শিট (নম্বর রিভিউ)</span>
+            <span>২. রেজাল্ট শিট ও নম্বর রিভিউ</span>
         </button>
         <button type="button" class="studio-tab" data-tab="docstudio" onclick="switchTab('docstudio')">
             <i class="fas fa-print" aria-hidden="true"></i>
@@ -2438,11 +2438,57 @@
         </div>
     </section>
 
-    <!-- ========================================== -->
-    <!-- TAB 2: TEACHER SUBMITTED MARK SHEET REVIEW -->
-    <!-- ========================================== -->
+    <!-- ========================================================== -->
+    <!-- TAB 2: CLASS-BASED RESULT SHEET & TEACHER MARK REVIEW      -->
+    <!-- ========================================================== -->
     <section id="panel-results" class="tab-panel no-print">
-        <div class="card">
+        <div class="card" id="classResultSheetCard">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title"><i class="fas fa-table" aria-hidden="true"></i> শ্রেণি ভিত্তিক রেজাল্ট শিট <span id="classResActiveBadge" class="review-badge review-badge--approved"></span></h2>
+                    <p class="card-sub">প্রথম শ্রেণি থেকে ফাজিল ৩য় বর্ষ পর্যন্ত শ্রেণি নির্বাচন করে অনুমোদিত বিষয়ভিত্তিক নম্বর, মোট নম্বর, জিপিএ ও মেধাক্রম দেখুন।</p>
+                </div>
+                <div class="btn-group">
+                    <select id="classResYearSelect" class="toolbar-class-select" style="min-width:105px;" aria-label="শিক্ষাবর্ষ" onchange="onClassResultFilterChange()"></select>
+                    <select id="classResExamSelect" class="toolbar-class-select" style="min-width:165px;" aria-label="পরীক্ষার ধরন" onchange="onClassResultFilterChange()"></select>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="exportClassResultSheetExcel()"><i class="fas fa-file-excel" aria-hidden="true"></i> Excel ডাউনলোড</button>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="openClassTabulationInStudio()"><i class="fas fa-print" aria-hidden="true"></i> ট্যাবুলেশন / A4 প্রিন্ট</button>
+                </div>
+            </div>
+
+            <div class="class-sheet-bar-wrap">
+                <div class="class-sheet-bar-head">
+                    <span><i class="fas fa-layer-group" aria-hidden="true"></i> শ্রেণি নির্বাচন করুন (প্রথম শ্রেণি থেকে ফাজিল ৩য় বর্ষ)</span>
+                    <button type="button" id="jumpToPendingReviewsBtn" class="review-badge review-badge--pending" style="cursor:pointer; border:none; display:none;" onclick="scrollToMarkReviewsCard()"></button>
+                </div>
+                <div id="classResultTabsBar" class="class-sheet-bar"></div>
+            </div>
+
+            <div id="classResStatsBar" class="stats-bar"></div>
+
+            <div class="btn-group" style="justify-content:space-between; margin-bottom:10px;">
+                <div class="btn-group">
+                    <input type="search" id="classResSearchInput" class="search-toolbar-input" placeholder="রোল বা শিক্ষার্থীর নাম খুঁজুন..." oninput="renderClassResultSheetTable()">
+                    <select id="classResStatusFilter" class="toolbar-class-select" style="min-width:140px;" aria-label="ফলাফল অবস্থা ফিল্টার" onchange="renderClassResultSheetTable()">
+                        <option value="">সব ফলাফল</option>
+                        <option value="passed">উত্তীর্ণ / প্রমোটেড</option>
+                        <option value="failed">অকৃতকার্য</option>
+                    </select>
+                </div>
+                <span id="classResCountBadge" style="font-size:0.84rem; font-weight:600; color:var(--muted);"></span>
+            </div>
+
+            <div id="classResPendingNotice" class="review-status-msg" style="margin-bottom:10px;"></div>
+
+            <div class="table-wrap sheet-table-wrap--excel" id="classResultSheetWrap">
+                <table class="sheet-table sheet-table--excel" id="classResultSheetTable">
+                    <thead id="classResultSheetHead"></thead>
+                    <tbody id="classResultSheetBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card" id="markReviewsCard">
             <div class="card-head">
                 <div>
                     <h2 class="card-title"><i class="fas fa-clipboard-check" aria-hidden="true"></i> শিক্ষকদের জমাকৃত নম্বর শিট ও রিভিউ <span id="markReviewPendingBadge" class="review-badge review-badge--pending">০টি অপেক্ষমাণ</span></h2>
@@ -2835,7 +2881,7 @@
             p.classList.toggle('active', p.id === 'panel-' + tabName);
         });
         if (tabName === 'results') {
-            renderMarkSubmissionsSection();
+            renderResultsSection();
         } else if (tabName === 'docstudio') {
             populateDocRecordPicker();
             renderA4Document();
@@ -4036,7 +4082,357 @@
         }).join('');
     }
 
+    // ============ CLASS-BASED RESULT SHEET (READ-ONLY VIEW) ============
+    function getOrderedClassEntries() {
+        if (Array.isArray(state.academicClasses) && state.academicClasses.length > 0) {
+            return state.academicClasses
+                .filter((c) => c && c.active !== false && String(c.id || '').trim() && String(c.name || '').trim())
+                .slice()
+                .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999))
+                .map((c) => ({
+                    id: String(c.id),
+                    name: String(c.name),
+                    label: formatClassLabelClient(c.name, c.id),
+                }));
+        }
+        return Object.entries(state.classMap || {})
+            .map(([id, info]) => ({
+                id: String(id),
+                name: String(info?.name || ''),
+                label: formatClassLabelClient(info?.name, id),
+                order: Number(info?.order) || 999,
+            }))
+            .sort((a, b) => a.order - b.order);
+    }
+
+    function populateClassResultMetaSelects() {
+        const exams = Object.values(state.results?.exams || {});
+        const yearSet = new Set(DEFAULT_EXAM_YEARS);
+        const examSet = new Set(DEFAULT_EXAM_NAMES);
+        exams.forEach((ex) => {
+            if (ex?.year) yearSet.add(String(ex.year).trim());
+            if (ex?.examName) examSet.add(String(ex.examName).trim());
+        });
+        if (selectedAdminYear) yearSet.add(String(selectedAdminYear).trim());
+        if (selectedAdminExamName) examSet.add(String(selectedAdminExamName).trim());
+
+        const yEl = document.getElementById('classResYearSelect');
+        if (yEl) {
+            const years = Array.from(yearSet).filter(Boolean);
+            yEl.innerHTML = years.map((y) => `<option value="${esc(y)}">${esc(y)}</option>`).join('');
+            yEl.value = selectedAdminYear;
+        }
+        const eEl = document.getElementById('classResExamSelect');
+        if (eEl) {
+            const exNames = Array.from(examSet).filter(Boolean);
+            eEl.innerHTML = exNames.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+            eEl.value = selectedAdminExamName;
+        }
+    }
+
+    function selectResultClassTab(classId) {
+        const cid = String(classId || '').trim();
+        selectedAdminClassId = cid;
+        let ex = getExamForClass(cid, selectedAdminYear, selectedAdminExamName);
+        if (!ex || !Array.isArray(ex.rows) || ex.rows.length === 0) {
+            const anyWithRows = Object.values(state.results?.exams || {}).find(
+                (item) => String(item.classId || '').trim() === cid && Array.isArray(item.rows) && item.rows.length > 0
+            );
+            if (anyWithRows) {
+                if (anyWithRows.year) selectedAdminYear = String(anyWithRows.year).trim();
+                if (anyWithRows.examName) selectedAdminExamName = String(anyWithRows.examName).trim();
+                ex = anyWithRows;
+            }
+        }
+        if (ex && ex.id) {
+            state.results.activeExamId = ex.id;
+        }
+        renderClassResultSheetSection();
+    }
+
+    function onClassResultFilterChange() {
+        const yEl = document.getElementById('classResYearSelect');
+        const eEl = document.getElementById('classResExamSelect');
+        if (yEl && yEl.value) selectedAdminYear = yEl.value;
+        if (eEl && eEl.value) selectedAdminExamName = eEl.value;
+        const ex = getExamForClass(selectedAdminClassId, selectedAdminYear, selectedAdminExamName);
+        if (ex && ex.id) {
+            state.results.activeExamId = ex.id;
+        }
+        renderClassResultSheetSection();
+    }
+
+    function scrollToMarkReviewsCard() {
+        const card = document.getElementById('markReviewsCard');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function getActiveClassExamForDisplay() {
+        const classes = getOrderedClassEntries();
+        const cid = selectedAdminClassId || (classes[0]?.id || '');
+        const existing = getExamForClass(cid, selectedAdminYear, selectedAdminExamName);
+        if (existing) return existing;
+        const clsObj = classes.find((c) => c.id === cid) || { id: cid, name: state.classMap?.[cid]?.name || 'নির্ধারিত শ্রেণি' };
+        return {
+            id: '',
+            classId: cid,
+            className: clsObj.name,
+            examName: selectedAdminExamName || 'বার্ষিক পরীক্ষা',
+            year: selectedAdminYear || '২০২৬',
+            passPercent: 33,
+            maxPromoteFail: 0,
+            columns: [
+                { key: 'roll', label: 'রোল', isSubject: false, fullMarks: 0 },
+                { key: 'name', label: 'শিক্ষার্থীর নাম', isSubject: false, fullMarks: 0 },
+                { key: 'father', label: 'পিতার নাম', isSubject: false, fullMarks: 0 },
+                ...getDefaultSubjectsForClass(cid),
+            ],
+            mapping: { roll: 'roll', name: 'name', father: 'father', id: '', group: '', optionalSubject: '' },
+            rows: [],
+        };
+    }
+
+    function renderClassResultSheetSection() {
+        const classes = getOrderedClassEntries();
+        if (classes.length && !classes.some((c) => c.id === selectedAdminClassId)) {
+            const firstWithRows = classes.find((c) => {
+                const ex = getExamForClass(c.id, selectedAdminYear, selectedAdminExamName)
+                    || Object.values(state.results?.exams || {}).find((item) => String(item.classId || '').trim() === c.id && Array.isArray(item.rows) && item.rows.length > 0);
+                return ex && Array.isArray(ex.rows) && ex.rows.length > 0;
+            });
+            selectedAdminClassId = (firstWithRows || classes[0]).id;
+        }
+
+        populateClassResultMetaSelects();
+
+        const tabsBar = document.getElementById('classResultTabsBar');
+        if (tabsBar) {
+            tabsBar.innerHTML = classes.map((c) => {
+                const exCurrent = getExamForClass(c.id, selectedAdminYear, selectedAdminExamName);
+                const exAny = exCurrent && exCurrent.rows?.length
+                    ? exCurrent
+                    : Object.values(state.results?.exams || {}).find((item) => String(item.classId || '').trim() === c.id && Array.isArray(item.rows) && item.rows.length > 0);
+                const cnt = (exCurrent && Array.isArray(exCurrent.rows) && exCurrent.rows.length > 0)
+                    ? exCurrent.rows.length
+                    : (exAny && Array.isArray(exAny.rows) ? exAny.rows.length : 0);
+                const activeCls = c.id === selectedAdminClassId ? 'active' : '';
+                return `<button type="button" class="class-sheet-tab ${activeCls}" onclick="selectResultClassTab('${esc(c.id)}')">
+                    <span>${esc(c.label)}</span>
+                    ${cnt > 0 ? `<span class="class-sheet-tab-cnt">(${bnNum(cnt)})</span>` : ''}
+                </button>`;
+            }).join('');
+        }
+
+        const pendingAll = (markSubmissions || []).filter((m) => m.status === 'pending').length;
+        const jumpBtn = document.getElementById('jumpToPendingReviewsBtn');
+        if (jumpBtn) {
+            if (pendingAll > 0) {
+                jumpBtn.textContent = `${bnNum(pendingAll)}টি নম্বর শিট অনুমোদনের অপেক্ষায় (দেখুন)`;
+                jumpBtn.style.display = 'inline-flex';
+            } else {
+                jumpBtn.style.display = 'none';
+            }
+        }
+
+        renderClassResultSheetTable();
+    }
+
+    function renderClassResultSheetTable() {
+        const exam = getActiveClassExamForDisplay();
+        if (exam && exam.id && state.results) {
+            state.results.activeExamId = exam.id;
+        }
+        const clsLabel = formatClassLabelClient(exam.className, exam.classId);
+        const badgeEl = document.getElementById('classResActiveBadge');
+        if (badgeEl) {
+            badgeEl.textContent = `${clsLabel} · ${exam.examName || 'বার্ষিক পরীক্ষা'} (${exam.year || '২০২৬'})`;
+        }
+
+        const hasRows = Array.isArray(exam.rows) && exam.rows.length > 0;
+        const computed = hasRows
+            ? recomputeExamClient(exam)
+            : { evaluatedRows: [], stats: { total: 0, passed: 0, promoted: 0, failed: 0, absent: 0, passRate: 0 } };
+        const st = computed.stats || { total: 0, passed: 0, promoted: 0, failed: 0, absent: 0, passRate: 0 };
+
+        const statsEl = document.getElementById('classResStatsBar');
+        if (statsEl) {
+            statsEl.innerHTML = `
+                <div class="stat-box"><div class="stat-box-label">মোট শিক্ষার্থী</div><div class="stat-box-val">${bnNum(st.total)}</div></div>
+                <div class="stat-box"><div class="stat-box-label">উত্তীর্ণ</div><div class="stat-box-val" style="color:#15803d;">${bnNum(st.passed)}</div></div>
+                ${st.promoted > 0 ? `<div class="stat-box"><div class="stat-box-label">প্রমোটেড</div><div class="stat-box-val" style="color:#b45309;">${bnNum(st.promoted)}</div></div>` : ''}
+                <div class="stat-box"><div class="stat-box-label">অকৃতকার্য / অনুপস্থিত</div><div class="stat-box-val" style="color:#b91c1c;">${bnNum((st.failed || 0) + (st.absent || 0))}</div></div>
+                <div class="stat-box"><div class="stat-box-label">পাসের হার</div><div class="stat-box-val">${bnNum(st.passRate || 0)}%</div></div>
+            `;
+        }
+
+        const pendingNoticeEl = document.getElementById('classResPendingNotice');
+        if (pendingNoticeEl) {
+            const cid = String(exam.classId || '').trim();
+            const pendingForClass = (markSubmissions || []).filter((m) => (
+                m.status === 'pending' && (
+                    String(m.classId || '').trim() === cid
+                    || normalizeClassClient(m.className) === normalizeClassClient(exam.className)
+                )
+            ));
+            if (pendingForClass.length > 0) {
+                pendingNoticeEl.innerHTML = `এই শ্রেণির <strong>${bnNum(pendingForClass.length)}টি</strong> নম্বর শিট নিচে অনুমোদনের অপেক্ষায় আছে — অনুমোদন করলে এই শিটে স্বয়ংক্রিয়ভাবে নম্বর যুক্ত হবে।`;
+                pendingNoticeEl.style.display = 'block';
+                pendingNoticeEl.style.background = '#fffbeb';
+                pendingNoticeEl.style.color = '#92400e';
+                pendingNoticeEl.style.border = '1px solid #fde68a';
+            } else {
+                pendingNoticeEl.style.display = 'none';
+            }
+        }
+
+        let subCols = (exam.columns || []).filter((c) => c.isSubject);
+        if (!subCols.length) {
+            subCols = getDefaultSubjectsForClass(exam.classId);
+        }
+        const hasFatherCol = (exam.columns || []).some((c) => !c.isSubject && (c.key === (exam.mapping?.father || 'father') || c.key === 'father'))
+            || computed.evaluatedRows.some((ev) => Boolean(ev.father));
+
+        const headEl = document.getElementById('classResultSheetHead');
+        if (headEl) {
+            headEl.innerHTML = `
+                <tr>
+                    <th class="excel-sticky-col-1">রোল</th>
+                    <th class="excel-sticky-col-2" style="text-align:left; padding-left:10px;">শিক্ষার্থীর নাম</th>
+                    ${hasFatherCol ? '<th style="text-align:left; padding-left:10px;">পিতার নাম</th>' : ''}
+                    ${subCols.map((sc) => `<th title="${esc(sc.label)}">${esc(cleanSubTitle(sc.label))}<div style="font-size:0.72rem; font-weight:500; opacity:0.85;">(${bnNum(sc.fullMarks || 100)})</div></th>`).join('')}
+                    <th>মোট</th>
+                    <th>জিপিএ</th>
+                    <th>মেধাক্রম</th>
+                    <th>অবস্থা</th>
+                    <th>মার্কশিট</th>
+                </tr>
+            `;
+        }
+
+        const q = String(document.getElementById('classResSearchInput')?.value || '').trim().toLowerCase();
+        const stFilter = String(document.getElementById('classResStatusFilter')?.value || '').trim();
+        const passPercent = Number(exam.passPercent) > 0 ? Number(exam.passPercent) : 33;
+
+        const indexedRows = computed.evaluatedRows.map((ev, origIdx) => ({ ev, origIdx }));
+        const filteredRows = indexedRows.filter(({ ev }) => {
+            if (stFilter === 'passed' && ev.status !== 'Passed' && ev.status !== 'Promoted') return false;
+            if (stFilter === 'failed' && ev.status !== 'Failed' && ev.status !== 'Absent') return false;
+            if (!q) return true;
+            const hay = `${ev.roll || ''} ${ev.displayName || ev.name || ''} ${ev.father || ''}`.toLowerCase();
+            return hay.includes(q);
+        });
+
+        const countBadge = document.getElementById('classResCountBadge');
+        if (countBadge) {
+            countBadge.textContent = hasRows
+                ? `প্রদর্শিত: ${bnNum(filteredRows.length)} / ${bnNum(computed.evaluatedRows.length)} জন`
+                : 'অনুমোদিত ফলাফল: ০ জন';
+        }
+
+        const bodyEl = document.getElementById('classResultSheetBody');
+        if (!bodyEl) return;
+
+        const totalCols = 6 + (hasFatherCol ? 1 : 0) + subCols.length;
+        if (!hasRows) {
+            bodyEl.innerHTML = `<tr><td colspan="${totalCols}" style="text-align:center; padding:32px 16px; color:var(--muted);">
+                <strong>${esc(clsLabel)} (${esc(exam.examName || 'বার্ষিক পরীক্ষা')} ${esc(exam.year || '২০২৬')})</strong> এর অনুমোদিত কোনো নম্বর এখনো যুক্ত হয়নি।<br>
+                নিচে শিক্ষকদের জমাকৃত নম্বর শিট অনুমোদন করলে এখানে স্বয়ংক্রিয়ভাবে শ্রেণি ভিত্তিক রেজাল্ট শিট দেখা যাবে।
+            </td></tr>`;
+            return;
+        }
+        if (!filteredRows.length) {
+            bodyEl.innerHTML = `<tr><td colspan="${totalCols}" style="text-align:center; padding:26px; color:var(--muted);">অনুসন্ধানের সাথে মিলে এমন কোনো শিক্ষার্থী পাওয়া যায়নি।</td></tr>`;
+            return;
+        }
+
+        bodyEl.innerHTML = filteredRows.map(({ ev, origIdx }) => {
+            let statusCls = 'status-pass';
+            if (ev.status === 'Failed') statusCls = 'status-fail';
+            else if (ev.status === 'Promoted') statusCls = 'status-promoted';
+            else if (ev.status === 'Absent') statusCls = 'status-abs';
+
+            const subCells = subCols.map((sc) => {
+                const rawVal = String(ev.raw?.[sc.key] ?? '').trim();
+                if (rawVal === '') {
+                    return '<td style="color:#94a3b8;">—</td>';
+                }
+                const fm = Number(sc.fullMarks) > 0 ? Number(sc.fullMarks) : 100;
+                const evCell = evalSinglePaperClient(rawVal, fm, passPercent);
+                if (evCell.isAbsent) {
+                    return '<td style="color:#64748b; font-weight:600;">Abs</td>';
+                }
+                if (evCell.isFail) {
+                    return `<td style="color:#b91c1c; background:#fef2f2; font-weight:700;">${bnNum(rawVal)}</td>`;
+                }
+                return `<td style="font-weight:600;">${bnNum(rawVal)}</td>`;
+            }).join('');
+
+            return `
+                <tr>
+                    <td class="excel-sticky-col-1" style="font-weight:700;">${esc(bnNum(ev.roll))}</td>
+                    <td class="excel-sticky-col-2" style="text-align:left; padding-left:10px; font-weight:600;">${esc(ev.displayName || ev.name || '—')}</td>
+                    ${hasFatherCol ? `<td style="text-align:left; padding-left:10px; color:var(--muted);">${esc(ev.father || '—')}</td>` : ''}
+                    ${subCells}
+                    <td style="font-weight:700; color:var(--brand);">${ev.allAbsent ? 'Abs' : bnNum(ev.totalObtained)}</td>
+                    <td style="font-weight:700;">${ev.allAbsent ? '—' : bnNum(Number(ev.gpa || 0).toFixed(2))}</td>
+                    <td style="font-weight:700;">${ev.meritRank ? bnNum(ev.meritRank) : '—'}</td>
+                    <td class="${statusCls}" style="white-space:nowrap;">${esc(ev.statusBn || ev.status)}</td>
+                    <td>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="openInDocStudio('results', ${origIdx}, 'marksheet')" title="মার্কশিট প্রিন্ট">মার্কশিট</button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    async function exportClassResultSheetExcel() {
+        const exam = getActiveClassExamForDisplay();
+        if (!exam || !Array.isArray(exam.rows) || exam.rows.length === 0) {
+            showToast('এক্সপোর্ট করার মতো কোনো অনুমোদিত ফলাফল এই শ্রেণিতে নেই।', true);
+            return;
+        }
+        const computed = recomputeExamClient(exam);
+        const subCols = (exam.columns || []).filter((c) => c.isSubject);
+        const headers = [
+            'রোল',
+            'শিক্ষার্থীর নাম',
+            'পিতার নাম',
+            ...subCols.map((sc) => sc.label),
+            'মোট নম্বর',
+            'জিপিএ',
+            'মেধাক্রম',
+            'অবস্থা',
+        ];
+        const rows = (computed.evaluatedRows || []).map((ev) => [
+            ev.roll,
+            ev.displayName || ev.name || '',
+            ev.father || '',
+            ...subCols.map((sc) => ev.raw?.[sc.key] ?? ''),
+            ev.allAbsent ? 'Abs' : ev.totalObtained,
+            ev.allAbsent ? 0 : ev.gpa,
+            ev.meritRank || '',
+            ev.statusBn || ev.status,
+        ]);
+        const clsLabel = formatClassLabelClient(exam.className, exam.classId);
+        const safeName = `${clsLabel}-${exam.examName || 'result'}-${exam.year || '2026'}.xlsx`;
+        await downloadExportedXlsx(headers, rows, safeName, clsLabel.slice(0, 28));
+    }
+
+    function openClassTabulationInStudio() {
+        const exam = getActiveClassExamForDisplay();
+        if (!exam || !exam.id || !Array.isArray(exam.rows) || exam.rows.length === 0) {
+            showToast('প্রিন্ট করার জন্য এই শ্রেণিতে অনুমোদিত ফলাফল থাকতে হবে।', true);
+            return;
+        }
+        state.results.activeExamId = exam.id;
+        switchTab('docstudio');
+        const dtSel = document.getElementById('docTypeSelect');
+        if (dtSel) dtSel.value = 'tabulation';
+        onDocConfigChange();
+    }
+
     function renderResultsSection() {
+        renderClassResultSheetSection();
         renderMarkSubmissionsSection();
     }
 
@@ -4179,8 +4575,14 @@
                 persistLocalExcelState();
                 populateDocRecordPicker();
             }
+            const decidedSub = (markSubmissions || []).find((x) => String(x.id) === String(activeMarkReviewSub.id));
+            if (decision === 'approved' && decidedSub) {
+                if (decidedSub.classId) selectedAdminClassId = String(decidedSub.classId);
+                if (decidedSub.year) selectedAdminYear = String(decidedSub.year);
+                if (decidedSub.examName) selectedAdminExamName = String(decidedSub.examName);
+            }
             closeMarkReviewModal();
-            renderMarkSubmissionsSection();
+            renderResultsSection();
             showMarkReviewStatus(data.message || 'সিদ্ধান্ত সংরক্ষিত হয়েছে।', false);
             showToast(data.message || 'সিদ্ধান্ত সংরক্ষিত হয়েছে।');
         } catch (err) {
@@ -4222,7 +4624,12 @@
                 persistLocalExcelState();
                 populateDocRecordPicker();
             }
-            renderMarkSubmissionsSection();
+            if (decision === 'approved') {
+                if (sub.classId) selectedAdminClassId = String(sub.classId);
+                if (sub.year) selectedAdminYear = String(sub.year);
+                if (sub.examName) selectedAdminExamName = String(sub.examName);
+            }
+            renderResultsSection();
             showMarkReviewStatus(data.message || 'সিদ্ধান্ত সংরক্ষিত হয়েছে।', false);
             showToast(data.message || 'সিদ্ধান্ত সংরক্ষিত হয়েছে।');
         } catch (err) {
