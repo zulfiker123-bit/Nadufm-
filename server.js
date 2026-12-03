@@ -1328,6 +1328,15 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       src: '/result.php?embed=1',
     },
     {
+      id: 'merit-portal',
+      category: 'excel',
+      label: 'শ্রেণি ভিত্তিক মেধা তালিকা',
+      meta: 'GPA ও মেধাক্রম তালিকা',
+      icon: 'trophy',
+      tone: 'ic-amber',
+      src: '/merit-list.php?embed=1',
+    },
+    {
       id: 'id-card',
       category: 'excel',
       label: 'শিক্ষার্থী আইডি কার্ড',
@@ -1362,6 +1371,17 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       icon: 'megaphone',
       tone: 'ic-blue',
       src: '/add_notice.php?embed=1',
+    },
+    {
+      id: 'mark-reviews',
+      category: 'excel',
+      label: 'মূল্যায়ন নম্বরপত্র রিভিউ',
+      meta: pendingMarkReviews > 0
+        ? `${convertToBengali(pendingMarkReviews)}টি নম্বরপত্র অনুমোদনের অপেক্ষায়`
+        : 'শিক্ষকদের পাঠানো নম্বরপত্র যাচাই ও অনুমোদন',
+      icon: 'clipboard-check',
+      tone: 'ic-amber',
+      src: '/admin-teachers.php?embed=1&tab=reviews',
     },
     {
       id: 'teachers',
