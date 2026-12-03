@@ -66,50 +66,6 @@
   ],
   "teachers": [
     {
-      "id": "t_1796300096681",
-      "name": "মাওলানা টেস্ট শিক্ষক",
-      "designation": "সহকারী অধ্যাপক",
-      "index_no": "M999999",
-      "subject": "উচ্চতর তাফসির",
-      "mpo_date": "",
-      "mobile": "01700000000",
-      "photo": "logo.png",
-      "showInCarousel": true
-    },
-    {
-      "id": "t_1796300072389",
-      "name": "মাওলানা টেস্ট শিক্ষক",
-      "designation": "সহকারী অধ্যাপক",
-      "index_no": "M999999",
-      "subject": "উচ্চতর তাফসির",
-      "mpo_date": "",
-      "mobile": "01700000000",
-      "photo": "logo.png",
-      "showInCarousel": true
-    },
-    {
-      "id": "t_1796300031946",
-      "name": "মাওলানা টেস্ট শিক্ষক",
-      "designation": "সহকারী অধ্যাপক",
-      "index_no": "M999999",
-      "subject": "উচ্চতর তাফসির",
-      "mpo_date": "",
-      "mobile": "01700000000",
-      "photo": "logo.png",
-      "showInCarousel": true
-    },
-    {
-      "id": "t_1796300009638",
-      "name": "মাওলানা টেস্ট শিক্ষক",
-      "designation": "সহকারী অধ্যাপক",
-      "index_no": "M999999",
-      "subject": "উচ্চতর তাফসির",
-      "mpo_date": "",
-      "mobile": "01700000000",
-      "photo": "logo.png",
-      "showInCarousel": true
-    },
-    {
       "id": "t_1",
       "name": "মোহাম্মদ রমিজ উদ্দীন",
       "designation": "অধ্যক্ষ",
@@ -732,130 +688,111 @@
       "id": "1",
       "name": "প্রথম",
       "gid": "1997005098",
-      "order": 1,
-      "active": true
+      "active": true,
+      "order": 1
     },
     {
       "id": "2",
       "name": "দ্বিতীয়",
       "gid": "1134761251",
-      "order": 2,
-      "active": true
+      "active": true,
+      "order": 2
     },
     {
       "id": "3",
       "name": "তৃতীয়",
       "gid": "1588251736",
-      "order": 3,
-      "active": true
+      "active": true,
+      "order": 3
     },
     {
       "id": "4",
       "name": "চতুর্থ",
       "gid": "1148542445",
-      "order": 4,
-      "active": true
+      "active": true,
+      "order": 4
     },
     {
       "id": "5",
       "name": "পঞ্চম",
       "gid": "2018051935",
-      "order": 5,
-      "active": true
+      "active": true,
+      "order": 5
     },
     {
       "id": "6",
       "name": "ষষ্ঠ",
       "gid": "909549955",
-      "order": 6,
-      "active": true
+      "active": true,
+      "order": 6
     },
     {
       "id": "7",
       "name": "সপ্তম",
       "gid": "409341475",
-      "order": 7,
-      "active": true
+      "active": true,
+      "order": 7
     },
     {
       "id": "8",
       "name": "অষ্টম",
       "gid": "795045010",
-      "order": 8,
-      "active": true
+      "active": true,
+      "order": 8
     },
     {
       "id": "9",
       "name": "নবম",
       "gid": "462582001",
-      "order": 9,
-      "active": true
+      "active": true,
+      "order": 9
     },
     {
       "id": "10",
       "name": "দশম",
       "gid": "350912957",
-      "order": 10,
-      "active": true
+      "active": true,
+      "order": 10
     },
     {
       "id": "11",
       "name": "আলিম ১ম বর্ষ",
       "gid": "1289051084",
-      "order": 11,
-      "active": true
+      "active": true,
+      "order": 11
     },
     {
       "id": "12",
       "name": "আলিম ২য় বর্ষ",
       "gid": "153134693",
-      "order": 12,
-      "active": true
+      "active": true,
+      "order": 12
     },
     {
       "id": "fazil_1",
       "name": "ফাজিল ১ম বর্ষ",
       "gid": "",
-      "order": 13,
-      "active": true
+      "active": true,
+      "order": 13
     },
     {
       "id": "fazil_2",
       "name": "ফাজিল ২য় বর্ষ",
       "gid": "",
-      "order": 14,
-      "active": true
+      "active": true,
+      "order": 14
     },
     {
       "id": "fazil_3",
       "name": "ফাজিল ৩য় বর্ষ",
       "gid": "",
-      "order": 15,
-      "active": true
-    },
-    {
-      "id": "test_cls_1",
-      "name": "পরীক্ষামূলক শ্রেণি",
-      "gid": "",
-      "order": 99,
-      "active": true
+      "active": true,
+      "order": 15
     }
   ],
   "academicSubjects": [
     {
-      "id": "sub_quran",
-      "name": "কুরআন মাজিদ ও তাজবিদ",
-      "code": "101",
-      "fullMarks": 100,
-      "passMarks": 33,
-      "isOptional": false,
-      "classIds": [],
-      "classFullMarks": {},
-      "active": true,
-      "order": 1
-    },
-    {
-      "id": "sub_hadith",
+      "id": "sub_2",
       "name": "হাদিস শরিফ",
       "code": "102",
       "fullMarks": 100,
@@ -867,7 +804,7 @@
       "order": 2
     },
     {
-      "id": "sub_aqaid",
+      "id": "sub_3",
       "name": "আকাইদ ও ফিকহ",
       "code": "103",
       "fullMarks": 100,
@@ -879,7 +816,7 @@
       "order": 3
     },
     {
-      "id": "sub_arabic_1",
+      "id": "sub_4",
       "name": "আরবি ১ম পত্র",
       "code": "104",
       "fullMarks": 100,
@@ -891,7 +828,7 @@
       "order": 4
     },
     {
-      "id": "sub_arabic_2",
+      "id": "sub_5",
       "name": "আরবি ২য় পত্র",
       "code": "105",
       "fullMarks": 100,
@@ -903,7 +840,7 @@
       "order": 5
     },
     {
-      "id": "sub_bangla_1",
+      "id": "sub_6",
       "name": "বাংলা ১ম পত্র",
       "code": "106",
       "fullMarks": 100,
@@ -915,7 +852,7 @@
       "order": 6
     },
     {
-      "id": "sub_bangla_2",
+      "id": "sub_7",
       "name": "বাংলা ২য় পত্র",
       "code": "107",
       "fullMarks": 100,
@@ -927,8 +864,8 @@
       "order": 7
     },
     {
-      "id": "sub_english_1",
-      "name": "ইংরেজি ১ম পত্র",
+      "id": "sub_8",
+      "name": "বাংলা",
       "code": "108",
       "fullMarks": 100,
       "passMarks": 33,
@@ -939,8 +876,8 @@
       "order": 8
     },
     {
-      "id": "sub_english_2",
-      "name": "ইংরেজি ২য় পত্র",
+      "id": "sub_9",
+      "name": "ইংরেজি ১ম পত্র",
       "code": "109",
       "fullMarks": 100,
       "passMarks": 33,
@@ -951,8 +888,8 @@
       "order": 9
     },
     {
-      "id": "sub_math",
-      "name": "গণিত",
+      "id": "sub_10",
+      "name": "ইংরেজি ২য় পত্র",
       "code": "110",
       "fullMarks": 100,
       "passMarks": 33,
@@ -963,8 +900,8 @@
       "order": 10
     },
     {
-      "id": "sub_science",
-      "name": "সাধারণ বিজ্ঞান",
+      "id": "sub_11",
+      "name": "ইংরেজি",
       "code": "111",
       "fullMarks": 100,
       "passMarks": 33,
@@ -975,8 +912,8 @@
       "order": 11
     },
     {
-      "id": "sub_bgs",
-      "name": "বাংলাদেশ ও বিশ্বপরিচয়",
+      "id": "sub_12",
+      "name": "গণিত",
       "code": "112",
       "fullMarks": 100,
       "passMarks": 33,
@@ -987,8 +924,8 @@
       "order": 12
     },
     {
-      "id": "sub_islam_hist",
-      "name": "ইসলামের ইতিহাস",
+      "id": "sub_13",
+      "name": "সাধারণ বিজ্ঞান",
       "code": "113",
       "fullMarks": 100,
       "passMarks": 33,
@@ -999,11 +936,11 @@
       "order": 13
     },
     {
-      "id": "sub_ict",
-      "name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+      "id": "sub_14",
+      "name": "ইসলামের ইতিহাস",
       "code": "114",
-      "fullMarks": 50,
-      "passMarks": 17,
+      "fullMarks": 100,
+      "passMarks": 33,
       "isOptional": false,
       "classIds": [],
       "classFullMarks": {},
@@ -1011,8 +948,8 @@
       "order": 14
     },
     {
-      "id": "sub_physics",
-      "name": "পদার্থবিজ্ঞান",
+      "id": "sub_15",
+      "name": "বাংলাদেশ ও বিশ্বপরিচয়",
       "code": "115",
       "fullMarks": 100,
       "passMarks": 33,
@@ -1023,11 +960,11 @@
       "order": 15
     },
     {
-      "id": "sub_chemistry",
-      "name": "রসায়ন",
+      "id": "sub_16",
+      "name": "তথ্য ও যোগাযোগ প্রযুক্তি",
       "code": "116",
-      "fullMarks": 100,
-      "passMarks": 33,
+      "fullMarks": 50,
+      "passMarks": 17,
       "isOptional": false,
       "classIds": [],
       "classFullMarks": {},
@@ -1035,20 +972,20 @@
       "order": 16
     },
     {
-      "id": "sub_biology",
-      "name": "জীববিজ্ঞান",
+      "id": "sub_17",
+      "name": "কৃষিশিক্ষা",
       "code": "117",
       "fullMarks": 100,
       "passMarks": 33,
-      "isOptional": false,
+      "isOptional": true,
       "classIds": [],
       "classFullMarks": {},
       "active": true,
       "order": 17
     },
     {
-      "id": "sub_agri",
-      "name": "কৃষিশিক্ষা",
+      "id": "sub_18",
+      "name": "গার্হস্থ্য অর্থনীতি",
       "code": "118",
       "fullMarks": 100,
       "passMarks": 33,
@@ -1059,32 +996,32 @@
       "order": 18
     },
     {
-      "id": "sub_home",
-      "name": "গার্হস্থ্য অর্থনীতি",
+      "id": "sub_19",
+      "name": "পদার্থবিজ্ঞান",
       "code": "119",
       "fullMarks": 100,
       "passMarks": 33,
-      "isOptional": true,
+      "isOptional": false,
       "classIds": [],
       "classFullMarks": {},
       "active": true,
       "order": 19
     },
     {
-      "id": "sub_higher_math",
-      "name": "উচ্চতর গণিত",
+      "id": "sub_20",
+      "name": "রসায়ন",
       "code": "120",
       "fullMarks": 100,
       "passMarks": 33,
-      "isOptional": true,
+      "isOptional": false,
       "classIds": [],
       "classFullMarks": {},
       "active": true,
       "order": 20
     },
     {
-      "id": "sub_economics",
-      "name": "অর্থনীতি",
+      "id": "sub_21",
+      "name": "জীববিজ্ঞান",
       "code": "121",
       "fullMarks": 100,
       "passMarks": 33,
@@ -1095,100 +1032,28 @@
       "order": 21
     },
     {
-      "id": "sub_civics",
-      "name": "পৌরনীতি",
+      "id": "sub_22",
+      "name": "উচ্চতর গণিত",
       "code": "122",
       "fullMarks": 100,
       "passMarks": 33,
-      "isOptional": false,
+      "isOptional": true,
       "classIds": [],
       "classFullMarks": {},
       "active": true,
       "order": 22
     },
     {
-      "id": "sub_1796299961714_0c15",
-      "name": "উচ্চতর তাফসির",
+      "id": "sub_1",
+      "name": "কুরআন মাজিদ ও তাজবিদ",
       "code": "",
-      "fullMarks": 80,
-      "passMarks": 27,
-      "order": 23,
-      "classIds": [
-        "test_cls_1"
-      ],
-      "classFullMarks": {},
+      "fullMarks": 100,
+      "passMarks": 33,
       "isOptional": false,
-      "active": true
-    },
-    {
-      "id": "sub_1796299988014_bd75",
-      "name": "উচ্চতর তাফসির",
-      "code": "",
-      "fullMarks": 75,
-      "passMarks": 25,
-      "isOptional": false,
-      "classIds": [
-        "test_cls_1"
-      ],
+      "classIds": [],
       "classFullMarks": {},
       "active": true,
-      "order": 24
-    },
-    {
-      "id": "sub_1796300009447_ed31",
-      "name": "উচ্চতর তাফসির",
-      "code": "",
-      "fullMarks": 75,
-      "passMarks": 25,
-      "isOptional": false,
-      "classIds": [
-        "test_cls_1"
-      ],
-      "classFullMarks": {},
-      "active": true,
-      "order": 25
-    },
-    {
-      "id": "sub_1796300031710_42bd",
-      "name": "উচ্চতর তাফসির",
-      "code": "",
-      "fullMarks": 75,
-      "passMarks": 25,
-      "isOptional": false,
-      "classIds": [
-        "test_cls_1"
-      ],
-      "classFullMarks": {},
-      "active": true,
-      "order": 26
-    },
-    {
-      "id": "sub_1796300072196_0952",
-      "name": "উচ্চতর তাফসির",
-      "code": "",
-      "fullMarks": 75,
-      "passMarks": 25,
-      "isOptional": false,
-      "classIds": [
-        "test_cls_1"
-      ],
-      "classFullMarks": {},
-      "active": true,
-      "order": 27
-    },
-    {
-      "id": "sub_1796300096488_6544",
-      "name": "উচ্চতর তাফসির",
-      "code": "",
-      "fullMarks": 75,
-      "passMarks": 25,
-      "isOptional": false,
-      "classIds": [
-        "test_cls_1"
-      ],
-      "classFullMarks": {},
-      "active": true,
-      "order": 28
+      "order": 23
     }
   ]
 }

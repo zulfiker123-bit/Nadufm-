@@ -18,8 +18,9 @@
         .card h2 { font-size: 1.06rem; font-weight: 700; color: #14532d; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(15,23,42,0.08); }
         .field { margin-bottom: 12px; }
         .field label { display: block; font-size: 0.86rem; font-weight: 600; color: #334155; margin-bottom: 4px; }
-        .field input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid rgba(15,23,42,0.14); border-radius: 9px; background: #f8faf9; font-family: inherit; font-size: 0.92rem; outline: none; }
-        .field input:focus { border-color: #15803d; background: #fff; }
+        .field input, .field select { width: 100%; height: 40px; padding: 0 12px; border: 1px solid rgba(15,23,42,0.14); border-radius: 9px; background: #f8faf9; font-family: inherit; font-size: 0.92rem; outline: none; }
+        .field input:focus, .field select:focus { border-color: #15803d; background: #fff; }
+        .field input[readonly] { background: #eef2ef; color: #334155; cursor: default; }
         .btn { min-height: 42px; padding: 0 16px; border: 1px solid transparent; border-radius: 10px; font-family: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s ease, filter 0.14s ease; }
         .btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
         .btn:active { transform: translateY(2px); }
@@ -40,13 +41,7 @@
         .act-btn:active { transform: translateY(1px); }
         .act-edit { background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%); color: #1d4ed8; border-color: #93c5fd; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(29, 78, 216, 0.16); }
         .act-acc { background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%); color: #15803d; border-color: #86efac; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(21, 128, 61, 0.16); }
-        .act-prof { background: linear-gradient(180deg, #fefce8 0%, #fef3c7 100%); color: #92400e; border-color: #fcd34d; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(180, 83, 9, 0.16); }
         .act-del { background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%); color: #b91c1c; border-color: #fca5a5; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(185, 28, 28, 0.16); }
-        .prof-sec { border: 1px solid rgba(15,23,42,0.08); border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #f8faf9; }
-        .prof-sec h4 { font-size: 0.92rem; color: #14532d; margin-bottom: 8px; border-bottom: 1px solid rgba(15,23,42,0.08); padding-bottom: 4px; }
-        .prof-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 14px; font-size: 0.85rem; }
-        .prof-item .pk { font-size: 0.76rem; color: #64748b; }
-        .prof-item .pv { font-weight: 600; color: #0f172a; word-break: break-word; }
         .status-msg { padding: 9px 12px; border-radius: 9px; font-size: 0.88rem; font-weight: 600; margin-bottom: 12px; display: none; background: #dcfce7; color: #166534; }
         .admin-tabs { max-width: 1180px; margin: 0 auto 14px; display: flex; gap: 8px; flex-wrap: wrap; }
         .admin-tab { border: 1px solid rgba(15,23,42,0.12); background: #fff; color: #475569; padding: 8px 15px; border-radius: 10px; font-family: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
@@ -74,6 +69,11 @@
         .field textarea { width: 100%; min-height: 66px; padding: 8px 12px; border: 1px solid rgba(15,23,42,0.14); border-radius: 9px; background: #f8faf9; font-family: inherit; font-size: 0.9rem; outline: none; resize: vertical; }
         .field textarea:focus { border-color: #15803d; background: #fff; }
         .btn-warn { background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%); color: #b91c1c; border-color: #fca5a5; }
+        .act-view { background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%); color: #334155; border-color: #cbd5e1; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(15, 23, 42, 0.1); }
+        .prof-sec { border: 1px solid rgba(15,23,42,0.09); border-radius: 10px; padding: 12px 14px; background: #fcfdfc; margin-bottom: 10px; }
+        .prof-sec h4 { font-size: 0.92rem; color: #14532d; margin-bottom: 8px; padding-bottom: 5px; border-bottom: 1px solid rgba(15,23,42,0.07); }
+        .prof-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 7px 14px; font-size: 0.86rem; }
+        .prof-item strong { color: #334155; }
         @media (max-width: 920px) { .wrap { grid-template-columns: 1fr; } }
     </style>
 </head>
@@ -99,9 +99,9 @@
                     <input type="text" id="tDesg" required placeholder="যেমন: সহকারি শিক্ষক">
                 </div>
                 <div class="field">
-                    <label for="tSubject">বিষয় / শাখা (পাঠ্যক্রম)</label>
+                    <label for="tSubject">বিষয় / শাখা</label>
                     <select id="tSubject">
-                        <option value="">বিষয় নির্বাচন করুন</option>
+                        <option value="">-- বিষয় নির্বাচন করুন --</option>
                     </select>
                 </div>
                 <div class="field">
@@ -211,12 +211,12 @@
                 </div>
                 <div class="field">
                     <label for="accSubjects">নম্বর আপডেটের অনুমোদিত বিষয়সমূহ (নিচের তালিকা থেকে ক্লিক করে নির্বাচন করুন)</label>
-                    <input type="text" id="accSubjects" readonly style="background:#f1f5f9; cursor:default;" placeholder="নিচের পাঠ্যক্রম বিষয় চিপে ক্লিক করুন">
+                    <input type="text" id="accSubjects" readonly placeholder="নিচের বিষয়সমূহ থেকে ক্লিক করে নির্বাচন করুন">
                     <div id="subjectChipList" class="chip-picker" aria-label="বিষয় নির্বাচন"></div>
                 </div>
                 <div class="field">
-                    <label for="accClasses">অনুমোদিত শ্রেণিসমূহ (ক্লিক করে নির্বাচন করুন; সব শ্রেণির জন্য "সব শ্রেণি")</label>
-                    <input type="text" id="accClasses" readonly style="background:#f1f5f9; cursor:default;" placeholder="সকল শ্রেণি (নির্দিষ্ট করতে চিপে ক্লিক করুন)">
+                    <label for="accClasses">অনুমোদিত শ্রেণিসমূহ (নিচের তালিকা থেকে নির্বাচন করুন অথবা সব শ্রেণি)</label>
+                    <input type="text" id="accClasses" readonly placeholder="সব শ্রেণি (উন্মুক্ত) বা নিচ থেকে শ্রেণি নির্বাচন করুন">
                     <div id="classChipList" class="chip-picker" aria-label="শ্রেণি নির্বাচন"></div>
                 </div>
                 <div class="field">
@@ -267,12 +267,12 @@
         </div>
     </div>
 
-    <div id="profileModalBg" class="modal-bg" hidden onclick="closeProfileModal()">
+    <div id="profileViewModalBg" class="modal-bg" hidden onclick="closeProfileViewModal()">
         <div class="modal-box modal-lg" onclick="event.stopPropagation()">
-            <h3 id="profModalTitle">শিক্ষকের পূর্ণাঙ্গ প্রোফাইল ও সার্ভিস তথ্য</h3>
-            <div id="profModalBody"></div>
+            <h3 id="profViewTitle">শিক্ষকের পূর্ণাঙ্গ ব্যক্তিগত ও সার্ভিস তথ্য</h3>
+            <div id="profViewBody"></div>
             <div style="display:flex; justify-content:flex-end; margin-top:12px;">
-                <button type="button" class="btn btn-cancel" style="display:inline-flex; width:auto; margin-top:0;" onclick="closeProfileModal()">বন্ধ করুন</button>
+                <button type="button" class="btn btn-cancel" style="display:inline-flex; width:auto; margin-top:0;" onclick="closeProfileViewModal()">বন্ধ করুন</button>
             </div>
         </div>
     </div>
@@ -284,31 +284,9 @@
         let leaveRequests = <%- JSON.stringify(typeof leaveRequests !== 'undefined' ? leaveRequests : []).replace(/</g, '\\u003c') %>;
         let markSubmissions = <%- JSON.stringify(typeof markSubmissions !== 'undefined' ? markSubmissions : []).replace(/</g, '\\u003c') %>;
         const classMapData = <%- JSON.stringify(typeof classMap !== 'undefined' ? classMap : {}).replace(/</g, '\\u003c') %>;
-        const academicSubjects = <%- JSON.stringify(typeof academicSubjects !== 'undefined' ? academicSubjects : []).replace(/</g, '\\u003c') %>;
         const commonSubjects = <%- JSON.stringify(typeof commonSubjects !== 'undefined' ? commonSubjects : []).replace(/</g, '\\u003c') %>;
         const initialAdminTab = <%- JSON.stringify(typeof initialTab !== 'undefined' ? initialTab : 'teachers').replace(/</g, '\\u003c') %>;
         let activeReviewSub = null;
-
-        function populateTeacherSubjectSelect(selectedVal) {
-            const sel = document.getElementById('tSubject');
-            if (!sel) return;
-            const list = (Array.isArray(academicSubjects) && academicSubjects.length)
-                ? academicSubjects.filter(s => s && s.active !== false).map(s => s.name)
-                : (Array.isArray(commonSubjects) ? commonSubjects : []);
-            const opts = ['<option value="">বিষয় নির্বাচন করুন</option>'];
-            list.forEach(name => {
-                opts.push(`<option value="${esc(name)}">${esc(name)}</option>`);
-            });
-            const want = String(selectedVal || '').trim();
-            if (want && !list.some(n => n.toLowerCase() === want.toLowerCase())) {
-                opts.push(`<option value="${esc(want)}">${esc(want)} (পূর্বের)</option>`);
-            }
-            sel.innerHTML = opts.join('');
-            if (want) {
-                const match = Array.from(sel.options).find(o => o.value.toLowerCase() === want.toLowerCase());
-                if (match) sel.value = match.value;
-            }
-        }
 
         function bnNum(v) {
             const d = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
@@ -365,7 +343,7 @@
                         </td>
                         <td>
                             <div class="act-group">
-                                <button type="button" class="act-btn act-prof" onclick="openProfileModal('${esc(t.id)}')">প্রোফাইল</button>
+                                <button type="button" class="act-btn act-view" onclick="openProfileViewModal('${esc(t.id)}')">প্রোফাইল</button>
                                 <button type="button" class="act-btn act-acc" onclick="openAccountModal('${esc(t.id)}')">অ্যাকাউন্ট</button>
                                 <button type="button" class="act-btn act-edit" onclick="editTeacher('${esc(t.id)}')">এডিট</button>
                                 <button type="button" class="act-btn act-del" onclick="deleteTeacher('${esc(t.id)}')">ডিলিট</button>
@@ -397,13 +375,11 @@
             if (!box || !inp) return;
             const selected = parseCommaTokens(inp.value);
             const selectedLower = new Set(selected.map(s => s.toLowerCase()));
-            const pool = Array.from(new Set(commonSubjects || []));
-            box.innerHTML = pool.length
-                ? pool.map(sub => {
-                    const isAct = selectedLower.has(String(sub).toLowerCase());
-                    return `<button type="button" class="chip-btn${isAct ? ' active' : ''}" data-chip-sub="${esc(sub)}">${esc(sub)}</button>`;
-                }).join('')
-                : '<span style="font-size:0.8rem; color:#64748b;">পাঠ্যক্রমে কোনো সক্রিয় বিষয় নেই</span>';
+            const pool = Array.from(new Set([].concat(commonSubjects || [], selected)));
+            box.innerHTML = pool.map(sub => {
+                const isAct = selectedLower.has(String(sub).toLowerCase());
+                return `<button type="button" class="chip-btn${isAct ? ' active' : ''}" data-chip-sub="${esc(sub)}">${esc(sub)}</button>`;
+            }).join('');
         }
 
         function renderClassChips() {
@@ -412,7 +388,8 @@
             if (!box || !inp) return;
             const selected = parseCommaTokens(inp.value);
             const selectedLower = new Set(selected.map(s => s.toLowerCase()));
-            const pool = Array.from(new Set(Object.values(classMapData || {}).map(c => c && c.name).filter(Boolean)));
+            const classNames = Object.values(classMapData || {}).map(c => c && c.name).filter(Boolean);
+            const pool = Array.from(new Set([].concat(classNames, selected)));
             const allResetBtn = `<button type="button" class="chip-btn${selected.length === 0 ? ' active' : ''}" data-chip-cls-all="1">সব শ্রেণি (উন্মুক্ত)</button>`;
             box.innerHTML = allResetBtn + pool.map(cls => {
                 const isAct = selectedLower.has(String(cls).toLowerCase());
@@ -452,6 +429,17 @@
             renderClassChips();
         });
 
+        function populateTeacherSubjectDropdown(selectedVal) {
+            const sel = document.getElementById('tSubject');
+            if (!sel) return;
+            const list = Array.from(new Set((commonSubjects || []).map(s => String(s || '').trim()).filter(Boolean)));
+            const val = String(selectedVal || '').trim();
+            if (val && !list.includes(val)) list.push(val);
+            sel.innerHTML = '<option value="">-- বিষয় নির্বাচন করুন --</option>'
+                + list.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+            sel.value = val;
+        }
+
         function openAccountModal(teacherId) {
             const t = teachers.find(x => String(x.id) === String(teacherId));
             if (!t) return;
@@ -475,18 +463,18 @@
             document.getElementById('accountModalBg').hidden = true;
         }
 
-        function openProfileModal(teacherId) {
+        function openProfileViewModal(teacherId) {
             const t = teachers.find(x => String(x.id) === String(teacherId));
             if (!t) return;
             const meta = accountsMeta[t.id] || {};
-            const ext = meta.extendedProfile || {};
-            document.getElementById('profModalTitle').textContent = `${t.name || 'শিক্ষক'} (${t.designation || ''}) — পূর্ণাঙ্গ তথ্য`;
+            const ext = (meta && meta.extendedProfile) ? meta.extendedProfile : {};
+            document.getElementById('profViewTitle').textContent = (t.name || 'শিক্ষক') + ' — পূর্ণাঙ্গ ব্যক্তিগত ও সার্ভিস বিবরণ';
 
             const sections = [
                 {
                     title: '১. ব্যক্তিগত তথ্য',
                     fields: [
-                        ['NID নম্বর', ext.nid], ['জন্ম তারিখ', ext.dob], ['রক্তের গ্রুপ', ext.bloodGroup],
+                        ['NID', ext.nid], ['জন্ম তারিখ', ext.dob], ['রক্তের গ্রুপ', ext.bloodGroup],
                         ['লিঙ্গ', ext.gender], ['ধর্ম', ext.religion], ['ইমেইল', ext.email],
                         ['বিকল্প মোবাইল', ext.altMobile], ['জরুরি যোগাযোগ', ext.emergencyPhone],
                         ['বর্তমান ঠিকানা', ext.presentAddress], ['স্থায়ী ঠিকানা', ext.permanentAddress],
@@ -496,21 +484,20 @@
                     title: '২. পারিবারিক ও নমিনি তথ্য',
                     fields: [
                         ['পিতার নাম', ext.fatherName], ['মাতার নাম', ext.motherName], ['বৈবাহিক অবস্থা', ext.maritalStatus],
-                        ['স্বামী / স্ত্রীর নাম', ext.spouseName], ['স্বামী / স্ত্রীর পেশা', ext.spouseOccupation],
-                        ['সন্তানদের বিবরণ', ext.childrenInfo], ['নমিনির নাম', ext.nomineeName],
-                        ['নমিনির সম্পর্ক', ext.nomineeRelation], ['নমিনির NID', ext.nomineeNid],
+                        ['স্বামী / স্ত্রীর নাম', ext.spouseName], ['পেশা', ext.spouseOccupation], ['সন্তানদের বিবরণ', ext.childrenInfo],
+                        ['নমিনির নাম', ext.nomineeName], ['নমিনির সম্পর্ক', ext.nomineeRelation], ['নমিনির NID', ext.nomineeNid],
                     ],
                 },
                 {
-                    title: '৩. একাডেমিক ও প্রশিক্ষণ',
+                    title: '৩. একাডেমিক যোগ্যতা',
                     fields: [
                         ['দাখিল / এসএসসি', ext.acadSsc], ['আলিম / এইচএসসি', ext.acadHsc],
                         ['ফাজিল / স্নাতক', ext.acadBachelor], ['কামিল / মাস্টার্স', ext.acadMasters],
-                        ['প্রশিক্ষণ / বি.এড / আইসিটি', ext.acadTraining],
+                        ['প্রশিক্ষণ / বি.এড', ext.acadTraining],
                     ],
                 },
                 {
-                    title: '৪. পেশাগত ও NTRCA',
+                    title: '৪. পেশাগত ও সার্ভিস তথ্য',
                     fields: [
                         ['প্রথম যোগদান', ext.joiningDate], ['বর্তমান মাদ্রাসায় যোগদান', ext.currentJoiningDate],
                         ['NTRCA নিবন্ধন নং', ext.ntrcaRegNo], ['NTRCA ব্যাচ', ext.ntrcaBatch],
@@ -527,39 +514,31 @@
                     ],
                 },
                 {
-                    title: '৬. ব্যাংক হিসাব তথ্য',
+                    title: '৬. ব্যাংক একাউন্ট তথ্য',
                     fields: [
                         ['ব্যাংকের নাম', ext.bankName], ['শাখা', ext.bankBranch],
-                        ['একাউন্ট ধরন', ext.accountType], ['হিসাব নম্বর', ext.accountNumber],
+                        ['একাউন্টের ধরন', ext.accountType], ['হিসাব নম্বর', ext.accountNumber],
                         ['রাউটিং নম্বর', ext.routingNumber],
                     ],
                 },
             ];
 
-            const html = sections.map(sec => `
-                <div class="prof-sec">
-                    <h4>${esc(sec.title)}</h4>
-                    <div class="prof-grid">
-                        ${sec.fields.map(([lbl, val]) => `
-                            <div class="prof-item">
-                                <div class="pk">${esc(lbl)}</div>
-                                <div class="pv">${esc(val || '—')}</div>
-                            </div>
-                        `).join('')}
+            const anyFilled = sections.some(s => s.fields.some(f => String(f[1] || '').trim() !== ''));
+            const html = (!anyFilled ? '<div class="rev-meta-box" style="color:#64748b;">এই শিক্ষক এখনো পোর্টাল থেকে বিস্তারিত ব্যক্তিগত/সার্ভিস তথ্য সংরক্ষণ করেননি।</div>' : '')
+                + sections.map(sec => `
+                    <div class="prof-sec">
+                        <h4>${esc(sec.title)}</h4>
+                        <div class="prof-grid">
+                            ${sec.fields.map(f => `<div class="prof-item"><strong>${esc(f[0])}:</strong> ${esc(f[1] || '—')}</div>`).join('')}
+                        </div>
                     </div>
-                </div>
-            `).join('');
-
-            const upd = ext.updatedAt
-                ? `<div style="font-size:0.8rem; color:#15803d; margin-bottom:10px; font-weight:600;">সর্বশেষ আপডেট: ${esc(new Date(ext.updatedAt).toLocaleString('bn-BD'))}</div>`
-                : '<div style="font-size:0.8rem; color:#92400e; margin-bottom:10px; font-weight:600;">শিক্ষক এখনো পূর্ণাঙ্গ প্রোফাইল সংরক্ষণ করেননি।</div>';
-
-            document.getElementById('profModalBody').innerHTML = upd + html;
-            document.getElementById('profileModalBg').hidden = false;
+                `).join('');
+            document.getElementById('profViewBody').innerHTML = html;
+            document.getElementById('profileViewModalBg').hidden = false;
         }
 
-        function closeProfileModal() {
-            document.getElementById('profileModalBg').hidden = true;
+        function closeProfileViewModal() {
+            document.getElementById('profileViewModalBg').hidden = true;
         }
 
         document.getElementById('accountForm').addEventListener('submit', async function (e) {
@@ -844,7 +823,7 @@
             document.getElementById('teacherId').value = t.id;
             document.getElementById('tName').value = t.name || '';
             document.getElementById('tDesg').value = t.designation || '';
-            populateTeacherSubjectSelect(t.subject || '');
+            populateTeacherSubjectDropdown(t.subject || '');
             document.getElementById('tIndex').value = t.index_no || '';
             document.getElementById('tMpo').value = t.mpo_date || '';
             document.getElementById('tMobile').value = t.mobile || '';
@@ -858,7 +837,7 @@
         function resetForm() {
             document.getElementById('teacherForm').reset();
             document.getElementById('teacherId').value = '';
-            populateTeacherSubjectSelect('');
+            populateTeacherSubjectDropdown('');
             document.getElementById('formHeading').textContent = 'নতুন শিক্ষক / কর্মচারী যুক্ত করুন';
             document.getElementById('saveBtn').textContent = 'সংরক্ষণ করুন';
             document.getElementById('cancelEditBtn').style.display = 'none';
@@ -990,7 +969,7 @@
             }
         });
 
-        populateTeacherSubjectSelect('');
+        populateTeacherSubjectDropdown('');
         renderTable();
         renderReviewTable();
         renderAdminLeaves();

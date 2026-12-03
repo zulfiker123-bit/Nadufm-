@@ -153,11 +153,11 @@
                     </div>
                     <div class="field">
                         <label for="edit_student_class">ভর্তিচ্ছু শ্রেণি</label>
-                        <select id="edit_student_class" required>
-                            <option value="">শ্রেণি নির্বাচন করুন</option>
-                            <% Object.entries(typeof classMap !== 'undefined' && classMap ? classMap : {}).forEach(function ([k, info]) { %>
-                                <option value="<%= info.name %>"><%= info.label %></option>
-                            <% }); %>
+                        <select id="edit_student_class">
+                            <option value="">-- শ্রেণি নির্বাচন করুন --</option>
+                            <% Object.values(typeof classMap === 'object' && classMap ? classMap : {}).forEach(function(cls) { if (cls && cls.name) { %>
+                                <option value="<%= cls.name %>"><%= cls.name %></option>
+                            <% } }); %>
                         </select>
                     </div>
                     <div class="field">
@@ -478,20 +478,22 @@
             }
         }
 
-        function setSelectStrict(selectEl, val) {
+        function setSelectOrAdd(selectEl, val) {
             const text = String(val || '').trim();
             if (!text) {
                 selectEl.selectedIndex = 0;
                 return;
             }
             const opts = Array.from(selectEl.options);
-            const norm = s => String(s || '').replace(/শ্রেণি|শ্রেণী/g, '').trim().toLowerCase();
-            const found = opts.find(o => o.value === text || o.text === text)
-                || opts.find(o => norm(o.value) === norm(text));
+            const found = opts.find(o => o.value === text || o.text === text);
             if (found) {
                 selectEl.value = found.value;
             } else {
-                selectEl.selectedIndex = 0;
+                const opt = document.createElement('option');
+                opt.value = text;
+                opt.textContent = text;
+                selectEl.appendChild(opt);
+                selectEl.value = text;
             }
         }
 
@@ -501,7 +503,7 @@
             document.getElementById('edit_id').value = adm.id;
             document.getElementById('edit_name_bn').value = adm.name_bn || '';
             document.getElementById('edit_name_en').value = adm.name_en || '';
-            setSelectStrict(document.getElementById('edit_student_class'), adm.student_class || '');
+            setSelectOrAdd(document.getElementById('edit_student_class'), adm.student_class || '');
             document.getElementById('edit_session').value = adm.session || '২০২৬';
             document.getElementById('edit_roll_no').value = adm.roll_no || '';
             document.getElementById('edit_id_no').value = adm.id_no || '';

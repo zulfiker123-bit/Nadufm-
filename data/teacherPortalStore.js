@@ -37,15 +37,6 @@ export const COMMON_MADRASAH_SUBJECTS = [
   'পৌরনীতি',
 ];
 
-export const EXTENDED_PROFILE_FIELDS = [
-  'nid', 'dob', 'bloodGroup', 'gender', 'religion', 'email', 'altMobile', 'emergencyPhone', 'presentAddress', 'permanentAddress',
-  'fatherName', 'motherName', 'maritalStatus', 'spouseName', 'spouseOccupation', 'childrenInfo', 'nomineeName', 'nomineeRelation', 'nomineeNid',
-  'acadSsc', 'acadHsc', 'acadBachelor', 'acadMasters', 'acadTraining',
-  'joiningDate', 'currentJoiningDate', 'ntrcaRegNo', 'ntrcaBatch', 'previousWorkplace',
-  'mpoDate', 'mpoSheetNo', 'payGrade', 'basicPay', 'firstHigherScaleDate', 'secondHigherScaleDate', 'eftStatus', 'retirementNote',
-  'bankName', 'bankBranch', 'accountType', 'accountNumber', 'routingNumber',
-];
-
 function createDefaultTeacherPortalStore() {
   return {
     accounts: {},
@@ -252,38 +243,90 @@ export function isClassAllowedForTeacher(account, exam) {
   });
 }
 
-export function sanitizeExtendedProfileInput(body = {}, existing = {}) {
-  const src = body && typeof body === 'object' ? body : {};
+export const EXTENDED_PROFILE_FIELDS = [
+  // Personal
+  'nid',
+  'dob',
+  'bloodGroup',
+  'gender',
+  'religion',
+  'email',
+  'altMobile',
+  'emergencyPhone',
+  'presentAddress',
+  'permanentAddress',
+  // Family
+  'fatherName',
+  'motherName',
+  'maritalStatus',
+  'spouseName',
+  'spouseOccupation',
+  'childrenInfo',
+  'nomineeName',
+  'nomineeRelation',
+  'nomineeNid',
+  // Academic
+  'acadSsc',
+  'acadHsc',
+  'acadBachelor',
+  'acadMasters',
+  'acadTraining',
+  // Professional
+  'joiningDate',
+  'currentJoiningDate',
+  'ntrcaRegNo',
+  'ntrcaBatch',
+  'previousWorkplace',
+  // MPO & Higher Scale
+  'mpoDate',
+  'mpoSheetNo',
+  'payGrade',
+  'basicPay',
+  'firstHigherScaleDate',
+  'secondHigherScaleDate',
+  'eftStatus',
+  'retirementNote',
+  // Bank Account
+  'bankName',
+  'bankBranch',
+  'accountType',
+  'accountNumber',
+  'routingNumber',
+];
+
+export function sanitizeExtendedProfileInput(raw, existing = {}) {
+  const input = raw && typeof raw === 'object' ? raw : {};
   const prev = existing && typeof existing === 'object' ? existing : {};
   const out = {};
   for (const key of EXTENDED_PROFILE_FIELDS) {
-    const rawVal = Object.prototype.hasOwnProperty.call(src, key) ? src[key] : prev[key];
-    out[key] = typeof rawVal === 'string'
-      ? rawVal.trim().slice(0, 600)
-      : (rawVal != null ? String(rawVal).trim().slice(0, 600) : '');
+    if (Object.prototype.hasOwnProperty.call(input, key)) {
+      out[key] = String(input[key] ?? '').trim().slice(0, 500);
+    } else {
+      out[key] = String(prev[key] ?? '').trim().slice(0, 500);
+    }
   }
   out.updatedAt = new Date().toISOString();
   return out;
 }
 
-function buildPublicExtendedProfile(extendedProfile = {}) {
-  const src = extendedProfile && typeof extendedProfile === 'object' ? extendedProfile : {};
-  const out = {};
-  for (const key of EXTENDED_PROFILE_FIELDS) {
-    out[key] = typeof src[key] === 'string' ? src[key] : '';
-  }
-  out.updatedAt = typeof src.updatedAt === 'string' ? src.updatedAt : '';
-  return out;
-}
-
 export function sanitizeTeacherPublicProfile(teacher, account, extendedProfile = {}) {
+  const ext = extendedProfile && typeof extendedProfile === 'object' ? extendedProfile : {};
+  const cleanExt = {};
+  for (const key of EXTENDED_PROFILE_FIELDS) {
+    cleanExt[key] = String(ext[key] ?? '');
+  }
+  if (!cleanExt.mpoDate && teacher?.mpo_date) {
+    cleanExt.mpoDate = String(teacher.mpo_date);
+  }
+  if (ext.updatedAt) cleanExt.updatedAt = ext.updatedAt;
+
   return {
     id: teacher.id,
     name: teacher.name || '',
     designation: teacher.designation || '',
     index_no: teacher.index_no || '',
     subject: teacher.subject || '',
-    mpo_date: teacher.mpo_date || '',
+    mpo_date: cleanExt.mpoDate || teacher.mpo_date || '',
     mobile: teacher.mobile || '',
     photo: teacher.photo || 'logo.png',
     assignedSubjects: getTeacherAssignedSubjects(teacher, account),
@@ -293,6 +336,6 @@ export function sanitizeTeacherPublicProfile(teacher, account, extendedProfile =
       : DEFAULT_CASUAL_LEAVE_QUOTA,
     hasPassword: Boolean(account?.passwordHash),
     isActive: account?.isActive !== false,
-    extendedProfile: buildPublicExtendedProfile(extendedProfile),
+    extendedProfile: cleanExt,
   };
 }

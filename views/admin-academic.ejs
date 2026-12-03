@@ -28,18 +28,14 @@
         .btn-save { width: 100%; min-height: 44px; border: 1px solid #146c34; border-radius: 11px; background: linear-gradient(180deg, #1ea34d 0%, #15803d 100%); color: #fff; font-family: inherit; font-size: 0.94rem; font-weight: 700; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 3.5px 0 #0e5427, 0 6px 14px -3px rgba(21,128,61,0.3); transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s ease, filter 0.14s ease; }
         .btn-save:hover { transform: translateY(-1px); filter: brightness(1.04); }
         .btn-save:active { transform: translateY(2px); box-shadow: 0 1px 0 #0e5427; }
-        .btn-cancel-edit { width: 100%; min-height: 38px; margin-top: 8px; border: 1px solid rgba(15,23,42,0.15); border-radius: 9px; background: #f1f5f9; color: #334155; font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; display: none; }
         .table-wrap { overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
         th { background: #f8faf9; color: #14532d; text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(15,23,42,0.09); white-space: nowrap; }
         td { padding: 10px 12px; border-bottom: 1px solid rgba(15,23,42,0.06); vertical-align: middle; }
-        .act-wrap { display: inline-flex; gap: 6px; justify-content: flex-end; }
-        .btn-edit { padding: 5px 11px; border-radius: 8px; background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%); color: #1d4ed8; border: 1px solid #93c5fd; font-family: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
         .btn-del { padding: 5px 11px; border-radius: 8px; background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%); color: #b91c1c; border: 1px solid #fca5a5; font-family: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(185, 28, 28, 0.16); transition: transform 0.13s ease; }
         .btn-del:hover { transform: translateY(-1px); }
         .btn-del:active { transform: translateY(1px); }
         .status-msg { padding: 8px 12px; border-radius: 8px; background: #dcfce7; color: #166534; font-weight: 600; font-size: 0.86rem; margin-bottom: 12px; display: none; }
-        .status-msg.err { background: #fee2e2; color: #b91c1c; }
         @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
     </style>
 </head>
@@ -73,11 +69,10 @@
 
     <script src="/offline-sync.js"></script>
     <script>
-        let portalData = <%- JSON.stringify(academicData || {}).replace(/</g, '\\u003c') %>;
-        const academicClasses = <%- JSON.stringify(typeof academicClasses !== 'undefined' ? academicClasses : []).replace(/</g, '\\u003c') %>;
-        const academicSubjects = <%- JSON.stringify(typeof academicSubjects !== 'undefined' ? academicSubjects : []).replace(/</g, '\\u003c') %>;
+        let portalData = <%- JSON.stringify(academicData || {}) %>;
+        const curriculumClassMap = <%- JSON.stringify(typeof classMap !== 'undefined' ? classMap : {}).replace(/</g, '\\u003c') %>;
+        const curriculumSubjects = <%- JSON.stringify(typeof academicSubjects !== 'undefined' ? academicSubjects : []).replace(/</g, '\\u003c') %>;
         let activeSection = 'routines';
-        let editingRowId = '';
 
         const schema = {
             routines: {
@@ -104,7 +99,7 @@
                 fields: [
                     { key: 'className', label: 'শ্রেণি', type: 'classSelect', required: true },
                     { key: 'examTerm', label: 'পরীক্ষা', placeholder: 'যেমন: বার্ষিক পরীক্ষা ২০২৬', required: true },
-                    { key: 'subject', label: 'বিষয়', type: 'subjectSelect', allowAllOption: true, required: true },
+                    { key: 'subject', label: 'বিষয়', type: 'subjectSelect', required: true },
                     { key: 'topics', label: 'পাঠ্যসূচি বিবরণ', type: 'textarea', placeholder: 'অধ্যায় বা সিলেবাস লিখুন' },
                     { key: 'note', label: 'মন্তব্য', placeholder: 'ঐচ্ছিক নির্দেশনা' },
                 ],
@@ -134,7 +129,7 @@
             registrations: {
                 title: 'বোর্ড রেজিস্ট্রেশন',
                 fields: [
-                    { key: 'className', label: 'শ্রেণি / বর্ষ', type: 'classSelect', required: true },
+                    { key: 'className', label: 'শ্রেণি', type: 'classSelect', required: true },
                     { key: 'examYear', label: 'সেশন / সাল', placeholder: 'যেমন: ২০২৬-২০২৭', required: true },
                     { key: 'deadline', label: 'শেষ সময়', placeholder: 'তারিখ বা চলমান' },
                     { key: 'feeAmount', label: 'ফি পরিমাণ', placeholder: 'বোর্ড নির্ধারিত ফি' },
@@ -166,87 +161,66 @@
             return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
         }
 
-        function showStatus(msg, isError) {
+        function showStatus(msg) {
             const el = document.getElementById('statusMsg');
             el.textContent = msg;
-            el.className = 'status-msg' + (isError ? ' err' : '');
             el.style.display = 'block';
-            setTimeout(() => { el.style.display = 'none'; }, 3800);
-        }
-
-        function getSubjectsForClassName(className) {
-            const cls = (academicClasses || []).find(c => String(c.name || '').trim() === String(className || '').trim());
-            const cid = cls ? cls.id : '';
-            return (academicSubjects || []).filter(s => !cid || !s.classIds || !s.classIds.length || s.classIds.includes(cid));
-        }
-
-        function populateSubjectDropdown(className, preferredValue) {
-            const sel = document.getElementById('acadSubjectSelect');
-            if (!sel) return;
-            const cfg = schema[activeSection];
-            const subField = (cfg.fields || []).find(f => f.type === 'subjectSelect');
-            const subjects = getSubjectsForClassName(className);
-            const opts = ['<option value="">বিষয় নির্বাচন করুন</option>'];
-            if (subField && subField.allowAllOption) {
-                opts.push('<option value="সকল আবশ্যিক ও ঐচ্ছিক বিষয়">সকল আবশ্যিক ও ঐচ্ছিক বিষয়</option>');
-            }
-            subjects.forEach(s => {
-                opts.push(`<option value="${esc(s.name)}">${esc(s.name)}</option>`);
-            });
-            sel.innerHTML = opts.join('');
-            if (preferredValue && Array.from(sel.options).some(o => o.value === preferredValue)) {
-                sel.value = preferredValue;
-            }
+            setTimeout(() => { el.style.display = 'none'; }, 3500);
         }
 
         function switchSection(sec) {
             activeSection = sec;
-            editingRowId = '';
             document.querySelectorAll('.sub-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-section') === sec));
             renderForm();
             renderTable();
         }
 
-        function renderForm(prefill) {
-            const cfg = schema[activeSection];
-            const isEdit = Boolean(prefill && prefill.id);
-            editingRowId = isEdit ? String(prefill.id) : '';
-            document.getElementById('formTitle').textContent = cfg.title + (isEdit ? ' — তথ্য সম্পাদনা' : ' — নতুন এন্ট্রি');
+        function getSubjectsForClassName(clsName) {
+            const entries = Object.entries(curriculumClassMap || {});
+            const found = entries.find(([, c]) => c && String(c.name || '').trim() === String(clsName || '').trim());
+            const cid = found ? found[0] : '';
+            return (curriculumSubjects || []).filter(s => {
+                if (!s || s.active === false) return false;
+                const cids = Array.isArray(s.classIds) ? s.classIds : [];
+                return !cid || cids.length === 0 || cids.indexOf(cid) !== -1;
+            });
+        }
+
+        function syncAcademicSubjectOptions() {
             const form = document.getElementById('academicForm');
-            const classOptions = ['<option value="">শ্রেণি নির্বাচন করুন</option>'].concat(
-                (academicClasses || []).map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`)
-            ).join('');
-
-            form.innerHTML = `<input type="hidden" name="id" value="${esc(editingRowId)}">` + cfg.fields.map(f => {
-                const val = prefill ? (prefill[f.key] ?? '') : '';
-                if (f.type === 'classSelect') {
-                    return `<div class="field"><label>${esc(f.label)}</label><select name="${esc(f.key)}" id="acadClassSelect" ${f.required ? 'required' : ''} onchange="populateSubjectDropdown(this.value)">${classOptions}</select></div>`;
-                }
-                if (f.type === 'subjectSelect') {
-                    return `<div class="field"><label>${esc(f.label)}</label><select name="${esc(f.key)}" id="acadSubjectSelect" ${f.required ? 'required' : ''}><option value="">প্রথমে শ্রেণি নির্বাচন করুন</option></select></div>`;
-                }
-                if (f.type === 'textarea') {
-                    return `<div class="field"><label>${esc(f.label)}</label><textarea name="${esc(f.key)}" rows="3" placeholder="${esc(f.placeholder || '')}" ${f.required ? 'required' : ''}>${esc(val)}</textarea></div>`;
-                }
-                return `<div class="field"><label>${esc(f.label)}</label><input type="${esc(f.type || 'text')}" name="${esc(f.key)}" value="${esc(val)}" placeholder="${esc(f.placeholder || '')}" ${f.required ? 'required' : ''}></div>`;
-            }).join('') +
-            `<button type="submit" class="btn-save">${isEdit ? 'আপডেট ও প্রকাশ করুন' : 'সংরক্ষণ ও প্রকাশ করুন'}</button>` +
-            `<button type="button" class="btn-cancel-edit" id="cancelAcadEditBtn" style="display:${isEdit ? 'block' : 'none'}" onclick="renderForm(null)">সম্পাদনা বাতিল</button>`;
-
-            const clsSel = document.getElementById('acadClassSelect');
-            if (clsSel) {
-                if (prefill && prefill.className && Array.from(clsSel.options).some(o => o.value === prefill.className)) {
-                    clsSel.value = prefill.className;
-                }
-                populateSubjectDropdown(clsSel.value, prefill ? prefill.subject : '');
+            if (!form) return;
+            const clsSel = form.querySelector('select[name="className"]');
+            const subSel = form.querySelector('select[name="subject"]');
+            if (!subSel) return;
+            const clsName = clsSel ? clsSel.value : '';
+            const prevSub = subSel.value;
+            const subs = getSubjectsForClassName(clsName);
+            subSel.innerHTML = '<option value="">-- বিষয় নির্বাচন করুন --</option>'
+                + subs.map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
+            if (prevSub && subs.some(s => s.name === prevSub)) {
+                subSel.value = prevSub;
             }
         }
 
-        function editItem(id) {
-            const row = (portalData[activeSection] || []).find(r => String(r.id) === String(id));
-            if (!row) return;
-            renderForm(row);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+        function renderForm() {
+            const cfg = schema[activeSection];
+            document.getElementById('formTitle').textContent = cfg.title + ' — নতুন এন্ট্রি';
+            const form = document.getElementById('academicForm');
+            const classNames = Object.values(curriculumClassMap || {}).map(c => c && c.name).filter(Boolean);
+            form.innerHTML = cfg.fields.map(f => {
+                if (f.type === 'classSelect') {
+                    const opts = classNames.map(cn => `<option value="${esc(cn)}">${esc(cn)}</option>`).join('');
+                    return `<div class="field"><label>${esc(f.label)}</label><select name="${esc(f.key)}" ${f.required ? 'required' : ''} onchange="syncAcademicSubjectOptions()"><option value="">-- শ্রেণি নির্বাচন করুন --</option>${opts}</select></div>`;
+                }
+                if (f.type === 'subjectSelect') {
+                    return `<div class="field"><label>${esc(f.label)}</label><select name="${esc(f.key)}" ${f.required ? 'required' : ''}><option value="">-- বিষয় নির্বাচন করুন --</option></select></div>`;
+                }
+                if (f.type === 'textarea') {
+                    return `<div class="field"><label>${esc(f.label)}</label><textarea name="${esc(f.key)}" rows="3" placeholder="${esc(f.placeholder || '')}" ${f.required ? 'required' : ''}></textarea></div>`;
+                }
+                return `<div class="field"><label>${esc(f.label)}</label><input type="${esc(f.type || 'text')}" name="${esc(f.key)}" placeholder="${esc(f.placeholder || '')}" ${f.required ? 'required' : ''}></div>`;
+            }).join('') + '<button type="submit" class="btn-save">সংরক্ষণ ও প্রকাশ করুন</button>';
+            syncAcademicSubjectOptions();
         }
 
         function renderTable() {
@@ -258,12 +232,7 @@
             const bodyRows = rows.length ? rows.map(r => `
                 <tr>
                     ${cfg.columns.map(c => `<td>${esc(r[c.key])}</td>`).join('')}
-                    <td style="text-align:right;">
-                        <div class="act-wrap">
-                            <button type="button" class="btn-edit" onclick="editItem('${esc(r.id)}')">এডিট</button>
-                            <button type="button" class="btn-del" onclick="deleteItem('${esc(r.id)}')">ডিলিট</button>
-                        </div>
-                    </td>
+                    <td style="text-align:right;"><button type="button" class="btn-del" onclick="deleteItem('${esc(r.id)}')">ডিলিট</button></td>
                 </tr>
             `).join('') : `<tr><td colspan="${cfg.columns.length + 1}" style="text-align:center; padding:22px; color:#64748b;">কোনো তথ্য নেই।</td></tr>`;
             table.innerHTML = head + '<tbody>' + bodyRows + '</tbody>';
@@ -274,16 +243,12 @@
             const sec = activeSection;
             const fd = new FormData(e.target);
             const payload = Object.fromEntries(fd.entries());
-            if (!payload.id) delete payload.id;
-            const tempItem = Object.assign({ id: payload.id || ('acad_local_' + Date.now()) }, payload);
-            const curList = portalData[sec] || [];
-            const nextItems = payload.id
-                ? curList.map(r => String(r.id) === String(payload.id) ? tempItem : r)
-                : [tempItem].concat(curList);
+            const tempItem = Object.assign({ id: 'acad_local_' + Date.now() }, payload);
+            const nextItems = (portalData[sec] || []).concat([tempItem]);
 
             if (window.NadufmOffline) {
                 const res = await window.NadufmOffline.saveMutationOrQueue({
-                    label: schema[sec].title + (payload.id ? ' আপডেট' : ' যুক্ত'),
+                    label: schema[sec].title + ' যুক্ত',
                     url: '/api/portal/academic/' + encodeURIComponent(sec),
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -304,20 +269,16 @@
                         }
                     },
                 });
-                if (res && res.error) {
-                    showStatus(res.error, true);
-                    return;
-                }
                 if (res.queued) {
                     portalData[sec] = nextItems;
-                    renderForm(null);
+                    e.target.reset();
                     renderTable();
                     showStatus('অফলাইনে সংরক্ষিত হয়েছে — অনলাইনে অটো সিঙ্ক হবে।');
                     return;
                 }
-                renderForm(null);
+                e.target.reset();
                 renderTable();
-                showStatus(payload.id ? 'তথ্য সফলভাবে আপডেট হয়েছে।' : 'সফলভাবে যুক্ত ও প্রকাশিত হয়েছে।');
+                showStatus('সফলভাবে যুক্ত ও প্রকাশিত হয়েছে।');
                 return;
             }
 
@@ -329,11 +290,9 @@
             const data = await res.json();
             if (res.ok && data.items) {
                 portalData[sec] = data.items;
-                renderForm(null);
+                e.target.reset();
                 renderTable();
-                showStatus(payload.id ? 'তথ্য সফলভাবে আপডেট হয়েছে।' : 'সফলভাবে যুক্ত ও প্রকাশিত হয়েছে।');
-            } else {
-                showStatus((data && data.error) || 'সংরক্ষণ করা যায়নি।', true);
+                showStatus('সফলভাবে যুক্ত ও প্রকাশিত হয়েছে।');
             }
         });
 
