@@ -1246,7 +1246,6 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
   const portal = loadPortalStore();
   const noticesCount = (portal.notices || []).filter((n) => n.type === 'notice').length;
   const excelStudentsCount = (store.students?.rows || []).length;
-  const excelExamsCount = Object.values(store.results?.exams || {}).filter((e) => (e.rows || []).length > 0).length;
   const excelDocsCount = (store.documents?.rows || []).length;
   const tStore = loadTeacherPortalStore();
   const pendingMarkReviews = (tStore.markSubmissions || []).filter((m) => m.status === 'pending').length;
@@ -1293,8 +1292,10 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'excel-results',
       category: 'excel',
-      label: 'শ্রেণি ভিত্তিক রেজাল্ট শিট ও GPA',
-      meta: `${convertToBengali(excelExamsCount)}টি শ্রেণির শিট · সরাসরি এন্ট্রি ও ব্যাকআপ`,
+      label: 'রেজাল্ট শিট ও নম্বরপত্র রিভিউ',
+      meta: pendingMarkReviews > 0
+        ? `${convertToBengali(pendingMarkReviews)}টি জমাকৃত নম্বর শিট অনুমোদনের অপেক্ষায়`
+        : `${convertToBengali((tStore.markSubmissions || []).length)}টি জমাকৃত নম্বর শিট · অনুমোদন ও নাকচ`,
       icon: 'calculator',
       tone: 'ic-amber',
       src: '/excel-studio.php?embed=1&tab=results&hideTabs=1',
@@ -1325,15 +1326,6 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       icon: 'award',
       tone: 'ic-green',
       src: '/result.php?embed=1',
-    },
-    {
-      id: 'merit-portal',
-      category: 'excel',
-      label: 'শ্রেণি ভিত্তিক মেধা তালিকা',
-      meta: 'GPA ও মেধাক্রম তালিকা',
-      icon: 'trophy',
-      tone: 'ic-amber',
-      src: '/merit-list.php?embed=1',
     },
     {
       id: 'id-card',
@@ -1370,17 +1362,6 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       icon: 'megaphone',
       tone: 'ic-blue',
       src: '/add_notice.php?embed=1',
-    },
-    {
-      id: 'mark-reviews',
-      category: 'excel',
-      label: 'মূল্যায়ন নম্বরপত্র রিভিউ',
-      meta: pendingMarkReviews > 0
-        ? `${convertToBengali(pendingMarkReviews)}টি নম্বরপত্র অনুমোদনের অপেক্ষায়`
-        : 'শিক্ষকদের পাঠানো নম্বরপত্র যাচাই ও অনুমোদন',
-      icon: 'clipboard-check',
-      tone: 'ic-amber',
-      src: '/admin-teachers.php?embed=1&tab=reviews',
     },
     {
       id: 'teachers',
@@ -1476,7 +1457,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
 
   const summaryStats = [
     { label: 'শিক্ষার্থী (Excel)', value: convertToBengali(excelStudentsCount), feature: 'excel-students' },
-    { label: 'পরীক্ষার শিট', value: convertToBengali(excelExamsCount), feature: 'excel-results' },
+    { label: 'জমাকৃত নম্বর শিট', value: convertToBengali((tStore.markSubmissions || []).length), feature: 'excel-results' },
     { label: 'A4 প্রিন্ট ও সনদ', value: convertToBengali(excelStudentsCount || excelDocsCount), feature: 'a4-studio' },
     { label: 'সক্রিয় নোটিশ', value: convertToBengali(noticesCount), feature: 'notices' },
     { label: 'ভর্তি আবেদন', value: convertToBengali(admissionsCount), feature: 'admissions' },
@@ -1798,6 +1779,15 @@ app.get(['/admin-teachers', '/admin-teachers.php'], requireAdminPage, (req, res)
   });
 });
 
+app.get('/api/admin/mark-submissions', requireAdminApi, (req, res) => {
+  const portal = loadPortalStore();
+  const tStore = loadTeacherPortalStore();
+  res.json({
+    ok: true,
+    markSubmissions: enrichMarkSubmissionsForAdmin(tStore.markSubmissions, portal.teachers),
+  });
+});
+
 app.post('/api/admin/mark-submissions/:id/decision', requireAdminApi, verifySameOrigin, (req, res) => {
   const id = String(req.params.id || '').trim();
   const decision = String(req.body?.decision || '').trim();
@@ -1862,7 +1852,7 @@ app.post('/api/admin/mark-submissions/:id/decision', requireAdminApi, verifySame
     saveTeacherPortalStore(tStore);
     return res.json({
       ok: true,
-      message: 'নম্বরপত্র সংশোধনের জন্য শিক্ষকের কাছে ফেরত পাঠানো হয়েছে।',
+      message: 'নম্বরপত্র নাকচ করা হয়েছে এবং সংশোধনের জন্য শিক্ষকের কাছে ফেরত পাঠানো হয়েছে।',
       markSubmissions: enrichMarkSubmissionsForAdmin(tStore.markSubmissions, portal.teachers),
     });
   }
@@ -1996,6 +1986,7 @@ app.post('/api/admin/mark-submissions/:id/decision', requireAdminApi, verifySame
     ok: true,
     message: `নম্বরপত্র অনুমোদিত হয়েছে এবং "${exam.className} - ${exam.examName}" মূল্যায়ন শিটে "${targetCol.label}" যোগ করা হয়েছে।`,
     markSubmissions: enrichMarkSubmissionsForAdmin(tStore.markSubmissions, portal.teachers),
+    excelState: serializeExcelState(excelStore, portal),
   });
 });
 
@@ -2669,9 +2660,12 @@ app.get('/api/portal/admit-lookup', (req, res) => {
 
 app.get(['/excel-studio', '/excel-studio.php'], requireAdminPage, (req, res) => {
   const store = loadExcelStore();
+  const portal = loadPortalStore();
+  const tStore = loadTeacherPortalStore();
   res.render('excel-studio', {
     pageTitle: 'শিক্ষার্থী ও ফলাফল স্টুডিও - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
-    initialState: serializeExcelState(store),
+    initialState: serializeExcelState(store, portal),
+    initialMarkSubmissions: enrichMarkSubmissionsForAdmin(tStore.markSubmissions, portal.teachers),
     isEmbedded: req.query.embed === '1',
     hideTabs: req.query.hideTabs === '1',
     initialTab: req.query.tab ? String(req.query.tab) : 'students',
