@@ -1,11 +1,136 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { initialNotices, allTeachersAndStaff } from './seed.js';
+import { initialNotices, allTeachersAndStaff, classMap, bnToEnNumber } from './seed.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const STORE_PATH = path.join(__dirname, 'portal-store.json');
+
+const DEFAULT_ACADEMIC_SUBJECTS_SEED = [
+  { id: 'sub_quran', name: 'কুরআন মাজিদ ও তাজবিদ', code: '101', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_hadith', name: 'হাদিস শরিফ', code: '102', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_aqaid', name: 'আকাইদ ও ফিকহ', code: '103', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_arabic_1', name: 'আরবি ১ম পত্র', code: '104', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_arabic_2', name: 'আরবি ২য় পত্র', code: '105', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_bangla_1', name: 'বাংলা ১ম পত্র', code: '106', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_bangla_2', name: 'বাংলা ২য় পত্র', code: '107', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_english_1', name: 'ইংরেজি ১ম পত্র', code: '108', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_english_2', name: 'ইংরেজি ২য় পত্র', code: '109', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_math', name: 'গণিত', code: '110', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_science', name: 'সাধারণ বিজ্ঞান', code: '111', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_bgs', name: 'বাংলাদেশ ও বিশ্বপরিচয়', code: '112', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_islam_hist', name: 'ইসলামের ইতিহাস', code: '113', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_ict', name: 'তথ্য ও যোগাযোগ প্রযুক্তি', code: '114', fullMarks: 50, passMarks: 17, isOptional: false },
+  { id: 'sub_physics', name: 'পদার্থবিজ্ঞান', code: '115', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_chemistry', name: 'রসায়ন', code: '116', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_biology', name: 'জীববিজ্ঞান', code: '117', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_agri', name: 'কৃষিশিক্ষা', code: '118', fullMarks: 100, passMarks: 33, isOptional: true },
+  { id: 'sub_home', name: 'গার্হস্থ্য অর্থনীতি', code: '119', fullMarks: 100, passMarks: 33, isOptional: true },
+  { id: 'sub_higher_math', name: 'উচ্চতর গণিত', code: '120', fullMarks: 100, passMarks: 33, isOptional: true },
+  { id: 'sub_economics', name: 'অর্থনীতি', code: '121', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_civics', name: 'পৌরনীতি', code: '122', fullMarks: 100, passMarks: 33, isOptional: false },
+];
+
+export function createDefaultAcademicClasses() {
+  return Object.entries(classMap).map(([id, info], idx) => ({
+    id: String(id),
+    name: String(info?.name || id),
+    gid: String(info?.gid || ''),
+    order: idx + 1,
+    active: true,
+  }));
+}
+
+export function createDefaultAcademicSubjects() {
+  return DEFAULT_ACADEMIC_SUBJECTS_SEED.map((s, idx) => ({
+    id: s.id,
+    name: s.name,
+    code: s.code,
+    fullMarks: s.fullMarks,
+    passMarks: s.passMarks,
+    isOptional: Boolean(s.isOptional),
+    classIds: [],
+    classFullMarks: {},
+    active: true,
+    order: idx + 1,
+  }));
+}
+
+function normalizeAcademicClassesList(rawList) {
+  if (!Array.isArray(rawList) || rawList.length === 0) {
+    return createDefaultAcademicClasses();
+  }
+  const seen = new Set();
+  const list = [];
+  rawList.forEach((item, idx) => {
+    if (!item || typeof item !== 'object') return;
+    const id = String(item.id || '').trim();
+    const name = String(item.name || '').trim();
+    if (!id || !name || seen.has(id)) return;
+    seen.add(id);
+    const orderNum = Number(item.order);
+    list.push({
+      id,
+      name,
+      gid: String(item.gid || '').trim(),
+      order: Number.isFinite(orderNum) && orderNum > 0 ? orderNum : idx + 1,
+      active: item.active !== false,
+    });
+  });
+  return (list.length ? list : createDefaultAcademicClasses())
+    .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+}
+
+function normalizeAcademicSubjectsList(rawList) {
+  if (!Array.isArray(rawList) || rawList.length === 0) {
+    return createDefaultAcademicSubjects();
+  }
+  const seen = new Set();
+  const list = [];
+  rawList.forEach((item, idx) => {
+    if (!item || typeof item !== 'object') return;
+    const name = String(item.name || '').trim();
+    if (!name) return;
+    let id = String(item.id || '').trim();
+    if (!id || seen.has(id)) {
+      id = `sub_${idx + 1}`;
+    }
+    seen.add(id);
+    const fmRaw = Number(bnToEnNumber(String(item.fullMarks ?? '100')));
+    const fullMarks = Number.isFinite(fmRaw) && fmRaw >= 5 && fmRaw <= 500 ? Math.round(fmRaw) : 100;
+    const pmRaw = Number(bnToEnNumber(String(item.passMarks ?? Math.ceil((fullMarks * 33) / 100))));
+    const passMarks = Number.isFinite(pmRaw) && pmRaw >= 1 && pmRaw <= fullMarks
+      ? Math.round(pmRaw)
+      : Math.ceil((fullMarks * 33) / 100);
+    const classIds = Array.isArray(item.classIds)
+      ? Array.from(new Set(item.classIds.map((c) => String(c || '').trim()).filter(Boolean)))
+      : [];
+    const rawCfm = item.classFullMarks && typeof item.classFullMarks === 'object' ? item.classFullMarks : {};
+    const classFullMarks = {};
+    for (const [cid, val] of Object.entries(rawCfm)) {
+      const n = Number(bnToEnNumber(String(val)));
+      if (Number.isFinite(n) && n >= 5 && n <= 500) {
+        classFullMarks[String(cid).trim()] = Math.round(n);
+      }
+    }
+    const orderNum = Number(item.order);
+    list.push({
+      id,
+      name,
+      code: String(item.code || '').trim().slice(0, 30),
+      fullMarks,
+      passMarks,
+      isOptional: Boolean(item.isOptional),
+      classIds,
+      classFullMarks,
+      active: item.active !== false,
+      order: Number.isFinite(orderNum) && orderNum > 0 ? orderNum : idx + 1,
+    });
+  });
+  return (list.length ? list : createDefaultAcademicSubjects())
+    .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+}
 
 function createDefaultPortalStore() {
   return {
@@ -76,6 +201,8 @@ function createDefaultPortalStore() {
       { id: 'gal_1', imageUrl: '/header.jpg', caption: 'নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা' },
       { id: 'gal_2', imageUrl: '/g1.jpg', caption: 'মাদ্রাসা একাডেমিক ভবন ও প্রাঙ্গণ' },
     ],
+    academicClasses: createDefaultAcademicClasses(),
+    academicSubjects: createDefaultAcademicSubjects(),
   };
 }
 
@@ -117,6 +244,8 @@ export function loadPortalStore() {
       governingBody,
       galleryIntervalSec,
       gallery: Array.isArray(parsed.gallery) && parsed.gallery.length > 0 ? parsed.gallery : defaults.gallery,
+      academicClasses: normalizeAcademicClassesList(parsed.academicClasses),
+      academicSubjects: normalizeAcademicSubjectsList(parsed.academicSubjects),
     };
   } catch (err) {
     console.warn('Could not read portal store, resetting defaults:', err.message);
@@ -126,4 +255,85 @@ export function loadPortalStore() {
 
 export function savePortalStore(data) {
   fs.writeFileSync(STORE_PATH, JSON.stringify(data, null, 2), 'utf8');
+}
+
+export function getEffectiveClassMap(portal) {
+  const classes = Array.isArray(portal?.academicClasses) && portal.academicClasses.length > 0
+    ? portal.academicClasses
+    : createDefaultAcademicClasses();
+  const sorted = classes
+    .filter((c) => c && c.active !== false && String(c.id || '').trim() && String(c.name || '').trim())
+    .slice()
+    .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+  const map = {};
+  for (const c of sorted) {
+    map[String(c.id)] = {
+      name: String(c.name),
+      gid: String(c.gid || ''),
+      order: Number(c.order) || 999,
+    };
+  }
+  return map;
+}
+
+export function getActiveAcademicSubjects(portal) {
+  const subjects = Array.isArray(portal?.academicSubjects) && portal.academicSubjects.length > 0
+    ? portal.academicSubjects
+    : createDefaultAcademicSubjects();
+  return subjects
+    .filter((s) => s && s.active !== false && String(s.name || '').trim())
+    .slice()
+    .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+}
+
+function normClassNameToken(raw) {
+  return bnToEnNumber(String(raw || ''))
+    .normalize('NFC')
+    .replace(/য়/g, 'য়')
+    .replace(/শ্রেণি|শ্রেণী/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+export function getSubjectsForClass(portal, classId, className = '') {
+  const classes = Array.isArray(portal?.academicClasses) && portal.academicClasses.length > 0
+    ? portal.academicClasses
+    : createDefaultAcademicClasses();
+  let cid = String(classId || '').trim();
+  if (!cid || !classes.some((c) => String(c.id) === cid)) {
+    const targetName = normClassNameToken(className || classId);
+    if (targetName) {
+      const matchedClass = classes.find((c) => {
+        const cn = normClassNameToken(c.name);
+        return cn === targetName || normClassNameToken(c.id) === targetName;
+      });
+      if (matchedClass) cid = String(matchedClass.id);
+    }
+  }
+
+  const activeSubjects = getActiveAcademicSubjects(portal);
+  return activeSubjects
+    .filter((s) => {
+      const cids = Array.isArray(s.classIds) ? s.classIds.map((x) => String(x || '').trim()).filter(Boolean) : [];
+      if (!cid || cid === 'auto' || cids.length === 0) return true;
+      return cids.includes(cid);
+    })
+    .map((s) => {
+      const overrideFm = (cid && s.classFullMarks && Number(s.classFullMarks[cid]) >= 5)
+        ? Math.round(Number(s.classFullMarks[cid]))
+        : null;
+      const baseFm = Number(s.fullMarks) >= 5 ? Math.round(Number(s.fullMarks)) : 100;
+      const fullMarks = overrideFm || baseFm;
+      const passMarks = overrideFm
+        ? Math.max(1, Math.min(fullMarks, Math.ceil((fullMarks * 33) / 100)))
+        : (Number(s.passMarks) >= 1 && Number(s.passMarks) <= fullMarks
+            ? Math.round(Number(s.passMarks))
+            : Math.ceil((fullMarks * 33) / 100));
+      return {
+        ...s,
+        fullMarks,
+        passMarks,
+      };
+    });
 }

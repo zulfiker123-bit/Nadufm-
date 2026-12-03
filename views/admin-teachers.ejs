@@ -40,7 +40,13 @@
         .act-btn:active { transform: translateY(1px); }
         .act-edit { background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%); color: #1d4ed8; border-color: #93c5fd; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(29, 78, 216, 0.16); }
         .act-acc { background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%); color: #15803d; border-color: #86efac; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(21, 128, 61, 0.16); }
+        .act-prof { background: linear-gradient(180deg, #fefce8 0%, #fef3c7 100%); color: #92400e; border-color: #fcd34d; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(180, 83, 9, 0.16); }
         .act-del { background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%); color: #b91c1c; border-color: #fca5a5; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(185, 28, 28, 0.16); }
+        .prof-sec { border: 1px solid rgba(15,23,42,0.08); border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #f8faf9; }
+        .prof-sec h4 { font-size: 0.92rem; color: #14532d; margin-bottom: 8px; border-bottom: 1px solid rgba(15,23,42,0.08); padding-bottom: 4px; }
+        .prof-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 14px; font-size: 0.85rem; }
+        .prof-item .pk { font-size: 0.76rem; color: #64748b; }
+        .prof-item .pv { font-weight: 600; color: #0f172a; word-break: break-word; }
         .status-msg { padding: 9px 12px; border-radius: 9px; font-size: 0.88rem; font-weight: 600; margin-bottom: 12px; display: none; background: #dcfce7; color: #166534; }
         .admin-tabs { max-width: 1180px; margin: 0 auto 14px; display: flex; gap: 8px; flex-wrap: wrap; }
         .admin-tab { border: 1px solid rgba(15,23,42,0.12); background: #fff; color: #475569; padding: 8px 15px; border-radius: 10px; font-family: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
@@ -259,6 +265,16 @@
         </div>
     </div>
 
+    <div id="profileModalBg" class="modal-bg" hidden onclick="closeProfileModal()">
+        <div class="modal-box modal-lg" onclick="event.stopPropagation()">
+            <h3 id="profModalTitle">শিক্ষকের পূর্ণাঙ্গ প্রোফাইল ও সার্ভিস তথ্য</h3>
+            <div id="profModalBody"></div>
+            <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                <button type="button" class="btn btn-cancel" style="display:inline-flex; width:auto; margin-top:0;" onclick="closeProfileModal()">বন্ধ করুন</button>
+            </div>
+        </div>
+    </div>
+
     <script src="/offline-sync.js"></script>
     <script>
         let teachers = <%- JSON.stringify(teachers || []).replace(/</g, '\\u003c') %>;
@@ -325,6 +341,7 @@
                         </td>
                         <td>
                             <div class="act-group">
+                                <button type="button" class="act-btn act-prof" onclick="openProfileModal('${esc(t.id)}')">প্রোফাইল</button>
                                 <button type="button" class="act-btn act-acc" onclick="openAccountModal('${esc(t.id)}')">অ্যাকাউন্ট</button>
                                 <button type="button" class="act-btn act-edit" onclick="editTeacher('${esc(t.id)}')">এডিট</button>
                                 <button type="button" class="act-btn act-del" onclick="deleteTeacher('${esc(t.id)}')">ডিলিট</button>
@@ -434,6 +451,93 @@
 
         function closeAccountModal() {
             document.getElementById('accountModalBg').hidden = true;
+        }
+
+        function openProfileModal(teacherId) {
+            const t = teachers.find(x => String(x.id) === String(teacherId));
+            if (!t) return;
+            const meta = accountsMeta[t.id] || {};
+            const ext = meta.extendedProfile || {};
+            document.getElementById('profModalTitle').textContent = `${t.name || 'শিক্ষক'} (${t.designation || ''}) — পূর্ণাঙ্গ তথ্য`;
+
+            const sections = [
+                {
+                    title: '১. ব্যক্তিগত তথ্য',
+                    fields: [
+                        ['NID নম্বর', ext.nid], ['জন্ম তারিখ', ext.dob], ['রক্তের গ্রুপ', ext.bloodGroup],
+                        ['লিঙ্গ', ext.gender], ['ধর্ম', ext.religion], ['ইমেইল', ext.email],
+                        ['বিকল্প মোবাইল', ext.altMobile], ['জরুরি যোগাযোগ', ext.emergencyPhone],
+                        ['বর্তমান ঠিকানা', ext.presentAddress], ['স্থায়ী ঠিকানা', ext.permanentAddress],
+                    ],
+                },
+                {
+                    title: '২. পারিবারিক ও নমিনি তথ্য',
+                    fields: [
+                        ['পিতার নাম', ext.fatherName], ['মাতার নাম', ext.motherName], ['বৈবাহিক অবস্থা', ext.maritalStatus],
+                        ['স্বামী / স্ত্রীর নাম', ext.spouseName], ['স্বামী / স্ত্রীর পেশা', ext.spouseOccupation],
+                        ['সন্তানদের বিবরণ', ext.childrenInfo], ['নমিনির নাম', ext.nomineeName],
+                        ['নমিনির সম্পর্ক', ext.nomineeRelation], ['নমিনির NID', ext.nomineeNid],
+                    ],
+                },
+                {
+                    title: '৩. একাডেমিক ও প্রশিক্ষণ',
+                    fields: [
+                        ['দাখিল / এসএসসি', ext.acadSsc], ['আলিম / এইচএসসি', ext.acadHsc],
+                        ['ফাজিল / স্নাতক', ext.acadBachelor], ['কামিল / মাস্টার্স', ext.acadMasters],
+                        ['প্রশিক্ষণ / বি.এড / আইসিটি', ext.acadTraining],
+                    ],
+                },
+                {
+                    title: '৪. পেশাগত ও NTRCA',
+                    fields: [
+                        ['প্রথম যোগদান', ext.joiningDate], ['বর্তমান মাদ্রাসায় যোগদান', ext.currentJoiningDate],
+                        ['NTRCA নিবন্ধন নং', ext.ntrcaRegNo], ['NTRCA ব্যাচ', ext.ntrcaBatch],
+                        ['পূর্ববর্তী কর্মস্থল', ext.previousWorkplace],
+                    ],
+                },
+                {
+                    title: '৫. এমপিওভুক্তি ও উচ্চতর স্কেল',
+                    fields: [
+                        ['এমপিও তারিখ', ext.mpoDate || t.mpo_date], ['এমপিও শিট / কোড', ext.mpoSheetNo],
+                        ['বেতন গ্রেড', ext.payGrade], ['মূল বেতন', ext.basicPay],
+                        ['১ম উচ্চতর স্কেল', ext.firstHigherScaleDate], ['২য় উচ্চতর স্কেল', ext.secondHigherScaleDate],
+                        ['EFT স্ট্যাটাস', ext.eftStatus], ['অবসর / কল্যাণ নোট', ext.retirementNote],
+                    ],
+                },
+                {
+                    title: '৬. ব্যাংক হিসাব তথ্য',
+                    fields: [
+                        ['ব্যাংকের নাম', ext.bankName], ['শাখা', ext.bankBranch],
+                        ['একাউন্ট ধরন', ext.accountType], ['হিসাব নম্বর', ext.accountNumber],
+                        ['রাউটিং নম্বর', ext.routingNumber],
+                    ],
+                },
+            ];
+
+            const html = sections.map(sec => `
+                <div class="prof-sec">
+                    <h4>${esc(sec.title)}</h4>
+                    <div class="prof-grid">
+                        ${sec.fields.map(([lbl, val]) => `
+                            <div class="prof-item">
+                                <div class="pk">${esc(lbl)}</div>
+                                <div class="pv">${esc(val || '—')}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            const upd = ext.updatedAt
+                ? `<div style="font-size:0.8rem; color:#15803d; margin-bottom:10px; font-weight:600;">সর্বশেষ আপডেট: ${esc(new Date(ext.updatedAt).toLocaleString('bn-BD'))}</div>`
+                : '<div style="font-size:0.8rem; color:#92400e; margin-bottom:10px; font-weight:600;">শিক্ষক এখনো পূর্ণাঙ্গ প্রোফাইল সংরক্ষণ করেননি।</div>';
+
+            document.getElementById('profModalBody').innerHTML = upd + html;
+            document.getElementById('profileModalBg').hidden = false;
+        }
+
+        function closeProfileModal() {
+            document.getElementById('profileModalBg').hidden = true;
         }
 
         document.getElementById('accountForm').addEventListener('submit', async function (e) {
