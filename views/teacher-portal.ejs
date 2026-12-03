@@ -450,7 +450,10 @@
 
             <nav class="tp-nav">
                 <button type="button" class="tp-nav-btn active" data-panel="overview" onclick="switchPanel('overview')">
-                    <%- iconSvg('tie-user', 'app-svg-icon', 18) %> <span>ড্যাশবোর্ড ও প্রোফাইল</span>
+                    <%- iconSvg('tie-user', 'app-svg-icon', 18) %> <span>ড্যাশবোর্ড ও সারাংশ</span>
+                </button>
+                <button type="button" class="tp-nav-btn" data-panel="profile" onclick="switchPanel('profile')">
+                    <%- iconSvg('id-card', 'app-svg-icon', 18) %> <span>বিস্তারিত প্রোফাইল ও তথ্য</span>
                 </button>
                 <button type="button" class="tp-nav-btn" data-panel="lessons" onclick="switchPanel('lessons')">
                     <%- iconSvg('chalkboard', 'app-svg-icon', 18) %> <span>পাঠ পরিকল্পনা ও ক্লাস</span>
@@ -525,8 +528,6 @@
             </header>
 
             <div class="tp-content">
-                <datalist id="teacherSubjectsDatalist"></datalist>
-                <datalist id="teacherClassesDatalist"></datalist>
 
                 <!-- 1. OVERVIEW & PROFILE -->
                 <section id="panel-overview" class="tp-panel">
@@ -556,6 +557,7 @@
                             <div style="margin-top:14px; font-size:0.9rem; color:#334155; display:grid; gap:6px;">
                                 <div><strong>মোবাইল:</strong> <span id="profileMobile">—</span></div>
                                 <div><strong>এমপিও তারিখ:</strong> <span id="profileMpo">—</span></div>
+                                <div><strong>বিস্তারিত প্রোফাইল তথ্য:</strong> <span id="profileExtSummary" class="chip is-blue">০ / ৪২টি পূরণকৃত</span></div>
                                 <div>
                                     <strong>নির্ধারিত বিষয়সমূহ (মূল্যায়ন ও নম্বর এন্ট্রির অনুমতি):</strong>
                                     <div id="profileSubjects" class="chip-list"></div>
@@ -567,6 +569,7 @@
                             </div>
                             <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
                                 <button type="button" class="btn btn-primary btn-sm" onclick="switchPanel('results')">মূল্যায়ন ও নম্বর এন্ট্রি করুন</button>
+                                <button type="button" class="btn btn-blue btn-sm" onclick="switchPanel('profile')">বিস্তারিত প্রোফাইল আপডেট</button>
                                 <a href="/index.php" class="btn btn-secondary btn-sm" style="text-decoration:none;">মূল হোমপেজ</a>
                             </div>
 
@@ -605,6 +608,310 @@
                     </div>
                 </section>
 
+                <!-- 1B. EXTENDED TEACHER PROFILE (PERSONAL, FAMILY, ACADEMIC, PROFESSIONAL, MPO, BANK) -->
+                <section id="panel-profile" class="tp-panel" hidden>
+                    <form id="extProfileForm">
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <div>
+                                    <h2><%- iconSvg('id-card', 'app-svg-icon', 19) %> শিক্ষকের বিস্তারিত ব্যক্তিগত, পারিবারিক, একাডেমিক, এমপিও ও ব্যাংক তথ্য</h2>
+                                    <p style="font-size:0.85rem; color:#64748b; margin-top:3px;">ব্যক্তিগত, পারিবারিক, একাডেমিক, পেশাগত, এমপিওভুক্তি, উচ্চতর স্কেল ও ব্যাংক একাউন্টের যাবতীয় তথ্য সংরক্ষণ করুন।</p>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    <span id="extProfileProgressChip" class="chip is-blue">০ / ৪২ পূরণকৃত</span>
+                                    <button type="submit" class="btn btn-primary btn-sm">সব তথ্য সংরক্ষণ করুন</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tp-grid-2">
+                            <!-- 1. Personal Info -->
+                            <div class="tp-card">
+                                <div class="tp-card-head">
+                                    <h3><%- iconSvg('tie-user', 'app-svg-icon', 18) %> ১. ব্যক্তিগত তথ্য</h3>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="ext_nidNo">জাতীয় পরিচয়পত্র (NID) নং</label>
+                                        <input type="text" id="ext_nidNo" class="input" placeholder="NID নম্বর">
+                                    </div>
+                                    <div class="field">
+                                        <label for="ext_dob">জন্ম তারিখ</label>
+                                        <input type="date" id="ext_dob" class="input">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="ext_bloodGroup">রক্তের গ্রুপ</label>
+                                        <select id="ext_bloodGroup" class="select">
+                                            <option value="">নির্বাচন করুন</option>
+                                            <option value="A+">A+</option>
+                                            <option value="A-">A-</option>
+                                            <option value="B+">B+</option>
+                                            <option value="B-">B-</option>
+                                            <option value="AB+">AB+</option>
+                                            <option value="AB-">AB-</option>
+                                            <option value="O+">O+</option>
+                                            <option value="O-">O-</option>
+                                        </select>
+                                    </div>
+                                    <div class="field">
+                                        <label for="ext_gender">লিঙ্গ</label>
+                                        <select id="ext_gender" class="select">
+                                            <option value="">নির্বাচন করুন</option>
+                                            <option value="পুরুষ">পুরুষ</option>
+                                            <option value="মহিলা">মহিলা</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="ext_religion">ধর্ম</label>
+                                        <select id="ext_religion" class="select">
+                                            <option value="">নির্বাচন করুন</option>
+                                            <option value="ইসলাম">ইসলাম</option>
+                                            <option value="হিন্দু">হিন্দু</option>
+                                            <option value="খ্রিস্টান">খ্রিস্টান</option>
+                                            <option value="বৌদ্ধ">বৌদ্ধ</option>
+                                            <option value="অন্যান্য">অন্যান্য</option>
+                                        </select>
+                                    </div>
+                                    <div class="field">
+                                        <label for="ext_email">ইমেইল ঠিকানা</label>
+                                        <input type="email" id="ext_email" class="input" placeholder="name@example.com">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="ext_altMobile">বিকল্প মোবাইল নম্বর</label>
+                                        <input type="text" id="ext_altMobile" class="input" placeholder="01XXXXXXXXX">
+                                    </div>
+                                    <div class="field">
+                                        <label for="ext_emergencyPhone">জরুরি যোগাযোগ নম্বর</label>
+                                        <input type="text" id="ext_emergencyPhone" class="input" placeholder="জরুরি ফোন">
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="ext_presentAddress">বর্তমান ঠিকানা</label>
+                                    <input type="text" id="ext_presentAddress" class="input" placeholder="গ্রাম/মহল্লা, ডাকঘর, উপজেলা, জেলা">
+                                </div>
+                                <div class="field" style="margin-bottom:0;">
+                                    <label for="ext_permanentAddress">স্থায়ী ঠিকানা</label>
+                                    <input type="text" id="ext_permanentAddress" class="input" placeholder="গ্রাম, ডাকঘর, উপজেলা, জেলা">
+                                </div>
+                            </div>
+
+                            <!-- 2. Family & Nominee Info -->
+                            <div class="tp-card">
+                                <div class="tp-card-head">
+                                    <h3><%- iconSvg('users', 'app-svg-icon', 18) %> ২. পারিবারিক ও নমিনি তথ্য</h3>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="ext_fatherName">পিতার নাম</label>
+                                        <input type="text" id="ext_fatherName" class="input" placeholder="পিতার পূর্ণ নাম">
+                                    </div>
+                                    <div class="field">
+                                        <label for="ext_motherName">মাতার নাম</label>
+                                        <input type="text" id="ext_motherName" class="input" placeholder="মাতার পূর্ণ নাম">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="ext_maritalStatus">বৈবাহিক অবস্থা</label>
+                                        <select id="ext_maritalStatus" class="select">
+                                            <option value="">নির্বাচন করুন</option>
+                                            <option value="বিবাহিত">বিবাহিত</option>
+                                            <option value="অবিবাহিত">অবিবাহিত</option>
+                                            <option value="বিপত্নীক / বিধবা">বিপত্নীক / বিধবা</option>
+                                        </select>
+                                    </div>
+                                    <div class="field">
+                                        <label for="ext_spouseName">স্বামী / স্ত্রীর নাম</label>
+                                        <input type="text" id="ext_spouseName" class="input" placeholder="প্রযোজ্য ক্ষেত্রে">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="ext_spouseOccupation">স্বামী / স্ত্রীর পেশা</label>
+                                        <input type="text" id="ext_spouseOccupation" class="input" placeholder="পেশা ও কর্মস্থল">
+                                    </div>
+                                    <div class="field">
+                                        <label for="ext_childrenInfo">সন্তানদের তথ্য</label>
+                                        <input type="text" id="ext_childrenInfo" class="input" placeholder="সংখ্যা ও সংক্ষিপ্ত বিবরণ">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="ext_nomineeName">নমিনির নাম</label>
+                                        <input type="text" id="ext_nomineeName" class="input" placeholder="নমিনির পূর্ণ নাম">
+                                    </div>
+                                    <div class="field">
+                                        <label for="ext_nomineeRelation">নমিনির সাথে সম্পর্ক</label>
+                                        <input type="text" id="ext_nomineeRelation" class="input" placeholder="স্ত্রী / সন্তান / পিতা / মাতা">
+                                    </div>
+                                </div>
+                                <div class="field" style="margin-bottom:0;">
+                                    <label for="ext_nomineeNid">নমিনির এনআইডি (NID) নং</label>
+                                    <input type="text" id="ext_nomineeNid" class="input" placeholder="নমিনির জাতীয় পরিচয়পত্র নং">
+                                </div>
+                            </div>
+
+                            <!-- 3. Academic Qualification -->
+                            <div class="tp-card">
+                                <div class="tp-card-head">
+                                    <h3><%- iconSvg('grad-cap', 'app-svg-icon', 18) %> ৩. একাডেমিক যোগ্যতা</h3>
+                                </div>
+                                <div class="field">
+                                    <label for="ext_dakhilSsc">দাখিল / এসএসসি (বোর্ড, সাল, বিভাগ/জিপিএ)</label>
+                                    <input type="text" id="ext_dakhilSsc" class="input" placeholder="যেমন: মাদ্রাসা বোর্ড, ২০০৫, জিপিএ ৫.০০">
+                                </div>
+                                <div class="field">
+                                    <label for="ext_alimHsc">আলিম / এইচএসসি (বোর্ড, সাল, বিভাগ/জিপিএ)</label>
+                                    <input type="text" id="ext_alimHsc" class="input" placeholder="যেমন: মাদ্রাসা বোর্ড, ২০০৭, জিপিএ ৪.৮০">
+                                </div>
+                                <div class="field">
+                                    <label for="ext_fazilBachelor">ফাজিল / স্নাতক (বিশ্ববিদ্যালয়, সাল, বিষয়/বিভাগ)</label>
+                                    <input type="text" id="ext_fazilBachelor" class="input" placeholder="যেমন: ইসলামী বিশ্ববিদ্যালয়, ২০১০, ১ম শ্রেণি">
+                                </div>
+                                <div class="field">
+                                    <label for="ext_kamilMasters">কামিল / স্নাতকোত্তর (বিশ্ববিদ্যালয়, সাল, বিষয়/বিভাগ)</label>
+                                    <input type="text" id="ext_kamilMasters" class="input" placeholder="যেমন: ইসলামী আরবি বিশ্ববিদ্যালয়, ২০১২, হাদিস">
+                                </div>
+                                <div class="field" style="margin-bottom:0;">
+                                    <label for="ext_trainingInfo">পেশাগত প্রশিক্ষণ (বি.এড / বি.এম.এড / ইন-সার্ভিস)</label>
+                                    <input type="text" id="ext_trainingInfo" class="input" placeholder="প্রশিক্ষণের নাম ও সাল">
+                                </div>
+                            </div>
+
+                            <!-- 4. Professional & NTRCA -->
+                            <div class="tp-card">
+                                <div class="tp-card-head">
+                                    <h3><%- iconSvg('id-badge', 'app-svg-icon', 18) %> ৪. পেশাগত ও চাকরি তথ্য</h3>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="ext_firstJoiningDate">প্রথম যোগদানের তারিখ</label>
+                                        <input type="date" id="ext_firstJoiningDate" class="input">
+                                    </div>
+                                    <div class="field">
+                                        <label for="ext_currentJoiningDate">বর্তমান প্রতিষ্ঠানে যোগদান</label>
+                                        <input type="date" id="ext_currentJoiningDate" class="input">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="ext_ntrcaRegNo">এনটিআরসিএ (NTRCA) নিবন্ধন নং</label>
+                                        <input type="text" id="ext_ntrcaRegNo" class="input" placeholder="নিবন্ধন রোল / সনদ নং">
+                                    </div>
+                                    <div class="field">
+                                        <label for="ext_ntrcaBatch">এনটিআরসিএ ব্যাচ / সুপারিশ</label>
+                                        <input type="text" id="ext_ntrcaBatch" class="input" placeholder="যেমন: ১৬তম নিবন্ধন / ৩য় গণবিজ্ঞপ্তি">
+                                    </div>
+                                </div>
+                                <div class="field" style="margin-bottom:0;">
+                                    <label for="ext_previousWorkplace">পূর্ববর্তী কর্মস্থল ও অভিজ্ঞতা (যদি থাকে)</label>
+                                    <textarea id="ext_previousWorkplace" class="textarea" style="min-height:84px;" placeholder="পূর্ববর্তী প্রতিষ্ঠানের নাম, পদবি ও সময়কাল"></textarea>
+                                </div>
+                            </div>
+
+                            <!-- 5. MPO & Higher Scale -->
+                            <div class="tp-card">
+                                <div class="tp-card-head">
+                                    <h3><%- iconSvg('award', 'app-svg-icon', 18) %> ৫. এমপিওভুক্তি ও উচ্চতর স্কেল</h3>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="ext_mpoDate">এমপিওভুক্তির তারিখ</label>
+                                        <input type="date" id="ext_mpoDate" class="input">
+                                    </div>
+                                    <div class="field">
+                                        <label for="ext_mpoSheetCode">এমপিও শিট কোড / আইডি</label>
+                                        <input type="text" id="ext_mpoSheetCode" class="input" placeholder="MPO শিট কোড">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="ext_payGrade">বেতন গ্রেড (জাতীয় পে-স্কেল)</label>
+                                        <input type="text" id="ext_payGrade" class="input" placeholder="যেমন: গ্রেড-৯ / গ্রেড-১০ / গ্রেড-১১">
+                                    </div>
+                                    <div class="field">
+                                        <label for="ext_basicPay">মূল বেতন (বেসিক)</label>
+                                        <input type="text" id="ext_basicPay" class="input" placeholder="যেমন: ২২,০০০ টাকা">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="ext_firstHigherScaleDate">১ম উচ্চতর স্কেল / টাইম স্কেল তারিখ</label>
+                                        <input type="date" id="ext_firstHigherScaleDate" class="input">
+                                    </div>
+                                    <div class="field">
+                                        <label for="ext_secondHigherScaleDate">২য় উচ্চতর স্কেল তারিখ</label>
+                                        <input type="date" id="ext_secondHigherScaleDate" class="input">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field" style="margin-bottom:0;">
+                                        <label for="ext_eftStatus">ইএফটি (EFT) অবস্থা</label>
+                                        <select id="ext_eftStatus" class="select">
+                                            <option value="">নির্বাচন করুন</option>
+                                            <option value="সক্রিয় (Active)">সক্রিয় (Active)</option>
+                                            <option value="প্রক্রিয়াধীন">প্রক্রিয়াধীন</option>
+                                            <option value="অনিবন্ধিত">অনিবন্ধিত</option>
+                                        </select>
+                                    </div>
+                                    <div class="field" style="margin-bottom:0;">
+                                        <label for="ext_retirementNote">পিআরএল / অবসর সংক্রান্ত তথ্য</label>
+                                        <input type="text" id="ext_retirementNote" class="input" placeholder="সম্ভাব্য অবসর বা প্রযোজ্য নোট">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 6. Bank Account -->
+                            <div class="tp-card">
+                                <div class="tp-card-head">
+                                    <h3><%- iconSvg('bank', 'app-svg-icon', 18) %> ৬. ব্যাংক একাউন্ট তথ্য</h3>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="ext_bankName">ব্যাংকের নাম</label>
+                                        <input type="text" id="ext_bankName" class="input" placeholder="যেমন: সোনালী ব্যাংক / অগ্রণী ব্যাংক">
+                                    </div>
+                                    <div class="field">
+                                        <label for="ext_branchName">শাখার নাম</label>
+                                        <input type="text" id="ext_branchName" class="input" placeholder="শাখার নাম">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="ext_accountType">হিসাবের ধরন</label>
+                                        <select id="ext_accountType" class="select">
+                                            <option value="">নির্বাচন করুন</option>
+                                            <option value="সঞ্চয়ী (Savings)">সঞ্চয়ী (Savings)</option>
+                                            <option value="চলতি (Current)">চলতি (Current)</option>
+                                            <option value="বেতন হিসাব (Salary)">বেতন হিসাব (Salary)</option>
+                                        </select>
+                                    </div>
+                                    <div class="field">
+                                        <label for="ext_routingNumber">রাউটিং নম্বর (Routing No)</label>
+                                        <input type="text" id="ext_routingNumber" class="input" placeholder="৯ ডিজিটের রাউটিং নম্বর">
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="ext_accountNumber">ব্যাংক একাউন্ট নম্বর (হিসাব নং)</label>
+                                    <input type="text" id="ext_accountNumber" class="input" placeholder="পূর্ণ ব্যাংক হিসাব নম্বর">
+                                </div>
+                                <p id="extProfileUpdatedAt" style="font-size:0.82rem; color:#64748b; margin-top:6px;">সর্বশেষ আপডেট: —</p>
+                            </div>
+                        </div>
+
+                        <div class="tp-card" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <span style="font-size:0.88rem; color:#475569;">সঠিক তথ্য দিয়ে সংরক্ষণ বাটনে ক্লিক করলে অ্যাডমিন ড্যাশবোর্ডেও আপনার বিস্তারিত প্রোফাইল দেখা যাবে।</span>
+                            <button type="submit" class="btn btn-primary">বিস্তারিত প্রোফাইল সংরক্ষণ করুন</button>
+                        </div>
+                    </form>
+                </section>
+
                 <!-- 2. LESSON PLANS & ROUTINE -->
                 <section id="panel-lessons" class="tp-panel" hidden>
                     <div class="tp-grid-2">
@@ -617,11 +924,11 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="lpClass">শ্রেণি</label>
-                                        <input type="text" id="lpClass" list="teacherClassesDatalist" class="input" required placeholder="যেমন: দাখিল ৮ম">
+                                        <select id="lpClass" class="select" required onchange="onCurriculumClassSelectChange('lpClass', 'lpSubject', '-- বিষয় নির্বাচন করুন --', false)"></select>
                                     </div>
                                     <div class="field">
                                         <label for="lpSubject">বিষয়</label>
-                                        <input type="text" id="lpSubject" list="teacherSubjectsDatalist" class="input" required placeholder="যেমন: আরবি ১ম">
+                                        <select id="lpSubject" class="select" required></select>
                                     </div>
                                 </div>
                                 <div class="field">
@@ -748,15 +1055,15 @@
                                 </div>
                                 <div class="field" style="margin:0;">
                                     <label for="evalClassSelect">শ্রেণি (অটো রোল/নাম)</label>
-                                    <select id="evalClassSelect" class="select" onchange="loadAutoEvaluationRows()"></select>
+                                    <select id="evalClassSelect" class="select" onchange="onEvalClassChange()"></select>
                                 </div>
                                 <div class="field" style="margin:0;">
                                     <label for="evalSubjectSelect">আপনার বিষয়</label>
-                                    <select id="evalSubjectSelect" class="select" onchange="loadAutoEvaluationRows()"></select>
+                                    <select id="evalSubjectSelect" class="select" onchange="onEvalSubjectChange()"></select>
                                 </div>
                                 <div class="field" style="margin:0;">
-                                    <label for="evalFullMarks">পূর্ণমান</label>
-                                    <input type="number" id="evalFullMarks" class="input" min="5" max="500" value="100" oninput="refreshEvalLiveGrades()">
+                                    <label for="evalFullMarks">পূর্ণমান (কেন্দ্রীয় পাঠ্যক্রম অনুযায়ী)</label>
+                                    <input type="number" id="evalFullMarks" class="input" value="100" readonly style="background:#f1f5f9; font-weight:700; color:#14532d;">
                                 </div>
                             </div>
 
@@ -840,11 +1147,11 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="remClass">শ্রেণি</label>
-                                        <input type="text" id="remClass" class="input" placeholder="শ্রেণি">
+                                        <select id="remClass" class="select" onchange="onCurriculumClassSelectChange('remClass', 'remSubject', '-- বিষয় নির্বাচন (ঐচ্ছিক) --', false)"></select>
                                     </div>
                                     <div class="field">
                                         <label for="remSubject">বিষয়</label>
-                                        <input type="text" id="remSubject" class="input" placeholder="বিষয়">
+                                        <select id="remSubject" class="select"></select>
                                     </div>
                                 </div>
                                 <div class="form-row-2">
@@ -889,11 +1196,11 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="sylClass">শ্রেণি</label>
-                                        <input type="text" id="sylClass" list="teacherClassesDatalist" class="input" required placeholder="যেমন: দাখিল ৯ম">
+                                        <select id="sylClass" class="select" required onchange="onCurriculumClassSelectChange('sylClass', 'sylSubject', '-- বিষয় নির্বাচন করুন --', false)"></select>
                                     </div>
                                     <div class="field">
                                         <label for="sylSubject">বিষয়</label>
-                                        <input type="text" id="sylSubject" list="teacherSubjectsDatalist" class="input" required placeholder="বিষয়ের নাম">
+                                        <select id="sylSubject" class="select" required></select>
                                     </div>
                                 </div>
                                 <div class="form-row-2">
@@ -968,17 +1275,17 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="sugClass">শ্রেণি</label>
-                                        <input type="text" id="sugClass" list="teacherClassesDatalist" class="input" required placeholder="শ্রেণি">
+                                        <select id="sugClass" class="select" required onchange="onCurriculumClassSelectChange('sugClass', 'sugSubject', '-- বিষয় নির্বাচন করুন --', false, syncSuggestionFullMarks)"></select>
                                     </div>
                                     <div class="field">
                                         <label for="sugSubject">বিষয়</label>
-                                        <input type="text" id="sugSubject" list="teacherSubjectsDatalist" class="input" required placeholder="বিষয়">
+                                        <select id="sugSubject" class="select" required onchange="syncSuggestionFullMarks()"></select>
                                     </div>
                                 </div>
                                 <div class="form-row-2">
                                     <div class="field">
-                                        <label for="sugMarks">পূর্ণমান</label>
-                                        <input type="text" id="sugMarks" class="input" value="১০০">
+                                        <label for="sugMarks">পূর্ণমান (স্বয়ংক্রিয়)</label>
+                                        <input type="text" id="sugMarks" class="input" value="১০০" readonly style="background:#f1f5f9; font-weight:700; color:#14532d;">
                                     </div>
                                     <div class="field">
                                         <label for="sugDuration">সময়</label>
@@ -1121,6 +1428,8 @@
             teacher: <%- JSON.stringify(teacherProfile || {}) %>,
             students: [],
             classMap: {},
+            academicClasses: [],
+            academicSubjects: [],
             commonSubjects: [],
             exams: [],
             markSubmissions: [],
@@ -1141,8 +1450,18 @@
             notifiedIds: new Set(),
         };
 
+        var EXT_PROFILE_KEYS = [
+            'nidNo', 'dob', 'bloodGroup', 'gender', 'religion', 'email', 'altMobile', 'emergencyPhone', 'presentAddress', 'permanentAddress',
+            'fatherName', 'motherName', 'maritalStatus', 'spouseName', 'spouseOccupation', 'childrenInfo', 'nomineeName', 'nomineeRelation', 'nomineeNid',
+            'dakhilSsc', 'alimHsc', 'fazilBachelor', 'kamilMasters', 'trainingInfo',
+            'firstJoiningDate', 'currentJoiningDate', 'ntrcaRegNo', 'ntrcaBatch', 'previousWorkplace',
+            'mpoDate', 'mpoSheetCode', 'payGrade', 'basicPay', 'firstHigherScaleDate', 'secondHigherScaleDate', 'eftStatus', 'retirementNote',
+            'bankName', 'branchName', 'accountType', 'accountNumber', 'routingNumber'
+        ];
+
         var PANEL_TITLES = {
-            overview: 'ড্যাশবোর্ড ও প্রোফাইল',
+            overview: 'ড্যাশবোর্ড ও সারাংশ',
+            profile: 'শিক্ষকের বিস্তারিত প্রোফাইল ও তথ্য',
             lessons: 'পাঠ পরিকল্পনা ও ক্লাস রুটিন',
             students: 'শিক্ষার্থীদের তথ্য',
             results: 'মূল্যায়ন নম্বর এন্ট্রি, রিভিউ ও ফলাফল',
@@ -1214,8 +1533,9 @@
         }
 
         function renderAll() {
-            populateDatalists();
+            initCurriculumFormDropdowns();
             renderOverview();
+            renderExtendedProfileForm();
             renderLessons();
             renderRoutines();
             renderStudentsFilters();
@@ -1232,16 +1552,159 @@
             renderNotes();
         }
 
-        function populateDatalists() {
-            var subs = (STATE.teacher && Array.isArray(STATE.teacher.assignedSubjects)) ? STATE.teacher.assignedSubjects : [];
-            var allSubs = Array.from(new Set(subs.concat(STATE.commonSubjects || [])));
-            var subDl = document.getElementById('teacherSubjectsDatalist');
-            if (subDl) subDl.innerHTML = allSubs.map(function (s) { return '<option value="' + esc(s) + '"></option>'; }).join('');
+        function getCurriculumClassesList() {
+            var list = Array.isArray(STATE.academicClasses) ? STATE.academicClasses.filter(function (c) { return c && c.isActive !== false; }) : [];
+            if (list.length) {
+                return list.slice().sort(function (a, b) { return (Number(a.order) || 0) - (Number(b.order) || 0); });
+            }
+            return Object.keys(STATE.classMap || {}).map(function (k, idx) {
+                return { id: k, name: STATE.classMap[k].name || k, order: idx + 1 };
+            });
+        }
 
-            var classes = Object.values(STATE.classMap || {}).map(function (c) { return c.name; }).filter(Boolean);
-            (STATE.students || []).forEach(function (s) { if (s.className && classes.indexOf(s.className) === -1) classes.push(s.className); });
-            var clsDl = document.getElementById('teacherClassesDatalist');
-            if (clsDl) clsDl.innerHTML = classes.map(function (c) { return '<option value="' + esc(c) + '"></option>'; }).join('');
+        function normalizeSubjectComp(raw) {
+            return enDigits(String(raw || ''))
+                .toLowerCase()
+                .replace(/\([^)]*\)/g, ' ')
+                .replace(/(?:১ম|২য়|২য়|৩য়|৩য়|প্রথম|দ্বিতীয়|দ্বিতীয়|1st|2nd)\s*(?:পত্র|paper)?/gi, ' ')
+                .replace(/পত্র|বিষয়|বিষয়|paper|subject/gi, ' ')
+                .replace(/[০-৯0-9]/g, ' ')
+                .replace(/[_\-.:;'"`~!?@#$%^&*()+=\[\]{}|\\/<>]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function isTeacherAssignedToSubject(subjectName) {
+            var assigned = (STATE.teacher && Array.isArray(STATE.teacher.assignedSubjects)) ? STATE.teacher.assignedSubjects : [];
+            if (!assigned.length) return false;
+            var colNorm = normalizeSubjectComp(subjectName);
+            if (!colNorm) return false;
+            return assigned.some(function (sub) {
+                var subNorm = normalizeSubjectComp(sub);
+                if (!subNorm) return false;
+                if (subNorm === 'all' || subNorm === 'সব' || subNorm === 'সকল') return true;
+                if (colNorm === subNorm) return true;
+                if (subNorm.length >= 2 && (colNorm.indexOf(subNorm) !== -1 || subNorm.indexOf(colNorm) !== -1)) return true;
+                return false;
+            });
+        }
+
+        function getCurriculumSubjectsForClass(classVal, filterByTeacherAssigned) {
+            var classes = getCurriculumClassesList();
+            var cls = classes.find(function (c) {
+                return c.id === classVal || c.name === classVal;
+            }) || null;
+            var subs = Array.isArray(STATE.academicSubjects) ? STATE.academicSubjects : [];
+            var matched = subs.filter(function (s) {
+                if (!s || s.isActive === false) return false;
+                if (Array.isArray(s.classIds) && s.classIds.length > 0) {
+                    if (!cls || s.classIds.indexOf(cls.id) === -1) return false;
+                }
+                if (filterByTeacherAssigned && !isTeacherAssignedToSubject(s.name)) {
+                    return false;
+                }
+                return true;
+            });
+            return matched.map(function (s) {
+                var overrideFm = (cls && s.classFullMarks && Number(s.classFullMarks[cls.id])) || 0;
+                var fm = overrideFm > 0 ? overrideFm : (Number(s.fullMarks) || 100);
+                var pm = Number(s.passMarks) > 0 ? Number(s.passMarks) : Math.round((fm * 33) / 100);
+                return {
+                    id: s.id,
+                    name: s.name,
+                    fullMarks: fm,
+                    passMarks: pm,
+                    isOptional: Boolean(s.isOptional),
+                };
+            });
+        }
+
+        function populateClassSelectEl(selectId, emptyLabel) {
+            var sel = document.getElementById(selectId);
+            if (!sel) return;
+            var prev = sel.value;
+            var classes = getCurriculumClassesList();
+            var html = '<option value="">' + esc(emptyLabel || '-- শ্রেণি নির্বাচন করুন --') + '</option>';
+            html += classes.map(function (c) {
+                return '<option value="' + esc(c.name) + '" data-id="' + esc(c.id) + '">' + esc(c.name) + '</option>';
+            }).join('');
+            sel.innerHTML = html;
+            if (prev && classes.some(function (c) { return c.name === prev; })) {
+                sel.value = prev;
+            }
+        }
+
+        function populateCurriculumSubjectDropdown(subjectSelectId, classVal, emptyLabel, onlyTeacherAssigned) {
+            var sel = document.getElementById(subjectSelectId);
+            if (!sel) return;
+            var prev = sel.value;
+            var subs = getCurriculumSubjectsForClass(classVal, Boolean(onlyTeacherAssigned));
+            var html = '<option value="">' + esc(emptyLabel || '-- বিষয় নির্বাচন করুন --') + '</option>';
+            html += subs.map(function (s) {
+                return '<option value="' + esc(s.name) + '" data-fullmarks="' + esc(s.fullMarks) + '" data-passmarks="' + esc(s.passMarks) + '">' + esc(s.name) + ' (' + bnNum(s.fullMarks) + ')</option>';
+            }).join('');
+            sel.innerHTML = html;
+            if (prev && subs.some(function (s) { return s.name === prev; })) {
+                sel.value = prev;
+            }
+        }
+
+        function onCurriculumClassSelectChange(classSelectId, subjectSelectId, emptySubLabel, onlyTeacherAssigned, afterFn) {
+            var clsSel = document.getElementById(classSelectId);
+            var clsVal = clsSel ? clsSel.value : '';
+            populateCurriculumSubjectDropdown(subjectSelectId, clsVal, emptySubLabel, onlyTeacherAssigned);
+            if (typeof afterFn === 'function') afterFn();
+        }
+
+        function syncSuggestionFullMarks() {
+            var clsSel = document.getElementById('sugClass');
+            var subSel = document.getElementById('sugSubject');
+            var marksEl = document.getElementById('sugMarks');
+            if (!marksEl) return;
+            var subs = getCurriculumSubjectsForClass(clsSel ? clsSel.value : '', false);
+            var matched = subs.find(function (s) { return s.name === (subSel ? subSel.value : ''); });
+            marksEl.value = bnNum(matched ? matched.fullMarks : 100);
+        }
+
+        function initCurriculumFormDropdowns() {
+            populateClassSelectEl('lpClass', '-- শ্রেণি নির্বাচন করুন --');
+            populateCurriculumSubjectDropdown('lpSubject', document.getElementById('lpClass')?.value || '', '-- বিষয় নির্বাচন করুন --', false);
+
+            populateClassSelectEl('remClass', '-- শ্রেণি নির্বাচন (ঐচ্ছিক) --');
+            populateCurriculumSubjectDropdown('remSubject', document.getElementById('remClass')?.value || '', '-- বিষয় নির্বাচন (ঐচ্ছিক) --', false);
+
+            populateClassSelectEl('sylClass', '-- শ্রেণি নির্বাচন করুন --');
+            populateCurriculumSubjectDropdown('sylSubject', document.getElementById('sylClass')?.value || '', '-- বিষয় নির্বাচন করুন --', false);
+
+            populateClassSelectEl('sugClass', '-- শ্রেণি নির্বাচন করুন --');
+            populateCurriculumSubjectDropdown('sugSubject', document.getElementById('sugClass')?.value || '', '-- বিষয় নির্বাচন করুন --', false);
+            syncSuggestionFullMarks();
+        }
+
+        function countFilledExtendedProfile(ext) {
+            var p = ext && typeof ext === 'object' ? ext : {};
+            var filled = 0;
+            EXT_PROFILE_KEYS.forEach(function (k) {
+                if (String(p[k] || '').trim()) filled++;
+            });
+            return filled;
+        }
+
+        function renderExtendedProfileForm() {
+            var ext = (STATE.teacher && STATE.teacher.extendedProfile) || {};
+            EXT_PROFILE_KEYS.forEach(function (k) {
+                var el = document.getElementById('ext_' + k);
+                if (el) el.value = ext[k] || '';
+            });
+            var filled = countFilledExtendedProfile(ext);
+            var progEl = document.getElementById('extProfileProgressChip');
+            if (progEl) progEl.textContent = bnNum(filled) + ' / ' + bnNum(EXT_PROFILE_KEYS.length) + ' পূরণকৃত';
+            var updEl = document.getElementById('extProfileUpdatedAt');
+            if (updEl) {
+                updEl.textContent = ext.updatedAt
+                    ? ('সর্বশেষ আপডেট: ' + String(ext.updatedAt).slice(0, 10))
+                    : 'সর্বশেষ আপডেট: এখনো সংরক্ষণ করা হয়নি';
+            }
         }
 
         function renderOverview() {
@@ -1252,7 +1715,12 @@
             document.getElementById('profileDesg').textContent = t.designation || '—';
             document.getElementById('profileIndex').textContent = 'ইনডেক্স নং: ' + (t.index_no || '—');
             document.getElementById('profileMobile').textContent = t.mobile || '—';
-            document.getElementById('profileMpo').textContent = t.mpo_date || '—';
+            var extMpo = (t.extendedProfile && t.extendedProfile.mpoDate) || t.mpo_date || '—';
+            document.getElementById('profileMpo').textContent = extMpo;
+
+            var extFilled = countFilledExtendedProfile(t.extendedProfile);
+            var sumChip = document.getElementById('profileExtSummary');
+            if (sumChip) sumChip.textContent = bnNum(extFilled) + ' / ' + bnNum(EXT_PROFILE_KEYS.length) + 'টি পূরণকৃত';
 
             var subs = Array.isArray(t.assignedSubjects) ? t.assignedSubjects : [];
             document.getElementById('profileSubjects').innerHTML = subs.length
@@ -1347,7 +1815,9 @@
             var lp = (STATE.lessonPlans || []).find(function (x) { return x.id === id; });
             if (!lp) return;
             document.getElementById('lpId').value = lp.id;
+            populateClassSelectEl('lpClass', '-- শ্রেণি নির্বাচন করুন --');
             document.getElementById('lpClass').value = lp.className || '';
+            populateCurriculumSubjectDropdown('lpSubject', document.getElementById('lpClass').value, '-- বিষয় নির্বাচন করুন --', false);
             document.getElementById('lpSubject').value = lp.subject || '';
             document.getElementById('lpTopic').value = lp.topic || '';
             document.getElementById('lpDate').value = lp.targetDate || '';
@@ -1361,6 +1831,8 @@
         function resetLessonForm() {
             document.getElementById('lessonForm').reset();
             document.getElementById('lpId').value = '';
+            populateClassSelectEl('lpClass', '-- শ্রেণি নির্বাচন করুন --');
+            populateCurriculumSubjectDropdown('lpSubject', '', '-- বিষয় নির্বাচন করুন --', false);
             document.getElementById('lpFormTitle').textContent = 'পাঠ পরিকল্পনা যুক্ত করুন';
             document.getElementById('lpResetBtn').hidden = true;
         }
@@ -1389,19 +1861,13 @@
         function renderStudentsFilters() {
             var sel = document.getElementById('studentClassFilter');
             var prev = sel.value;
-            var names = new Set();
-            Object.values(STATE.classMap || {}).forEach(function (c) {
-                if (c && c.name) names.add(c.name);
-            });
-            (STATE.students || []).forEach(function (s) {
-                if (s.className) names.add(s.className);
-            });
-            var opts = ['<option value="">শ্রেণি নির্বাচন করুন</option>'];
-            Array.from(names).forEach(function (cn) {
-                opts.push('<option value="' + esc(cn) + '">' + esc(cn) + '</option>');
+            var classes = getCurriculumClassesList();
+            var opts = ['<option value="">সকল সক্রিয় শ্রেণি</option>'];
+            classes.forEach(function (c) {
+                opts.push('<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>');
             });
             sel.innerHTML = opts.join('');
-            if (prev) sel.value = prev;
+            if (prev && classes.some(function (c) { return c.name === prev; })) sel.value = prev;
         }
 
         var stuDirLoadingCls = '';
@@ -1472,18 +1938,8 @@
         }
 
         function getAvailableClassListForTeacher() {
-            var mapEntries = Object.keys(STATE.classMap || {}).map(function (k) {
-                return { classId: k, className: STATE.classMap[k].name || k };
-            });
-            (STATE.exams || []).forEach(function (ex) {
-                if (ex.className && !mapEntries.some(function (c) { return c.className === ex.className || (ex.classId && c.classId === ex.classId); })) {
-                    mapEntries.push({ classId: ex.classId || '', className: ex.className });
-                }
-            });
-            (STATE.students || []).forEach(function (st) {
-                if (st.className && !mapEntries.some(function (c) { return c.className === st.className || (st.classId && c.classId === st.classId); })) {
-                    mapEntries.push({ classId: st.classId || '', className: st.className });
-                }
+            var mapEntries = getCurriculumClassesList().map(function (c) {
+                return { classId: c.id, className: c.name };
             });
 
             var assigned = (STATE.teacher && Array.isArray(STATE.teacher.assignedClasses)) ? STATE.teacher.assignedClasses : [];
@@ -1499,26 +1955,70 @@
             return filtered.length ? filtered : mapEntries;
         }
 
-        function initEvaluationSelectors() {
+        function populateEvalSubjectsForClass(classId, className) {
+            var subSel = document.getElementById('evalSubjectSelect');
+            if (!subSel) return;
+            var prevSub = subSel.value;
+            var subs = getCurriculumSubjectsForClass(classId || className, true);
+            if (!subs.length) {
+                subSel.innerHTML = '<option value="">এই শ্রেণিতে আপনার নির্ধারিত বিষয় নেই</option>';
+                document.getElementById('evalFullMarks').value = 100;
+                return;
+            }
+            subSel.innerHTML = subs.map(function (s) {
+                return '<option value="' + esc(s.name) + '" data-fullmarks="' + esc(s.fullMarks) + '" data-passmarks="' + esc(s.passMarks) + '">' + esc(s.name) + ' (' + bnNum(s.fullMarks) + ')</option>';
+            }).join('');
+            if (prevSub && subs.some(function (s) { return s.name === prevSub; })) {
+                subSel.value = prevSub;
+            }
+            syncEvalFullMarks();
+        }
+
+        function syncEvalFullMarks() {
             var clsSel = document.getElementById('evalClassSelect');
             var subSel = document.getElementById('evalSubjectSelect');
+            var opt = clsSel && clsSel.options[clsSel.selectedIndex];
+            var classId = (clsSel && clsSel.value) || '';
+            var className = (opt && opt.getAttribute('data-name')) || classId;
+            var subjectName = (subSel && subSel.value) || '';
+            var curSubs = getCurriculumSubjectsForClass(classId || className, false);
+            var curSub = curSubs.find(function (s) { return s.name === subjectName; });
+            var fm = curSub ? curSub.fullMarks : 100;
+            var examName = document.getElementById('evalExamName')?.value || 'বার্ষিক পরীক্ষা';
+            var year = (document.getElementById('evalYear')?.value || '২০২৬').trim();
+            var found = findMatchingExamAndCol(classId, className, examName, year, subjectName);
+            if (!curSub && found.matchCol && Number(found.matchCol.fullMarks) > 0) {
+                fm = Number(found.matchCol.fullMarks);
+            }
+            var fmEl = document.getElementById('evalFullMarks');
+            if (fmEl) fmEl.value = fm;
+            return fm;
+        }
+
+        function initEvaluationSelectors() {
+            var clsSel = document.getElementById('evalClassSelect');
             var classes = getAvailableClassListForTeacher();
             var prevCls = clsSel.value;
             clsSel.innerHTML = classes.map(function (c) {
                 return '<option value="' + esc(c.classId || c.className) + '" data-name="' + esc(c.className) + '">' + esc(c.className) + '</option>';
             }).join('');
-            if (prevCls) clsSel.value = prevCls;
-
-            var subs = (STATE.teacher && Array.isArray(STATE.teacher.assignedSubjects)) ? STATE.teacher.assignedSubjects : [];
-            var prevSub = subSel.value;
-            if (!subs.length) {
-                subSel.innerHTML = '<option value="">বিষয় নির্ধারিত নেই</option>';
-            } else {
-                subSel.innerHTML = subs.map(function (s) {
-                    return '<option value="' + esc(s) + '">' + esc(s) + '</option>';
-                }).join('');
-                if (prevSub && subs.indexOf(prevSub) !== -1) subSel.value = prevSub;
+            if (prevCls && classes.some(function (c) { return (c.classId || c.className) === prevCls; })) {
+                clsSel.value = prevCls;
             }
+            var opt = clsSel.options[clsSel.selectedIndex];
+            populateEvalSubjectsForClass(clsSel.value || '', (opt && opt.getAttribute('data-name')) || clsSel.value || '');
+            loadAutoEvaluationRows();
+        }
+
+        function onEvalClassChange() {
+            var clsSel = document.getElementById('evalClassSelect');
+            var opt = clsSel.options[clsSel.selectedIndex];
+            populateEvalSubjectsForClass(clsSel.value || '', (opt && opt.getAttribute('data-name')) || clsSel.value || '');
+            loadAutoEvaluationRows();
+        }
+
+        function onEvalSubjectChange() {
+            syncEvalFullMarks();
             loadAutoEvaluationRows();
         }
 
@@ -1556,9 +2056,7 @@
             var subjectName = document.getElementById('evalSubjectSelect').value || '';
 
             var found = findMatchingExamAndCol(classId, className, examName, year, subjectName);
-            if (found.matchCol && Number(found.matchCol.fullMarks) > 0) {
-                document.getElementById('evalFullMarks').value = found.matchCol.fullMarks;
-            }
+            syncEvalFullMarks();
 
             var byRoll = new Map();
             // 1) Load students from unified student directory matching this class
@@ -1696,8 +2194,12 @@
 
         function refreshEvalLiveGrades() {
             var fm = Number(document.getElementById('evalFullMarks').value) || 100;
+            var clsSel = document.getElementById('evalClassSelect');
+            var subSel = document.getElementById('evalSubjectSelect');
+            var subOpt = subSel && subSel.options[subSel.selectedIndex];
+            var explicitPass = subOpt ? Number(subOpt.getAttribute('data-passmarks')) : 0;
+            var passLine = explicitPass > 0 ? explicitPass : ((fm * 33) / 100);
             var present = 0, absent = 0, pass = 0, sum = 0;
-            var passLine = (fm * 33) / 100;
             STATE.evalRows.forEach(function (r, idx) {
                 var grade = calcLetterGrade(r.obtainedMark, fm);
                 var cell = document.querySelector('.eval-grade-cell[data-idx="' + idx + '"]');
@@ -1782,8 +2284,10 @@
             document.getElementById('evalYear').value = sub.year || '২০২৬';
             var clsSel = document.getElementById('evalClassSelect');
             if (sub.classId) clsSel.value = sub.classId;
+            var opt = clsSel.options[clsSel.selectedIndex];
+            populateEvalSubjectsForClass(clsSel.value || '', (opt && opt.getAttribute('data-name')) || sub.className || '');
             document.getElementById('evalSubjectSelect').value = sub.subjectName || '';
-            document.getElementById('evalFullMarks').value = sub.fullMarks || 100;
+            syncEvalFullMarks();
             document.getElementById('evalTeacherNote').value = sub.teacherNote || '';
             STATE.evalRows = (sub.entries || []).map(function (e) { return Object.assign({}, e); });
             document.getElementById('evalCancelEditBtn').hidden = false;
@@ -2052,7 +2556,9 @@
             var s = (STATE.syllabusEntries || []).find(function (x) { return x.id === id; });
             if (!s) return;
             document.getElementById('sylId').value = s.id;
+            populateClassSelectEl('sylClass', '-- শ্রেণি নির্বাচন করুন --');
             document.getElementById('sylClass').value = s.className || '';
+            populateCurriculumSubjectDropdown('sylSubject', document.getElementById('sylClass').value, '-- বিষয় নির্বাচন করুন --', false);
             document.getElementById('sylSubject').value = s.subject || '';
             document.getElementById('sylTerm').value = s.examTerm || '';
             document.getElementById('sylPct').value = s.completionPercent || 0;
@@ -2065,6 +2571,8 @@
         function resetSyllabusForm() {
             document.getElementById('syllabusForm').reset();
             document.getElementById('sylId').value = '';
+            populateClassSelectEl('sylClass', '-- শ্রেণি নির্বাচন করুন --');
+            populateCurriculumSubjectDropdown('sylSubject', '', '-- বিষয় নির্বাচন করুন --', false);
             document.getElementById('sylFormTitle').textContent = 'বিষয়ভিত্তিক সিলেবাস যুক্ত করুন';
             document.getElementById('sylResetBtn').hidden = true;
         }
@@ -2123,9 +2631,11 @@
             document.getElementById('sugKind').value = sg.kind || 'suggestion';
             document.getElementById('sugTerm').value = sg.examTerm || '';
             document.getElementById('sugTitle').value = sg.title || '';
+            populateClassSelectEl('sugClass', '-- শ্রেণি নির্বাচন করুন --');
             document.getElementById('sugClass').value = sg.className || '';
+            populateCurriculumSubjectDropdown('sugSubject', document.getElementById('sugClass').value, '-- বিষয় নির্বাচন করুন --', false);
             document.getElementById('sugSubject').value = sg.subject || '';
-            document.getElementById('sugMarks').value = sg.totalMarks || '';
+            syncSuggestionFullMarks();
             document.getElementById('sugDuration').value = sg.duration || '';
             document.getElementById('sugContent').value = sg.content || '';
             document.getElementById('sugFormTitle').textContent = 'প্রশ্নপত্র / সাজেশন এডিট';
@@ -2135,6 +2645,9 @@
         function resetSuggestionForm() {
             document.getElementById('suggestionForm').reset();
             document.getElementById('sugId').value = '';
+            populateClassSelectEl('sugClass', '-- শ্রেণি নির্বাচন করুন --');
+            populateCurriculumSubjectDropdown('sugSubject', '', '-- বিষয় নির্বাচন করুন --', false);
+            syncSuggestionFullMarks();
             document.getElementById('sugFormTitle').textContent = 'প্রশ্নপত্র বা সাজেশন তৈরি';
             document.getElementById('sugResetBtn').hidden = true;
         }
@@ -2277,6 +2790,22 @@
             } catch (err) { showToast(err.message, true); }
         });
 
+        document.getElementById('extProfileForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var payload = {};
+            EXT_PROFILE_KEYS.forEach(function (k) {
+                var el = document.getElementById('ext_' + k);
+                payload[k] = el ? String(el.value || '').trim() : '';
+            });
+            try {
+                var data = await apiJson('/api/teacher/profile', 'POST', payload);
+                if (data.teacher) STATE.teacher = data.teacher;
+                renderExtendedProfileForm();
+                renderOverview();
+                showToast(data.message || 'বিস্তারিত প্রোফাইল তথ্য সংরক্ষিত হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        });
+
         document.getElementById('lessonForm').addEventListener('submit', async function (e) {
             e.preventDefault();
             try {
@@ -2312,6 +2841,8 @@
                 STATE.reminders = data.reminders || [];
                 e.target.reset();
                 document.getElementById('remTime').value = '10:00';
+                populateClassSelectEl('remClass', '-- শ্রেণি নির্বাচন (ঐচ্ছিক) --');
+                populateCurriculumSubjectDropdown('remSubject', '', '-- বিষয় নির্বাচন (ঐচ্ছিক) --', false);
                 renderReminders();
                 renderOverview();
                 showToast('রিমাইন্ডার সেট করা হয়েছে।');

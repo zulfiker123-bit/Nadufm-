@@ -37,9 +37,79 @@ export const COMMON_MADRASAH_SUBJECTS = [
   'পৌরনীতি',
 ];
 
+export const EXTENDED_PROFILE_FIELDS = [
+  // Personal
+  'nidNo',
+  'dob',
+  'bloodGroup',
+  'gender',
+  'religion',
+  'email',
+  'altMobile',
+  'emergencyPhone',
+  'presentAddress',
+  'permanentAddress',
+  // Family & Nominee
+  'fatherName',
+  'motherName',
+  'maritalStatus',
+  'spouseName',
+  'spouseOccupation',
+  'childrenInfo',
+  'nomineeName',
+  'nomineeRelation',
+  'nomineeNid',
+  // Academic
+  'dakhilSsc',
+  'alimHsc',
+  'fazilBachelor',
+  'kamilMasters',
+  'trainingInfo',
+  // Professional / Service
+  'firstJoiningDate',
+  'currentJoiningDate',
+  'ntrcaRegNo',
+  'ntrcaBatch',
+  'previousWorkplace',
+  // MPO & Higher Scale
+  'mpoDate',
+  'mpoSheetCode',
+  'payGrade',
+  'basicPay',
+  'firstHigherScaleDate',
+  'secondHigherScaleDate',
+  'eftStatus',
+  'retirementNote',
+  // Bank Account
+  'bankName',
+  'branchName',
+  'accountType',
+  'accountNumber',
+  'routingNumber',
+];
+
+export function sanitizeExtendedProfileInput(body = {}, existing = {}) {
+  const clean = {};
+  const src = body && typeof body === 'object' ? body : {};
+  const prev = existing && typeof existing === 'object' ? existing : {};
+  for (const key of EXTENDED_PROFILE_FIELDS) {
+    const val = src[key] !== undefined ? src[key] : prev[key];
+    clean[key] = String(val ?? '').trim().slice(0, 300);
+  }
+  if (src.updatedAt !== undefined) {
+    clean.updatedAt = String(src.updatedAt || '');
+  } else if (prev.updatedAt) {
+    clean.updatedAt = String(prev.updatedAt || '');
+  } else {
+    clean.updatedAt = '';
+  }
+  return clean;
+}
+
 function createDefaultTeacherPortalStore() {
   return {
     accounts: {},
+    teacherProfiles: {},
     lessonPlans: [],
     reminders: [],
     syllabusEntries: [],
@@ -59,8 +129,18 @@ export function loadTeacherPortalStore() {
     }
     const raw = fs.readFileSync(STORE_PATH, 'utf8');
     const parsed = JSON.parse(raw);
+    const rawProfiles = parsed?.teacherProfiles && typeof parsed.teacherProfiles === 'object'
+      ? parsed.teacherProfiles
+      : {};
+    const teacherProfiles = {};
+    for (const [tid, prof] of Object.entries(rawProfiles)) {
+      if (prof && typeof prof === 'object') {
+        teacherProfiles[tid] = sanitizeExtendedProfileInput(prof);
+      }
+    }
     return {
       accounts: parsed?.accounts && typeof parsed.accounts === 'object' ? parsed.accounts : {},
+      teacherProfiles,
       lessonPlans: Array.isArray(parsed?.lessonPlans) ? parsed.lessonPlans : [],
       reminders: Array.isArray(parsed?.reminders) ? parsed.reminders : [],
       syllabusEntries: Array.isArray(parsed?.syllabusEntries) ? parsed.syllabusEntries : [],
@@ -241,7 +321,7 @@ export function isClassAllowedForTeacher(account, exam) {
   });
 }
 
-export function sanitizeTeacherPublicProfile(teacher, account) {
+export function sanitizeTeacherPublicProfile(teacher, account, extendedProfile = {}) {
   return {
     id: teacher.id,
     name: teacher.name || '',
@@ -258,5 +338,6 @@ export function sanitizeTeacherPublicProfile(teacher, account) {
       : DEFAULT_CASUAL_LEAVE_QUOTA,
     hasPassword: Boolean(account?.passwordHash),
     isActive: account?.isActive !== false,
+    extendedProfile: sanitizeExtendedProfileInput(extendedProfile || {}),
   };
 }

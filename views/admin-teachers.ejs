@@ -18,8 +18,9 @@
         .card h2 { font-size: 1.06rem; font-weight: 700; color: #14532d; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(15,23,42,0.08); }
         .field { margin-bottom: 12px; }
         .field label { display: block; font-size: 0.86rem; font-weight: 600; color: #334155; margin-bottom: 4px; }
-        .field input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid rgba(15,23,42,0.14); border-radius: 9px; background: #f8faf9; font-family: inherit; font-size: 0.92rem; outline: none; }
-        .field input:focus { border-color: #15803d; background: #fff; }
+        .field input, .field select { width: 100%; height: 40px; padding: 0 12px; border: 1px solid rgba(15,23,42,0.14); border-radius: 9px; background: #f8faf9; font-family: inherit; font-size: 0.92rem; outline: none; }
+        .field input:focus, .field select:focus { border-color: #15803d; background: #fff; }
+        .field input[readonly] { background: #f1f5f9; color: #0f172a; cursor: default; }
         .btn { min-height: 42px; padding: 0 16px; border: 1px solid transparent; border-radius: 10px; font-family: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s ease, filter 0.14s ease; }
         .btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
         .btn:active { transform: translateY(2px); }
@@ -34,10 +35,11 @@
         th { background: #f8faf9; color: #14532d; text-align: left; padding: 11px 12px; border-bottom: 1px solid rgba(15,23,42,0.09); white-space: nowrap; }
         td { padding: 10px 12px; border-bottom: 1px solid rgba(15,23,42,0.06); vertical-align: middle; }
         .avatar { width: 38px; height: 38px; border-radius: 8px; object-fit: cover; border: 1px solid rgba(15,23,42,0.1); }
-        .act-group { display: flex; gap: 6px; justify-content: flex-end; }
-        .act-btn { padding: 5px 11px; border-radius: 8px; border: 1px solid transparent; font-family: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: transform 0.13s ease, box-shadow 0.13s ease; }
+        .act-group { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+        .act-btn { padding: 5px 10px; border-radius: 8px; border: 1px solid transparent; font-family: inherit; font-size: 0.81rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: transform 0.13s ease, box-shadow 0.13s ease; }
         .act-btn:hover { transform: translateY(-1px); }
         .act-btn:active { transform: translateY(1px); }
+        .act-prof { background: linear-gradient(180deg, #faf5ff 0%, #f3e8ff 100%); color: #6b21a8; border-color: #d8b4fe; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(107, 33, 168, 0.14); }
         .act-edit { background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%); color: #1d4ed8; border-color: #93c5fd; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(29, 78, 216, 0.16); }
         .act-acc { background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%); color: #15803d; border-color: #86efac; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(21, 128, 61, 0.16); }
         .act-del { background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%); color: #b91c1c; border-color: #fca5a5; box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(185, 28, 28, 0.16); }
@@ -68,7 +70,12 @@
         .field textarea { width: 100%; min-height: 66px; padding: 8px 12px; border: 1px solid rgba(15,23,42,0.14); border-radius: 9px; background: #f8faf9; font-family: inherit; font-size: 0.9rem; outline: none; resize: vertical; }
         .field textarea:focus { border-color: #15803d; background: #fff; }
         .btn-warn { background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%); color: #b91c1c; border-color: #fca5a5; }
-        @media (max-width: 920px) { .wrap { grid-template-columns: 1fr; } }
+        .prof-sec { margin-bottom: 14px; border: 1px solid rgba(15,23,42,0.08); border-radius: 10px; padding: 12px; background: #f8faf9; }
+        .prof-sec h4 { font-size: 0.94rem; color: #14532d; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(15,23,42,0.08); }
+        .prof-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+        .prof-item .k { font-size: 0.78rem; color: #64748b; }
+        .prof-item .v { font-size: 0.9rem; font-weight: 600; color: #0f172a; word-break: break-word; }
+        @media (max-width: 920px) { .wrap { grid-template-columns: 1fr; } .prof-grid { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
@@ -93,8 +100,13 @@
                     <input type="text" id="tDesg" required placeholder="যেমন: সহকারি শিক্ষক">
                 </div>
                 <div class="field">
-                    <label for="tSubject">বিষয় / শাখা</label>
-                    <input type="text" id="tSubject" placeholder="যেমন: আরবি / বাংলা">
+                    <label for="tSubject">মূল বিষয় (পাঠ্যক্রম থেকে)</label>
+                    <select id="tSubject">
+                        <option value="">নির্বাচন করুন (ঐচ্ছিক)</option>
+                        <% (typeof academicSubjects !== 'undefined' && academicSubjects ? academicSubjects : []).forEach(function (sub) { %>
+                            <option value="<%= sub.name %>"><%= sub.name %></option>
+                        <% }); %>
+                    </select>
                 </div>
                 <div class="field">
                     <label for="tIndex">ইনডেক্স নম্বর</label>
@@ -202,13 +214,13 @@
                     <input type="password" id="accPassword" placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড">
                 </div>
                 <div class="field">
-                    <label for="accSubjects">নম্বর আপডেটের অনুমোদিত বিষয়সমূহ (একাধিক বিষয় ক্লিক করুন বা কমা দিয়ে লিখুন)</label>
-                    <input type="text" id="accSubjects" placeholder="যেমন: কুরআন মাজিদ ও তাজভিদ, আরবি ১ম পত্র, বাংলা">
+                    <label for="accSubjects">নম্বর আপডেটের অনুমোদিত বিষয়সমূহ (নিচের তালিকা থেকে নির্বাচন করুন)</label>
+                    <input type="text" id="accSubjects" readonly placeholder="নিচের তালিকা থেকে বিষয় ক্লিক করুন">
                     <div id="subjectChipList" class="chip-picker" aria-label="বিষয় নির্বাচন"></div>
                 </div>
                 <div class="field">
                     <label for="accClasses">অনুমোদিত শ্রেণিসমূহ (সব শ্রেণির অনুমতির জন্য ফাঁকা রাখুন)</label>
-                    <input type="text" id="accClasses" placeholder="যেমন: দাখিল ৮ম, দাখিল ৯ম">
+                    <input type="text" id="accClasses" readonly placeholder="সব শ্রেণি (অথবা নিচ থেকে ক্লিক করুন)">
                     <div id="classChipList" class="chip-picker" aria-label="শ্রেণি নির্বাচন"></div>
                 </div>
                 <div class="field">
@@ -259,10 +271,21 @@
         </div>
     </div>
 
+    <div id="profileModalBg" class="modal-bg" hidden onclick="closeProfileModal()">
+        <div class="modal-box modal-lg" onclick="event.stopPropagation()">
+            <h3 id="profModalTitle">শিক্ষকের বিস্তারিত প্রোফাইল</h3>
+            <div id="profModalBody"></div>
+            <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                <button type="button" class="btn btn-cancel" style="display:inline-flex; width:auto; margin-top:0;" onclick="closeProfileModal()">বন্ধ করুন</button>
+            </div>
+        </div>
+    </div>
+
     <script src="/offline-sync.js"></script>
     <script>
         let teachers = <%- JSON.stringify(teachers || []).replace(/</g, '\\u003c') %>;
         let accountsMeta = <%- JSON.stringify(typeof accountsMeta !== 'undefined' ? accountsMeta : {}).replace(/</g, '\\u003c') %>;
+        const extendedProfiles = <%- JSON.stringify(typeof extendedProfiles !== 'undefined' ? extendedProfiles : {}).replace(/</g, '\\u003c') %>;
         let leaveRequests = <%- JSON.stringify(typeof leaveRequests !== 'undefined' ? leaveRequests : []).replace(/</g, '\\u003c') %>;
         let markSubmissions = <%- JSON.stringify(typeof markSubmissions !== 'undefined' ? markSubmissions : []).replace(/</g, '\\u003c') %>;
         const classMapData = <%- JSON.stringify(typeof classMap !== 'undefined' ? classMap : {}).replace(/</g, '\\u003c') %>;
@@ -325,6 +348,7 @@
                         </td>
                         <td>
                             <div class="act-group">
+                                <button type="button" class="act-btn act-prof" onclick="openProfileModal('${esc(t.id)}')">প্রোফাইল</button>
                                 <button type="button" class="act-btn act-acc" onclick="openAccountModal('${esc(t.id)}')">অ্যাকাউন্ট</button>
                                 <button type="button" class="act-btn act-edit" onclick="editTeacher('${esc(t.id)}')">এডিট</button>
                                 <button type="button" class="act-btn act-del" onclick="deleteTeacher('${esc(t.id)}')">ডিলিট</button>
@@ -354,23 +378,26 @@
             const box = document.getElementById('subjectChipList');
             const inp = document.getElementById('accSubjects');
             if (!box || !inp) return;
-            const selected = parseCommaTokens(inp.value);
+            const pool = Array.from(new Set(commonSubjects || []));
+            const poolMap = new Map(pool.map(s => [String(s).toLowerCase(), s]));
+            const selected = parseCommaTokens(inp.value).filter(s => poolMap.has(String(s).toLowerCase()));
+            inp.value = selected.map(s => poolMap.get(String(s).toLowerCase()) || s).join(', ');
             const selectedLower = new Set(selected.map(s => s.toLowerCase()));
-            const pool = Array.from(new Set([].concat(commonSubjects || [], selected)));
-            box.innerHTML = pool.map(sub => {
+            box.innerHTML = pool.length ? pool.map(sub => {
                 const isAct = selectedLower.has(String(sub).toLowerCase());
                 return `<button type="button" class="chip-btn${isAct ? ' active' : ''}" data-chip-sub="${esc(sub)}">${esc(sub)}</button>`;
-            }).join('');
+            }).join('') : '<span style="font-size:0.82rem; color:#64748b;">পাঠ্যক্রমে কোনো সক্রিয় বিষয় নেই।</span>';
         }
 
         function renderClassChips() {
             const box = document.getElementById('classChipList');
             const inp = document.getElementById('accClasses');
             if (!box || !inp) return;
-            const selected = parseCommaTokens(inp.value);
+            const pool = Array.from(new Set(Object.values(classMapData || {}).map(c => c && c.name).filter(Boolean)));
+            const poolMap = new Map(pool.map(c => [String(c).toLowerCase(), c]));
+            const selected = parseCommaTokens(inp.value).filter(c => poolMap.has(String(c).toLowerCase()));
+            inp.value = selected.map(c => poolMap.get(String(c).toLowerCase()) || c).join(', ');
             const selectedLower = new Set(selected.map(s => s.toLowerCase()));
-            const classNames = Object.values(classMapData || {}).map(c => c && c.name).filter(Boolean);
-            const pool = Array.from(new Set([].concat(classNames, selected)));
             const allResetBtn = `<button type="button" class="chip-btn${selected.length === 0 ? ' active' : ''}" data-chip-cls-all="1">সব শ্রেণি (উন্মুক্ত)</button>`;
             box.innerHTML = allResetBtn + pool.map(cls => {
                 const isAct = selectedLower.has(String(cls).toLowerCase());
@@ -410,9 +437,6 @@
             renderClassChips();
         });
 
-        document.getElementById('accSubjects').addEventListener('input', renderSubjectChips);
-        document.getElementById('accClasses').addEventListener('input', renderClassChips);
-
         function openAccountModal(teacherId) {
             const t = teachers.find(x => String(x.id) === String(teacherId));
             if (!t) return;
@@ -430,6 +454,105 @@
             renderSubjectChips();
             renderClassChips();
             document.getElementById('accountModalBg').hidden = false;
+        }
+
+        function openProfileModal(teacherId) {
+            const t = teachers.find(x => String(x.id) === String(teacherId));
+            if (!t) return;
+            const p = extendedProfiles[t.id] || {};
+            document.getElementById('profModalTitle').textContent = `${t.name || 'শিক্ষক'} (${t.designation || ''}) — বিস্তারিত প্রোফাইল`;
+            const sections = [
+                {
+                    title: '১. ব্যক্তিগত তথ্য',
+                    items: [
+                        ['জাতীয় পরিচয়পত্র (NID)', p.nidNo],
+                        ['জন্ম তারিখ', p.dob],
+                        ['রক্তের গ্রুপ', p.bloodGroup],
+                        ['লিঙ্গ', p.gender],
+                        ['ধর্ম', p.religion],
+                        ['ইমেইল', p.email],
+                        ['বিকল্প মোবাইল', p.altMobile],
+                        ['জরুরি যোগাযোগ', p.emergencyPhone],
+                        ['বর্তমান ঠিকানা', p.presentAddress],
+                        ['স্থায়ী ঠিকানা', p.permanentAddress],
+                    ],
+                },
+                {
+                    title: '২. পারিবারিক ও নমিনি তথ্য',
+                    items: [
+                        ['পিতার নাম', p.fatherName],
+                        ['মাতার নাম', p.motherName],
+                        ['বৈবাহিক অবস্থা', p.maritalStatus],
+                        ['স্বামী / স্ত্রীর নাম', p.spouseName],
+                        ['স্বামী / স্ত্রীর পেশা', p.spouseOccupation],
+                        ['সন্তান সংক্রান্ত তথ্য', p.childrenInfo],
+                        ['নমিনির নাম', p.nomineeName],
+                        ['নমিনির সম্পর্ক', p.nomineeRelation],
+                        ['নমিনির NID', p.nomineeNid],
+                    ],
+                },
+                {
+                    title: '৩. একাডেমিক যোগ্যতা',
+                    items: [
+                        ['দাখিল / এসএসসি', p.dakhilSsc],
+                        ['আলিম / এইচএসসি', p.alimHsc],
+                        ['ফাজিল / স্নাতক', p.fazilBachelor],
+                        ['কামিল / স্নাতকোত্তর', p.kamilMasters],
+                        ['প্রশিক্ষণ (B.Ed/BMTTI ইত্যাদি)', p.trainingInfo],
+                    ],
+                },
+                {
+                    title: '৪. পেশাগত ও চাকরি সংক্রান্ত তথ্য',
+                    items: [
+                        ['প্রথম যোগদানের তারিখ', p.firstJoiningDate],
+                        ['বর্তমান প্রতিষ্ঠানে যোগদান', p.currentJoiningDate],
+                        ['NTRCA নিবন্ধন নম্বর', p.ntrcaRegNo],
+                        ['NTRCA ব্যাচ / সন', p.ntrcaBatch],
+                        ['পূর্ববর্তী কর্মস্থল', p.previousWorkplace],
+                    ],
+                },
+                {
+                    title: '৫. এমপিওভুক্তি ও উচ্চতর স্কেল',
+                    items: [
+                        ['এমপিওভুক্তির তারিখ', p.mpoDate || t.mpo_date],
+                        ['এমপিও শিট কোড / ইনডেক্স', p.mpoSheetCode || t.index_no],
+                        ['বেতন কোড / গ্রেড', p.payGrade],
+                        ['মূল বেতন (Basic Pay)', p.basicPay],
+                        ['১ম উচ্চতর স্কেল তারিখ', p.firstHigherScaleDate],
+                        ['২য় উচ্চতর স্কেল তারিখ', p.secondHigherScaleDate],
+                        ['EFT অবস্থা', p.eftStatus],
+                        ['অবসর / মন্তব্য', p.retirementNote],
+                    ],
+                },
+                {
+                    title: '৬. ব্যাংক একাউন্ট তথ্য',
+                    items: [
+                        ['ব্যাংকের নাম', p.bankName],
+                        ['শাখার নাম', p.branchName],
+                        ['হিসাবের ধরন', p.accountType],
+                        ['একাউন্ট নম্বর', p.accountNumber],
+                        ['রাউটিং নম্বর', p.routingNumber],
+                    ],
+                },
+            ];
+            document.getElementById('profModalBody').innerHTML = sections.map(sec => `
+                <div class="prof-sec">
+                    <h4>${esc(sec.title)}</h4>
+                    <div class="prof-grid">
+                        ${sec.items.map(([k, v]) => `
+                            <div class="prof-item">
+                                <div class="k">${esc(k)}</div>
+                                <div class="v">${esc(v || '—')}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('profileModalBg').hidden = false;
+        }
+
+        function closeProfileModal() {
+            document.getElementById('profileModalBg').hidden = true;
         }
 
         function closeAccountModal() {
@@ -718,7 +841,9 @@
             document.getElementById('teacherId').value = t.id;
             document.getElementById('tName').value = t.name || '';
             document.getElementById('tDesg').value = t.designation || '';
-            document.getElementById('tSubject').value = t.subject || '';
+            const subSel = document.getElementById('tSubject');
+            const matchedSub = Array.from(subSel.options).find(o => o.value === (t.subject || ''));
+            subSel.value = matchedSub ? matchedSub.value : '';
             document.getElementById('tIndex').value = t.index_no || '';
             document.getElementById('tMpo').value = t.mpo_date || '';
             document.getElementById('tMobile').value = t.mobile || '';
