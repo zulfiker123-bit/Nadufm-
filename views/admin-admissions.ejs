@@ -154,21 +154,10 @@
                     <div class="field">
                         <label for="edit_student_class">ভর্তিচ্ছু শ্রেণি</label>
                         <select id="edit_student_class">
-                            <option value="প্রথম">প্রথম শ্রেণি</option>
-                            <option value="দ্বিতীয়">দ্বিতীয় শ্রেণি</option>
-                            <option value="তৃতীয়">তৃতীয় শ্রেণি</option>
-                            <option value="চতুর্থ">চতুর্থ শ্রেণি</option>
-                            <option value="পঞ্চম">পঞ্চম শ্রেণি</option>
-                            <option value="ষষ্ঠ">ষষ্ঠ শ্রেণি</option>
-                            <option value="সপ্তম">সপ্তম শ্রেণি</option>
-                            <option value="অষ্টম">অষ্টম শ্রেণি</option>
-                            <option value="নবম">নবম শ্রেণি</option>
-                            <option value="দশম">দশম শ্রেণি</option>
-                            <option value="আলিম ১ম বর্ষ">আলিম ১ম বর্ষ</option>
-                            <option value="আলিম ২য় বর্ষ">আলিম ২য় বর্ষ</option>
-                            <option value="ফাজিল ১ম বর্ষ">ফাজিল ১ম বর্ষ</option>
-                            <option value="ফাজিল ২য় বর্ষ">ফাজিল ২য় বর্ষ</option>
-                            <option value="ফাজিল ৩য় বর্ষ">ফাজিল ৩য় বর্ষ</option>
+                            <option value="">-- শ্রেণি নির্বাচন করুন --</option>
+                            <% Object.values(classMap || {}).forEach(function(cls) { if (cls && cls.name) { %>
+                            <option value="<%= cls.name %>"><%= cls.name %></option>
+                            <% } }); %>
                         </select>
                     </div>
                     <div class="field">

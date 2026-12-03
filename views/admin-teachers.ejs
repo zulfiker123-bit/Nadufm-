@@ -18,8 +18,8 @@
         .card h2 { font-size: 1.06rem; font-weight: 700; color: #14532d; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(15,23,42,0.08); }
         .field { margin-bottom: 12px; }
         .field label { display: block; font-size: 0.86rem; font-weight: 600; color: #334155; margin-bottom: 4px; }
-        .field input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid rgba(15,23,42,0.14); border-radius: 9px; background: #f8faf9; font-family: inherit; font-size: 0.92rem; outline: none; }
-        .field input:focus { border-color: #15803d; background: #fff; }
+        .field input, .field select { width: 100%; height: 40px; padding: 0 12px; border: 1px solid rgba(15,23,42,0.14); border-radius: 9px; background: #f8faf9; font-family: inherit; font-size: 0.92rem; outline: none; }
+        .field input:focus, .field select:focus { border-color: #15803d; background: #fff; }
         .btn { min-height: 42px; padding: 0 16px; border: 1px solid transparent; border-radius: 10px; font-family: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s ease, filter 0.14s ease; }
         .btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
         .btn:active { transform: translateY(2px); }
@@ -99,7 +99,9 @@
                 </div>
                 <div class="field">
                     <label for="tSubject">বিষয় / শাখা</label>
-                    <input type="text" id="tSubject" placeholder="যেমন: আরবি / বাংলা">
+                    <select id="tSubject">
+                        <option value="">-- বিষয় নির্বাচন করুন --</option>
+                    </select>
                 </div>
                 <div class="field">
                     <label for="tIndex">ইনডেক্স নম্বর</label>
@@ -207,13 +209,13 @@
                     <input type="password" id="accPassword" placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড">
                 </div>
                 <div class="field">
-                    <label for="accSubjects">নম্বর আপডেটের অনুমোদিত বিষয়সমূহ (একাধিক বিষয় ক্লিক করুন বা কমা দিয়ে লিখুন)</label>
-                    <input type="text" id="accSubjects" placeholder="যেমন: কুরআন মাজিদ ও তাজভিদ, আরবি ১ম পত্র, বাংলা">
+                    <label>নম্বর আপডেটের অনুমোদিত বিষয়সমূহ (ড্রপডাউন/তালিকা থেকে ক্লিক করুন)</label>
+                    <input type="hidden" id="accSubjects">
                     <div id="subjectChipList" class="chip-picker" aria-label="বিষয় নির্বাচন"></div>
                 </div>
                 <div class="field">
-                    <label for="accClasses">অনুমোদিত শ্রেণিসমূহ (সব শ্রেণির অনুমতির জন্য ফাঁকা রাখুন)</label>
-                    <input type="text" id="accClasses" placeholder="যেমন: দাখিল ৮ম, দাখিল ৯ম">
+                    <label>অনুমোদিত শ্রেণিসমূহ (সব শ্রেণির অনুমতির জন্য "সব শ্রেণি" নির্বাচন করুন)</label>
+                    <input type="hidden" id="accClasses">
                     <div id="classChipList" class="chip-picker" aria-label="শ্রেণি নির্বাচন"></div>
                 </div>
                 <div class="field">
@@ -366,6 +368,19 @@
                 .filter(Boolean);
         }
 
+        function renderTeacherSubjectSelect(selectedVal) {
+            const sel = document.getElementById('tSubject');
+            if (!sel) return;
+            const cur = String(selectedVal !== undefined ? selectedVal : sel.value || '').trim();
+            const baseOptions = Array.from(new Set([].concat(commonSubjects || [], ['সকল বিষয়', 'প্রশাসনিক / কর্মচারী'])));
+            if (cur && !baseOptions.includes(cur)) {
+                baseOptions.unshift(cur);
+            }
+            sel.innerHTML = '<option value="">-- বিষয় নির্বাচন করুন --</option>'
+                + baseOptions.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+            if (cur) sel.value = cur;
+        }
+
         function renderSubjectChips() {
             const box = document.getElementById('subjectChipList');
             const inp = document.getElementById('accSubjects');
@@ -373,10 +388,12 @@
             const selected = parseCommaTokens(inp.value);
             const selectedLower = new Set(selected.map(s => s.toLowerCase()));
             const pool = Array.from(new Set([].concat(commonSubjects || [], selected)));
-            box.innerHTML = pool.map(sub => {
-                const isAct = selectedLower.has(String(sub).toLowerCase());
-                return `<button type="button" class="chip-btn${isAct ? ' active' : ''}" data-chip-sub="${esc(sub)}">${esc(sub)}</button>`;
-            }).join('');
+            box.innerHTML = pool.length
+                ? pool.map(sub => {
+                    const isAct = selectedLower.has(String(sub).toLowerCase());
+                    return `<button type="button" class="chip-btn${isAct ? ' active' : ''}" data-chip-sub="${esc(sub)}">${esc(sub)}</button>`;
+                }).join('')
+                : '<span style="font-size:0.82rem; color:#64748b;">আগে "বিষয়, শ্রেণি ও পূর্ণমান" থেকে বিষয় নির্ধারণ করুন।</span>';
         }
 
         function renderClassChips() {
@@ -425,9 +442,6 @@
             inp.value = list.join(', ');
             renderClassChips();
         });
-
-        document.getElementById('accSubjects').addEventListener('input', renderSubjectChips);
-        document.getElementById('accClasses').addEventListener('input', renderClassChips);
 
         function openAccountModal(teacherId) {
             const t = teachers.find(x => String(x.id) === String(teacherId));
@@ -812,7 +826,7 @@
             document.getElementById('teacherId').value = t.id;
             document.getElementById('tName').value = t.name || '';
             document.getElementById('tDesg').value = t.designation || '';
-            document.getElementById('tSubject').value = t.subject || '';
+            renderTeacherSubjectSelect(t.subject || '');
             document.getElementById('tIndex').value = t.index_no || '';
             document.getElementById('tMpo').value = t.mpo_date || '';
             document.getElementById('tMobile').value = t.mobile || '';
@@ -826,6 +840,7 @@
         function resetForm() {
             document.getElementById('teacherForm').reset();
             document.getElementById('teacherId').value = '';
+            renderTeacherSubjectSelect('');
             document.getElementById('formHeading').textContent = 'নতুন শিক্ষক / কর্মচারী যুক্ত করুন';
             document.getElementById('saveBtn').textContent = 'সংরক্ষণ করুন';
             document.getElementById('cancelEditBtn').style.display = 'none';
@@ -957,6 +972,7 @@
             }
         });
 
+        renderTeacherSubjectSelect('');
         renderTable();
         renderReviewTable();
         renderAdminLeaves();

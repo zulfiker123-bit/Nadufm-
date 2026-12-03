@@ -1,0 +1,363 @@
+{
+  "students": {
+    "columns": [
+      {
+        "key": "roll",
+        "label": "রোল"
+      },
+      {
+        "key": "id",
+        "label": "আইডি"
+      },
+      {
+        "key": "name_bn",
+        "label": "নাম (বাংলা)"
+      },
+      {
+        "key": "name_en",
+        "label": "নাম (ইংরেজি)"
+      },
+      {
+        "key": "class_name",
+        "label": "শ্রেণি"
+      },
+      {
+        "key": "father_bn",
+        "label": "পিতার নাম"
+      },
+      {
+        "key": "mother_bn",
+        "label": "মাতার নাম"
+      },
+      {
+        "key": "dob",
+        "label": "জন্ম তারিখ"
+      },
+      {
+        "key": "mobile",
+        "label": "মোবাইল"
+      },
+      {
+        "key": "address",
+        "label": "ঠিকানা"
+      }
+    ],
+    "mapping": {
+      "roll": "roll",
+      "id": "id",
+      "name_bn": "name_bn",
+      "name_en": "name_en",
+      "class_name": "class_name",
+      "father_bn": "father_bn",
+      "mother_bn": "mother_bn",
+      "dob": "dob",
+      "mobile": "mobile",
+      "address": "address"
+    },
+    "rows": [],
+    "updatedAt": null
+  },
+  "results": {
+    "activeExamId": "exam_class_6",
+    "exams": {
+      "exam_class_6": {
+        "id": "exam_class_6",
+        "title": "বার্ষিক পরীক্ষা - ষষ্ঠ শ্রেণি",
+        "classId": "6",
+        "className": "ষষ্ঠ",
+        "examName": "বার্ষিক পরীক্ষা",
+        "year": "২০২৬",
+        "passPercent": 33,
+        "maxPromoteFail": 0,
+        "promotionLabel": "বিশেষ বিবেচনায় প্রমোটেড",
+        "columns": [
+          {
+            "key": "roll",
+            "label": "রোল",
+            "isSubject": false,
+            "fullMarks": 0
+          },
+          {
+            "key": "name",
+            "label": "শিক্ষার্থীর নাম",
+            "isSubject": false,
+            "fullMarks": 0
+          },
+          {
+            "key": "father",
+            "label": "পিতার নাম",
+            "isSubject": false,
+            "fullMarks": 0
+          },
+          {
+            "key": "sub_হাদিস_শরিফ",
+            "subjectId": "sub_2",
+            "label": "হাদিস শরিফ (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_আকাইদ_ও_ফিকহ",
+            "subjectId": "sub_3",
+            "label": "আকাইদ ও ফিকহ (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_আরবি_১ম_পত্র",
+            "subjectId": "sub_4",
+            "label": "আরবি ১ম পত্র (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_আরবি_২য়_পত্র",
+            "subjectId": "sub_5",
+            "label": "আরবি ২য় পত্র (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_বাংলা_১ম_পত্র",
+            "subjectId": "sub_6",
+            "label": "বাংলা ১ম পত্র (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_বাংলা_২য়_পত্র",
+            "subjectId": "sub_7",
+            "label": "বাংলা ২য় পত্র (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_bangla",
+            "label": "বাংলা (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "subjectId": "sub_8",
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_ইংরেজি_১ম_পত্র",
+            "subjectId": "sub_9",
+            "label": "ইংরেজি ১ম পত্র (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_ইংরেজি_২য়_পত্র",
+            "subjectId": "sub_10",
+            "label": "ইংরেজি ২য় পত্র (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_english",
+            "label": "ইংরেজি (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "subjectId": "sub_11",
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_math",
+            "label": "গণিত (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "subjectId": "sub_12",
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_সাধারণ_বিজ্ঞান",
+            "subjectId": "sub_13",
+            "label": "সাধারণ বিজ্ঞান (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_ইসলামের_ইতিহাস",
+            "subjectId": "sub_14",
+            "label": "ইসলামের ইতিহাস (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_বাংলাদেশ_ও_বিশ্বপরিচয়",
+            "subjectId": "sub_15",
+            "label": "বাংলাদেশ ও বিশ্বপরিচয় (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_তথ্য_ও_যোগাযোগ_প্রযুক্তি",
+            "subjectId": "sub_16",
+            "label": "তথ্য ও যোগাযোগ প্রযুক্তি (50)",
+            "isSubject": true,
+            "fullMarks": 50,
+            "passMarks": 17,
+            "isOptional": false
+          },
+          {
+            "key": "sub_কৃষিশিক্ষা",
+            "subjectId": "sub_17",
+            "label": "কৃষিশিক্ষা (100) (4th)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": true
+          },
+          {
+            "key": "sub_গার্হস্থ্য_অর্থনীতি",
+            "subjectId": "sub_18",
+            "label": "গার্হস্থ্য অর্থনীতি (100) (4th)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": true
+          },
+          {
+            "key": "sub_পদার্থবিজ্ঞান",
+            "subjectId": "sub_19",
+            "label": "পদার্থবিজ্ঞান (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_রসায়ন",
+            "subjectId": "sub_20",
+            "label": "রসায়ন (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_জীববিজ্ঞান",
+            "subjectId": "sub_21",
+            "label": "জীববিজ্ঞান (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": false
+          },
+          {
+            "key": "sub_উচ্চতর_গণিত",
+            "subjectId": "sub_22",
+            "label": "উচ্চতর গণিত (100) (4th)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": true
+          },
+          {
+            "key": "sub_কুরআন_মাজিদ_ও_তাজবিদ",
+            "subjectId": "sub_1",
+            "label": "কুরআন মাজিদ ও তাজবিদ (100)",
+            "isSubject": true,
+            "fullMarks": 100,
+            "passMarks": 33,
+            "isOptional": false
+          }
+        ],
+        "mapping": {
+          "roll": "roll",
+          "name": "name",
+          "father": "father",
+          "id": "",
+          "group": "",
+          "optionalSubject": ""
+        },
+        "rows": [],
+        "updatedAt": null
+      }
+    }
+  },
+  "documents": {
+    "title": "সকল ডকুমেন্টস ডেটা শিট",
+    "columns": [
+      {
+        "key": "roll",
+        "label": "রোল"
+      },
+      {
+        "key": "reg_no",
+        "label": "রেজিস্ট্রেশন নং"
+      },
+      {
+        "key": "name_bn",
+        "label": "শিক্ষার্থীর নাম"
+      },
+      {
+        "key": "father_bn",
+        "label": "পিতার নাম"
+      },
+      {
+        "key": "mother_bn",
+        "label": "মাতার নাম"
+      },
+      {
+        "key": "class_name",
+        "label": "শ্রেণি"
+      },
+      {
+        "key": "session",
+        "label": "শিক্ষাবর্ষ"
+      },
+      {
+        "key": "dob",
+        "label": "জন্ম তারিখ"
+      },
+      {
+        "key": "gpa",
+        "label": "জিপিএ"
+      },
+      {
+        "key": "remark",
+        "label": "মন্তব্য"
+      }
+    ],
+    "mapping": {
+      "roll": "roll",
+      "reg_no": "reg_no",
+      "name_bn": "name_bn",
+      "father_bn": "father_bn",
+      "mother_bn": "mother_bn",
+      "class_name": "class_name",
+      "session": "session",
+      "dob": "dob",
+      "gpa": "gpa",
+      "remark": "remark"
+    },
+    "rows": [],
+    "updatedAt": null
+  }
+}

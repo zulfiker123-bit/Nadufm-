@@ -23,8 +23,8 @@
         .card h2 { font-size: 1.05rem; font-weight: 700; color: #14532d; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(15,23,42,0.08); }
         .field { margin-bottom: 12px; }
         .field label { display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 4px; }
-        .field input, .field textarea { width: 100%; padding: 9px 11px; border: 1px solid rgba(15,23,42,0.14); border-radius: 9px; background: #f8faf9; font-family: inherit; font-size: 0.91rem; outline: none; }
-        .field input:focus, .field textarea:focus { border-color: #15803d; background: #fff; }
+        .field input, .field select, .field textarea { width: 100%; padding: 9px 11px; border: 1px solid rgba(15,23,42,0.14); border-radius: 9px; background: #f8faf9; font-family: inherit; font-size: 0.91rem; outline: none; }
+        .field input:focus, .field select:focus, .field textarea:focus { border-color: #15803d; background: #fff; }
         .btn-save { width: 100%; min-height: 44px; border: 1px solid #146c34; border-radius: 11px; background: linear-gradient(180deg, #1ea34d 0%, #15803d 100%); color: #fff; font-family: inherit; font-size: 0.94rem; font-weight: 700; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 3.5px 0 #0e5427, 0 6px 14px -3px rgba(21,128,61,0.3); transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s ease, filter 0.14s ease; }
         .btn-save:hover { transform: translateY(-1px); filter: brightness(1.04); }
         .btn-save:active { transform: translateY(2px); box-shadow: 0 1px 0 #0e5427; }
@@ -70,6 +70,8 @@
     <script src="/offline-sync.js"></script>
     <script>
         let portalData = <%- JSON.stringify(academicData || {}) %>;
+        const classMapData = <%- JSON.stringify(typeof classMap !== 'undefined' ? classMap : {}).replace(/</g, '\\u003c') %>;
+        const academicSubjectsData = <%- JSON.stringify(typeof academicSubjects !== 'undefined' ? academicSubjects : []).replace(/</g, '\\u003c') %>;
         let activeSection = 'routines';
 
         const schema = {
@@ -173,16 +175,57 @@
             renderTable();
         }
 
+        function resolveClassIdByName(clsName) {
+            const raw = String(clsName || '').trim();
+            if (!raw) return '';
+            const entries = Object.entries(classMapData || {});
+            const exact = entries.find(([cid, info]) => cid === raw || (info && String(info.name || '').trim() === raw));
+            return exact ? exact[0] : '';
+        }
+
+        function syncAcademicSubjectSelect(clsName) {
+            const form = document.getElementById('academicForm');
+            const subSel = form ? form.querySelector('select[name="subject"]') : null;
+            if (!subSel) return;
+            const prev = subSel.value;
+            const cid = resolveClassIdByName(clsName);
+            const activeSubs = (academicSubjectsData || []).filter(s => s && s.active !== false);
+            const filtered = cid
+                ? activeSubs.filter(s => !Array.isArray(s.classIds) || s.classIds.length === 0 || s.classIds.includes(cid))
+                : activeSubs;
+            const names = Array.from(new Set(filtered.map(s => String(s.name || '').trim()).filter(Boolean)));
+            const allowAll = activeSection === 'syllabus';
+            const opts = ['<option value="">-- বিষয় নির্বাচন করুন --</option>'];
+            if (allowAll) opts.push('<option value="সকল বিষয়">সকল বিষয়</option>');
+            names.forEach(n => {
+                opts.push(`<option value="${esc(n)}">${esc(n)}</option>`);
+            });
+            subSel.innerHTML = opts.join('');
+            if (prev && Array.from(subSel.options).some(o => o.value === prev)) {
+                subSel.value = prev;
+            }
+        }
+
         function renderForm() {
             const cfg = schema[activeSection];
             document.getElementById('formTitle').textContent = cfg.title + ' — নতুন এন্ট্রি';
             const form = document.getElementById('academicForm');
+            const classNames = Object.values(classMapData || {}).map(c => c && c.name).filter(Boolean);
             form.innerHTML = cfg.fields.map(f => {
+                if (f.key === 'className') {
+                    const clsOpts = ['<option value="">-- শ্রেণি নির্বাচন করুন --</option>', '<option value="সকল শ্রেণি">সকল শ্রেণি</option>']
+                        .concat(classNames.map(cn => `<option value="${esc(cn)}">${esc(cn)}</option>`));
+                    return `<div class="field"><label>${esc(f.label)}</label><select name="className" ${f.required ? 'required' : ''} onchange="syncAcademicSubjectSelect(this.value)">${clsOpts.join('')}</select></div>`;
+                }
+                if (f.key === 'subject') {
+                    return `<div class="field"><label>${esc(f.label)}</label><select name="subject" ${f.required ? 'required' : ''}><option value="">-- বিষয় নির্বাচন করুন --</option></select></div>`;
+                }
                 if (f.type === 'textarea') {
                     return `<div class="field"><label>${esc(f.label)}</label><textarea name="${esc(f.key)}" rows="3" placeholder="${esc(f.placeholder || '')}" ${f.required ? 'required' : ''}></textarea></div>`;
                 }
                 return `<div class="field"><label>${esc(f.label)}</label><input type="${esc(f.type || 'text')}" name="${esc(f.key)}" placeholder="${esc(f.placeholder || '')}" ${f.required ? 'required' : ''}></div>`;
             }).join('') + '<button type="submit" class="btn-save">সংরক্ষণ ও প্রকাশ করুন</button>';
+            syncAcademicSubjectSelect('');
         }
 
         function renderTable() {
