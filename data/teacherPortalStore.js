@@ -37,19 +37,9 @@ export const COMMON_MADRASAH_SUBJECTS = [
   'পৌরনীতি',
 ];
 
-export const EXTENDED_PROFILE_FIELDS = [
-  'nid', 'dob', 'bloodGroup', 'gender', 'religion', 'email', 'altMobile', 'emergencyPhone', 'presentAddress', 'permanentAddress',
-  'fatherName', 'motherName', 'maritalStatus', 'spouseName', 'spouseOccupation', 'childrenInfo', 'nomineeName', 'nomineeRelation', 'nomineeNid',
-  'acadSsc', 'acadHsc', 'acadBachelor', 'acadMasters', 'acadTraining',
-  'joiningDate', 'currentJoiningDate', 'ntrcaRegNo', 'ntrcaBatch', 'previousWorkplace',
-  'mpoDate', 'mpoSheetNo', 'payGrade', 'basicPay', 'firstHigherScaleDate', 'secondHigherScaleDate', 'eftStatus', 'retirementNote',
-  'bankName', 'bankBranch', 'accountType', 'accountNumber', 'routingNumber',
-];
-
 function createDefaultTeacherPortalStore() {
   return {
     accounts: {},
-    teacherProfiles: {},
     lessonPlans: [],
     reminders: [],
     syllabusEntries: [],
@@ -71,7 +61,6 @@ export function loadTeacherPortalStore() {
     const parsed = JSON.parse(raw);
     return {
       accounts: parsed?.accounts && typeof parsed.accounts === 'object' ? parsed.accounts : {},
-      teacherProfiles: parsed?.teacherProfiles && typeof parsed.teacherProfiles === 'object' ? parsed.teacherProfiles : {},
       lessonPlans: Array.isArray(parsed?.lessonPlans) ? parsed.lessonPlans : [],
       reminders: Array.isArray(parsed?.reminders) ? parsed.reminders : [],
       syllabusEntries: Array.isArray(parsed?.syllabusEntries) ? parsed.syllabusEntries : [],
@@ -252,31 +241,7 @@ export function isClassAllowedForTeacher(account, exam) {
   });
 }
 
-export function sanitizeExtendedProfileInput(body = {}, existing = {}) {
-  const src = body && typeof body === 'object' ? body : {};
-  const prev = existing && typeof existing === 'object' ? existing : {};
-  const out = {};
-  for (const key of EXTENDED_PROFILE_FIELDS) {
-    const rawVal = Object.prototype.hasOwnProperty.call(src, key) ? src[key] : prev[key];
-    out[key] = typeof rawVal === 'string'
-      ? rawVal.trim().slice(0, 600)
-      : (rawVal != null ? String(rawVal).trim().slice(0, 600) : '');
-  }
-  out.updatedAt = new Date().toISOString();
-  return out;
-}
-
-function buildPublicExtendedProfile(extendedProfile = {}) {
-  const src = extendedProfile && typeof extendedProfile === 'object' ? extendedProfile : {};
-  const out = {};
-  for (const key of EXTENDED_PROFILE_FIELDS) {
-    out[key] = typeof src[key] === 'string' ? src[key] : '';
-  }
-  out.updatedAt = typeof src.updatedAt === 'string' ? src.updatedAt : '';
-  return out;
-}
-
-export function sanitizeTeacherPublicProfile(teacher, account, extendedProfile = {}) {
+export function sanitizeTeacherPublicProfile(teacher, account) {
   return {
     id: teacher.id,
     name: teacher.name || '',
@@ -293,6 +258,5 @@ export function sanitizeTeacherPublicProfile(teacher, account, extendedProfile =
       : DEFAULT_CASUAL_LEAVE_QUOTA,
     hasPassword: Boolean(account?.passwordHash),
     isActive: account?.isActive !== false,
-    extendedProfile: buildPublicExtendedProfile(extendedProfile),
   };
 }

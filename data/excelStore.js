@@ -13,11 +13,6 @@ import {
   shouldAutoCombinePapers,
   pickOptionalSubjectIndex,
 } from './seed.js';
-import {
-  resolveAcademicClass,
-  getSubjectsForClass,
-  normalizeCurriculumSubjectKey,
-} from './portalStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -682,86 +677,6 @@ export function cleanSubjectTitle(label) {
   return String(label || '').replace(/\s*\([^)]*\)/g, '').replace(/\+/g, '').trim();
 }
 
-export function formatCurriculumSubjectLabel(name, fullMarks = 100, isOptional = false) {
-  const fm = Number(fullMarks) > 0 ? Number(fullMarks) : 100;
-  return `${String(name || '').trim()} (${fm})${isOptional ? ' (4th)' : ''}`;
-}
-
-export function isExamInActiveClassMap(exam, portalStore) {
-  if (!portalStore) return true;
-  if (!exam || typeof exam !== 'object') return false;
-  return Boolean(resolveAcademicClass(portalStore, exam.classId || exam.className || ''));
-}
-
-export function syncExamWithCurriculum(exam, portalStore) {
-  if (!exam || typeof exam !== 'object' || !portalStore) return exam;
-  const resolvedClass = resolveAcademicClass(portalStore, exam.classId || exam.className || '');
-  const existingCols = Array.isArray(exam.columns) ? exam.columns : [];
-  const infoCols = existingCols.filter((c) => c && !c.isSubject);
-  const existingSubjectCols = existingCols.filter((c) => c && c.isSubject);
-
-  if (!resolvedClass) {
-    return {
-      ...exam,
-      columns: infoCols,
-    };
-  }
-
-  const curriculumSubjects = getSubjectsForClass(portalStore, resolvedClass.id);
-  const usedExistingKeys = new Set();
-  const usedColKeys = new Set(infoCols.map((c) => c.key).filter(Boolean));
-  const syncedSubjectCols = [];
-
-  for (const sub of curriculumSubjects) {
-    const subNorm = normalizeCurriculumSubjectKey(sub.name);
-    let matched = existingSubjectCols.find(
-      (c) => !usedExistingKeys.has(c.key) && c.curriculumSubjectId && c.curriculumSubjectId === sub.id
-    );
-    if (!matched) {
-      matched = existingSubjectCols.find(
-        (c) => !usedExistingKeys.has(c.key) && normalizeCurriculumSubjectKey(c.label) === subNorm
-      );
-    }
-
-    let key = matched ? matched.key : `sub_${sub.id}`;
-    if (!matched) {
-      let suffix = 2;
-      while (usedColKeys.has(key)) {
-        key = `sub_${sub.id}_${suffix++}`;
-      }
-    }
-    if (matched) usedExistingKeys.add(matched.key);
-    usedColKeys.add(key);
-
-    syncedSubjectCols.push({
-      ...(matched || {}),
-      key,
-      curriculumSubjectId: sub.id,
-      label: formatCurriculumSubjectLabel(sub.name, sub.fullMarks, sub.isOptional),
-      isSubject: true,
-      fullMarks: sub.fullMarks,
-      passMarks: sub.passMarks,
-      isOptional: Boolean(sub.isOptional),
-    });
-  }
-
-  return {
-    ...exam,
-    classId: resolvedClass.id,
-    className: resolvedClass.name,
-    columns: [...infoCols, ...syncedSubjectCols],
-  };
-}
-
-export function syncAllExcelExamsWithCurriculum(excelStore, portalStore) {
-  if (!excelStore?.results?.exams || !portalStore) return false;
-  for (const [eid, exam] of Object.entries(excelStore.results.exams)) {
-    if (!exam || typeof exam !== 'object') continue;
-    excelStore.results.exams[eid] = syncExamWithCurriculum(exam, portalStore);
-  }
-  return true;
-}
-
 const SCIENCE_SUBJECT_RE = /পদার্থ|রসায়ন|রসায়ন|জীব\s*বিজ্ঞান|জীববিজ্ঞান|উচ্চতর\s*গণিত|physics|chemistry|biology|higher\s*math/i;
 const EXPLICIT_NON_SCIENCE_RE = /সাধারণ|মানবিক|ব্যবসায়|ব্যবসায়|বাণিজ্য|arts|humanities|commerce|general|মুজাব্বিদ|হিফজ/i;
 
@@ -845,7 +760,7 @@ export function buildCombinedSubjectUnits(subjectCols, boardType = '') {
   return units;
 }
 
-function evaluateSinglePaperValue(rawVal, fm, passPercent, explicitPassMarks = 0) {
+function evaluateSinglePaperValue(rawVal, fm, passPercent) {
   const upper = rawVal.toUpperCase();
   const isAbsent = upper === 'A' || upper === 'ABS' || upper === 'ABSENT' || rawVal === 'অনুপস্থিত';
   let mark = 0;
@@ -856,12 +771,7 @@ function evaluateSinglePaperValue(rawVal, fm, passPercent, explicitPassMarks = 0
   } else {
     const parsed = parseFloat(bnToEnNumber(rawVal));
     mark = Number.isNaN(parsed) ? 0 : parsed;
-    const pm = Number(explicitPassMarks);
-    if (Number.isFinite(pm) && pm > 0) {
-      if (Math.round(mark * 100) < Math.round(pm * 100)) {
-        isFail = true;
-      }
-    } else if (Math.round(mark * 10000) < Math.round(fm * passPercent * 100)) {
+    if (Math.round(mark * 10000) < Math.round(fm * passPercent * 100)) {
       isFail = true;
     }
   }
@@ -914,11 +824,10 @@ export function computeResultSheet(exam) {
 
     const pushSingleSubject = (subCol, subName, rawVal, isOptTag) => {
       const fm = Number(subCol.fullMarks) > 0 ? Number(subCol.fullMarks) : 100;
-      const pm = Number(subCol.passMarks) > 0 ? Number(subCol.passMarks) : 0;
       if (SCIENCE_SUBJECT_RE.test(String(subCol.label || ''))) {
         hasScienceSubject = true;
       }
-      const { isAbsent, mark, isFail } = evaluateSinglePaperValue(rawVal, fm, passPercent, pm);
+      const { isAbsent, mark, isFail } = evaluateSinglePaperValue(rawVal, fm, passPercent);
       if (isAbsent) absentSubjects++;
       const [lg, gp] = getGradeInfo(mark, fm, isFail);
       totalObtained += mark;
@@ -963,22 +872,19 @@ export function computeResultSheet(exam) {
 
         const f1 = Number(unit.first.fullMarks) > 0 ? Number(unit.first.fullMarks) : 100;
         const f2 = Number(unit.second.fullMarks) > 0 ? Number(unit.second.fullMarks) : 100;
-        const pm1 = Number(unit.first.passMarks) > 0 ? Number(unit.first.passMarks) : 0;
-        const pm2 = Number(unit.second.passMarks) > 0 ? Number(unit.second.passMarks) : 0;
         if (SCIENCE_SUBJECT_RE.test(`${unit.first.label} ${unit.second.label}`)) {
           hasScienceSubject = true;
         }
 
-        const p1 = evaluateSinglePaperValue(v1, f1, passPercent, pm1);
-        const p2 = evaluateSinglePaperValue(v2, f2, passPercent, pm2);
+        const p1 = evaluateSinglePaperValue(v1, f1, passPercent);
+        const p2 = evaluateSinglePaperValue(v2, f2, passPercent);
         const combinedAbsent = p1.isAbsent && p2.isAbsent;
         if (combinedAbsent) absentSubjects++;
 
         const sumMark = Math.round((p1.mark + p2.mark) * 100) / 100;
         const sumFm = f1 + f2;
         const avgMark = Math.round((sumMark / 2) * 100) / 100;
-        const combinedPassTarget = (pm1 > 0 && pm2 > 0) ? (pm1 + pm2) : ((sumFm * passPercent) / 100);
-        const combinedTotalFail = Math.round(sumMark * 100) < Math.round(combinedPassTarget * 100);
+        const combinedTotalFail = Math.round(sumMark * 10000) < Math.round(sumFm * passPercent * 100);
         const isFail = p1.isFail || p2.isFail || combinedTotalFail;
 
         const [lg, gp] = getGradeInfo(sumMark, sumFm, isFail);
