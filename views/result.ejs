@@ -108,15 +108,17 @@
     }
 
     .roll-auto-panel {
-        margin-top: 12px;
-        padding-top: 12px;
-        border-top: 1px solid rgba(15, 23, 42, 0.08);
+        margin-top: 10px;
+        background: #f8faf9;
+        border: 1px solid rgba(21, 128, 61, 0.22);
+        border-radius: 12px;
+        padding: 10px 12px;
     }
 
     .roll-auto-title {
-        font-size: 0.82rem;
+        font-size: 0.84rem;
         font-weight: 700;
-        color: #475569;
+        color: #14532d;
         margin-bottom: 8px;
         display: flex;
         align-items: center;
@@ -125,7 +127,7 @@
 
     .roll-auto-select {
         height: 40px !important;
-        background: #f8faf9 !important;
+        background: #ffffff !important;
         margin-bottom: 8px;
         font-size: 0.9rem !important;
     }
@@ -134,167 +136,116 @@
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
-        max-height: 136px;
+        max-height: 150px;
         overflow-y: auto;
     }
 
     .roll-chip-btn {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        padding: 5px 10px;
-        border-radius: 8px;
-        border: 1px solid rgba(15, 23, 42, 0.13);
-        background: #ffffff;
+        gap: 6px;
+        padding: 6px 11px;
+        border-radius: 9px;
+        border: 1px solid rgba(21, 128, 61, 0.25);
+        background: linear-gradient(180deg, #ffffff 0%, #f4f9f6 100%);
         color: #0f172a;
         font-family: inherit;
-        font-size: 0.83rem;
+        font-size: 0.84rem;
         font-weight: 600;
         cursor: pointer;
-        transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+        box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(21, 128, 61, 0.14);
+        transition: transform 0.13s ease, box-shadow 0.13s ease, background 0.13s ease, color 0.13s ease;
     }
 
     .roll-chip-btn:hover,
     .roll-chip-btn.active {
-        background: #15803d;
+        background: linear-gradient(180deg, #1ea34d 0%, #15803d 100%);
         color: #ffffff;
-        border-color: #15803d;
+        border-color: #146c34;
+        transform: translateY(-1px);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 2.5px 0 #0e5427;
     }
+
+    .roll-chip-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #0e5427; }
 
     .roll-empty-note { font-size: 0.83rem; color: #64748b; }
 
     .id-count-pill {
-        font-size: 0.8rem;
-        font-weight: 600;
+        font-size: 0.78rem;
+        font-weight: 700;
         color: #15803d;
-        font-variant-numeric: tabular-nums;
+        background: #dcfce7;
+        padding: 2px 8px;
+        border-radius: 999px;
     }
 
     .r-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 7px;
-        min-height: 42px;
-        padding: 0 15px;
-        border-radius: 9px;
-        font-size: 0.9rem;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 17px;
+        border-radius: 11px;
+        font-size: 0.92rem;
         font-weight: 600;
         text-decoration: none;
         border: 1px solid transparent;
         cursor: pointer;
         white-space: nowrap;
-        transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, filter 0.14s ease;
+        transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s ease, filter 0.14s ease;
     }
 
-    .r-btn:hover { filter: brightness(0.97); }
-    .r-btn-sm { min-height: 36px; padding: 0 12px; font-size: 0.84rem; border-radius: 8px; }
-    .r-btn-primary { background: #15803d; color: #ffffff; border-color: #15803d; }
-    .r-btn-primary:hover { background: #14532d; border-color: #14532d; filter: none; }
-    .r-btn-blue { background: #1d4ed8; color: #ffffff; border-color: #1d4ed8; }
-    .r-btn-rose { background: #be123c; color: #ffffff; border-color: #be123c; }
-    .r-btn-secondary {
-        background: #ffffff;
-        color: #0f172a;
-        border-color: rgba(15, 23, 42, 0.16);
-    }
-    .r-btn-secondary:hover {
-        background: #f8faf9;
-        border-color: rgba(21, 128, 61, 0.35);
-        color: #14532d;
-        filter: none;
-    }
+    .r-btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
+    .r-btn:active { transform: translateY(2px); }
+    .r-btn-primary { background: linear-gradient(180deg, #1ea34d 0%, #15803d 100%); color: #ffffff; border-color: #146c34; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 3.5px 0 #0e5427, 0 6px 14px -3px rgba(21,128,61,0.3); }
+    .r-btn-primary:active { box-shadow: 0 1px 0 #0e5427; }
+    .r-btn-blue { background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%); color: #ffffff; border-color: #1e40af; box-shadow: inset 0 1px 0 rgba(255,255,255,0.26), 0 3.5px 0 #172f82, 0 6px 14px -3px rgba(29,78,216,0.3); }
+    .r-btn-blue:active { box-shadow: 0 1px 0 #172f82; }
+    .r-btn-rose { background: linear-gradient(180deg, #e11d48 0%, #be123c 100%); color: #ffffff; border-color: #9f1239; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 3.5px 0 #881337, 0 6px 14px -3px rgba(190,18,60,0.3); }
+    .r-btn-rose:active { box-shadow: 0 1px 0 #881337; }
+    .r-btn-secondary { background: linear-gradient(180deg, #ffffff 0%, #f1f5f3 100%); color: #0f172a; border-color: rgba(15, 23, 42, 0.14); box-shadow: inset 0 1px 0 #ffffff, 0 3px 0 rgba(15,23,42,0.1), 0 5px 10px -3px rgba(15,23,42,0.08); }
+    .r-btn-secondary:active { box-shadow: 0 1px 0 rgba(15,23,42,0.1); }
 
     .marksheet-controls {
         background: #ffffff;
         border: 1px solid rgba(15, 23, 42, 0.09);
         border-radius: 14px;
-        padding: 10px 14px;
-        margin-bottom: 16px;
+        padding: 14px 16px;
+        margin-bottom: 18px;
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 12px;
     }
 
     .marksheet-toolbar {
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        flex-wrap: wrap;
-    }
-
-    .marksheet-toolbar-group {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        flex-wrap: wrap;
-    }
-
-    .ms-dropdown {
-        position: relative;
-        display: inline-block;
-    }
-
-    .ms-dropdown > summary {
-        list-style: none;
-        user-select: none;
-    }
-
-    .ms-dropdown > summary::-webkit-details-marker { display: none; }
-
-    .ms-dropdown-menu {
-        position: absolute;
-        right: 0;
-        top: calc(100% + 6px);
-        min-width: 215px;
-        background: #ffffff;
-        border: 1px solid rgba(15, 23, 42, 0.14);
-        border-radius: 11px;
-        box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.16);
-        padding: 6px;
-        z-index: 50;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-    }
-
-    .ms-dropdown-link {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 8px 10px;
-        border-radius: 7px;
-        color: #0f172a;
-        font-size: 0.86rem;
-        font-weight: 600;
-        text-decoration: none;
-        white-space: nowrap;
-        transition: background-color 0.12s ease, color 0.12s ease;
-    }
-
-    .ms-dropdown-link:hover {
-        background: #f0fdf4;
-        color: #14532d;
-    }
-
-    .ms-settings-panel {
-        min-width: 240px;
-        padding: 12px 14px;
+        justify-content: center;
         gap: 10px;
+        flex-wrap: wrap;
     }
 
-    .a4-control-item {
+    .a4-style-bar {
         display: flex;
-        flex-direction: column;
-        gap: 4px;
-        font-size: 0.84rem;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(15, 23, 42, 0.08);
+        font-size: 0.88rem;
         color: #334155;
         font-variant-numeric: tabular-nums;
     }
 
+    .a4-control-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
     .a4-control-item input[type="range"] {
-        width: 100%;
+        width: 110px;
         accent-color: #15803d;
     }
 
@@ -379,7 +330,10 @@
         font-size: 0.72em;
         font-weight: 700;
         color: #14532d;
-        letter-spacing: 0.2px;
+        border: 1px solid rgba(20, 83, 45, 0.35);
+        background: #f0fdf4;
+        border-radius: 4px;
+        padding: 1px 4px;
     }
 
     .ms-title-col {
@@ -412,10 +366,12 @@
     .ms-exam-pill {
         display: inline-block;
         margin-top: 4px;
-        padding: 2px 10px 3px;
-        border-bottom: 1.5px solid #166534;
+        padding: 2px 12px;
+        background: #f0fdf4;
+        border: 1px solid #166534;
+        border-radius: 4px;
         color: #14532d;
-        font-size: 0.9em;
+        font-size: 0.88em;
         font-weight: 700;
     }
 
@@ -628,13 +584,13 @@
                         <span>রোল নম্বর</span>
                         <span id="resultRollCountBadge" class="id-count-pill"></span>
                     </label>
-                    <input id="roll_number" type="text" name="roll_number" value="<%= _selRoll %>" list="resultRollDatalist" placeholder="রোল নম্বর লিখুন (যেমন: ১)..." required>
+                    <input id="roll_number" type="text" name="roll_number" value="<%= _selRoll %>" list="resultRollDatalist" placeholder="রোল নম্বর লিখুন (যেমন: 1 বা ১) অথবা তালিকা থেকে বেছে নিন" required>
                     <datalist id="resultRollDatalist"></datalist>
 
                     <div id="resultRollAutoWrap" class="roll-auto-panel" style="display:none;">
                         <div class="roll-auto-title">
-                            <span style="display:inline-flex;align-items:center;gap:6px;"><%- iconSvg('list-ol', 'app-svg-icon', 15) %> অটো রোল তালিকা</span>
-                            <span style="font-size:0.78rem; color:#64748b; font-weight:500;">বেছে নিন</span>
+                            <span style="display:inline-flex;align-items:center;gap:6px;"><%- iconSvg('list-ol', 'app-svg-icon', 16) %> শ্রেণিভিত্তিক অটো রোল তালিকা</span>
+                            <span style="font-size:0.78rem; color:#475569;">রোল নির্বাচন করুন</span>
                         </div>
                         <select id="resultRollAutoSelect" class="roll-auto-select"></select>
                         <div id="resultRollChips" class="roll-chips-list"></div>
@@ -705,10 +661,10 @@
                     var avg = s.averageMark != null ? s.averageMark : s.numericMark;
                     var avgRounded = avg != null && !isNaN(avg) ? bn(Math.round(Number(avg) * 10) / 10) : '—';
                     var gColor = s.grade === 'F' ? '#b91c1c' : '#166534';
-                    return '<tr style="' + (s.isOptional ? 'background:#fffdf5;' : '') + '">' +
+                    return '<tr style="' + (s.isOptional ? 'background:#fefce8;' : '') + '">' +
                         '<td>' + bn(idx + 1) + '</td>' +
                         '<td style="text-align:left; padding-left:10px; font-weight:600;">' + esc(s.name) +
-                            (s.isOptional ? '<span style="margin-left:6px; font-size:0.8em; font-weight:600; color:#854d0e;">(৪র্থ বিষয়)</span>' : '') +
+                            (s.isOptional ? '<span style="display:inline-block; margin-left:6px; padding:1px 6px; font-size:0.78em; font-weight:700; border-radius:4px; background:#fef08a; color:#854d0e; border:1px solid #facc15;">৪র্থ বিষয় (ঐচ্ছিক)</span>' : '') +
                         '</td>' +
                         '<td>' + bn(s.fm || s.fullMarks) + '</td>' +
                         '<td style="font-weight:700;">' + esc(s.obtained) + '</td>' +
@@ -722,34 +678,21 @@
                 shell.innerHTML =
                     '<div class="marksheet-controls no-print">' +
                         '<div class="marksheet-toolbar">' +
-                            '<div class="marksheet-toolbar-group">' +
-                                '<a href="/result.php' + (isEmbeddedFlag ? '?embed=1' : '') + '" class="r-btn r-btn-sm r-btn-secondary"><span>নতুন অনুসন্ধান</span></a>' +
-                                '<a href="/merit-list.php' + (isEmbeddedFlag ? '?embed=1' : '') + '" class="r-btn r-btn-sm r-btn-secondary"><span>মেধা তালিকা</span></a>' +
-                            '</div>' +
-                            '<div class="marksheet-toolbar-group">' +
-                                '<button type="button" onclick="window.print()" class="r-btn r-btn-sm r-btn-primary"><span>প্রিন্ট (A4)</span></button>' +
-                                '<button type="button" onclick="downloadOfflineResultPdf()" class="r-btn r-btn-sm r-btn-rose"><span>PDF</span></button>' +
-                                '<button type="button" onclick="downloadOfflineResultWord()" class="r-btn r-btn-sm r-btn-blue"><span>Word</span></button>' +
-                                '<details class="ms-dropdown">' +
-                                    '<summary class="r-btn r-btn-sm r-btn-secondary"><span>অন্যান্য ডকুমেন্ট ▾</span></summary>' +
-                                    '<div class="ms-dropdown-menu">' +
-                                        '<a href="/student-search.php?class=' + qCls + '&roll=' + qRoll + '&doc=profile' + embedSuffix + '" class="ms-dropdown-link">শিক্ষার্থী তথ্য</a>' +
-                                        '<a href="/id-card.php?class=' + qCls + '&roll=' + qRoll + embedSuffix + '" class="ms-dropdown-link">আইডি কার্ড</a>' +
-                                        '<a href="/admit.php?class=' + qCls + '&roll=' + qRoll + embedSuffix + '" class="ms-dropdown-link">এডমিট কার্ড</a>' +
-                                        '<a href="/student-search.php?class=' + qCls + '&roll=' + qRoll + '&doc=attestation' + embedSuffix + '" class="ms-dropdown-link">প্রত্যায়ন পত্র</a>' +
-                                        '<a href="/student-search.php?class=' + qCls + '&roll=' + qRoll + '&doc=testimonial' + embedSuffix + '" class="ms-dropdown-link">প্রশংসা পত্র</a>' +
-                                    '</div>' +
-                                '</details>' +
-                                '<details class="ms-dropdown">' +
-                                    '<summary class="r-btn r-btn-sm r-btn-secondary"><span>পেজ সেটিংস ▾</span></summary>' +
-                                    '<div class="ms-dropdown-menu ms-settings-panel">' +
-                                        '<label class="a4-control-item"><span>ফন্ট সাইজ: <strong id="fontSizeVal">14px</strong></span><input type="range" id="msFontSize" min="11" max="20" value="14" oninput="updateOfflineMsLayout()"></label>' +
-                                        '<label class="a4-control-item"><span>পেজ মার্জিন (A4): <strong id="marginVal">12mm</strong></span><input type="range" id="msMargin" min="6" max="28" value="12" oninput="updateOfflineMsLayout()"></label>' +
-                                    '</div>' +
-                                '</details>' +
-                            '</div>' +
+                            '<button type="button" onclick="window.print()" class="r-btn r-btn-primary"><span>সরাসরি প্রিন্ট (A4)</span></button>' +
+                            '<button type="button" onclick="downloadOfflineResultPdf()" class="r-btn r-btn-rose"><span>PDF ডাউনলোড</span></button>' +
+                            '<button type="button" onclick="downloadOfflineResultWord()" class="r-btn r-btn-blue"><span>Word (.docx)</span></button>' +
+                            '<a href="/student-search.php?class=' + qCls + '&roll=' + qRoll + '&doc=profile' + embedSuffix + '" class="r-btn r-btn-secondary"><span>শিক্ষার্থী তথ্য</span></a>' +
+                            '<a href="/id-card.php?class=' + qCls + '&roll=' + qRoll + embedSuffix + '" class="r-btn r-btn-secondary"><span>আইডি কার্ড</span></a>' +
+                            '<a href="/admit.php?class=' + qCls + '&roll=' + qRoll + embedSuffix + '" class="r-btn r-btn-secondary"><span>এডমিট কার্ড</span></a>' +
+                            '<a href="/student-search.php?class=' + qCls + '&roll=' + qRoll + '&doc=attestation' + embedSuffix + '" class="r-btn r-btn-secondary"><span>প্রত্যায়ন পত্র</span></a>' +
+                            '<a href="/student-search.php?class=' + qCls + '&roll=' + qRoll + '&doc=testimonial' + embedSuffix + '" class="r-btn r-btn-secondary"><span>প্রশংসা পত্র</span></a>' +
+                            '<a href="/result.php' + (isEmbeddedFlag ? '?embed=1' : '') + '" class="r-btn r-btn-secondary"><span>নতুনভাবে খুঁজুন</span></a>' +
                         '</div>' +
-                        '<div id="resultExportStatus" style="display:none; padding:8px 12px; border-radius:8px; font-size:0.86rem; font-weight:600; text-align:center;"></div>' +
+                        '<div class="a4-style-bar">' +
+                            '<label class="a4-control-item"><span>ফন্ট সাইজ: <strong id="fontSizeVal">14px</strong></span><input type="range" id="msFontSize" min="11" max="20" value="14" oninput="updateOfflineMsLayout()"></label>' +
+                            '<label class="a4-control-item"><span>পেজ মার্জিন (A4): <strong id="marginVal">12mm</strong></span><input type="range" id="msMargin" min="6" max="28" value="12" oninput="updateOfflineMsLayout()"></label>' +
+                        '</div>' +
+                        '<div id="resultExportStatus" style="display:none; padding:9px 13px; border-radius:9px; font-size:0.88rem; font-weight:600; text-align:center;"></div>' +
                     '</div>' +
                     '<div class="a4-preview-scroll"><div class="marksheet" id="marksheetA4"><div class="marksheet-inner">' +
                         '<img src="/logo.png" class="ms-watermark" alt="" aria-hidden="true">' +
@@ -849,88 +792,66 @@
                     }
                 }
             });
-            document.addEventListener('click', function (e) {
-                document.querySelectorAll('details.ms-dropdown[open]').forEach(function (d) {
-                    if (!d.contains(e.target)) d.removeAttribute('open');
-                });
-            });
         })();
     </script>
     <% } else { %>
     <% const _qCls = encodeURIComponent((typeof selectedClassKey !== 'undefined' && selectedClassKey) ? selectedClassKey : (selectedClassValue || selectedClassName || '')); %>
     <% const _qRoll = encodeURIComponent(studentResult.roll || ''); %>
-    <% const _embedSuffix = isEmbedded ? '&embed=1' : ''; %>
     <div class="marksheet-controls no-print">
         <div class="marksheet-toolbar">
-            <div class="marksheet-toolbar-group">
-                <a href="/result.php<%= isEmbedded ? '?embed=1' : '' %>" class="r-btn r-btn-sm r-btn-secondary">
-                    <%- iconSvg('refresh', 'app-svg-icon', 15) %>
-                    <span>নতুন অনুসন্ধান</span>
-                </a>
-                <a href="/merit-list.php<%= selectedClassValue ? '?class_id=' + encodeURIComponent(selectedClassValue) + (isEmbedded ? '&embed=1' : '') : (isEmbedded ? '?embed=1' : '') %>" class="r-btn r-btn-sm r-btn-secondary">
-                    <%- iconSvg('trophy', 'app-svg-icon', 15) %>
-                    <span>মেধা তালিকা</span>
-                </a>
-            </div>
-            <div class="marksheet-toolbar-group">
-                <button type="button" onclick="window.print()" class="r-btn r-btn-sm r-btn-primary">
-                    <%- iconSvg('printer', 'app-svg-icon', 15) %>
-                    <span>প্রিন্ট (A4)</span>
-                </button>
-                <button type="button" onclick="downloadResultPdf()" class="r-btn r-btn-sm r-btn-rose">
-                    <%- iconSvg('file-pdf', 'app-svg-icon', 15) %>
-                    <span>PDF</span>
-                </button>
-                <button type="button" onclick="downloadResultWord()" class="r-btn r-btn-sm r-btn-blue">
-                    <%- iconSvg('file-word', 'app-svg-icon', 15) %>
-                    <span>Word</span>
-                </button>
-                <details class="ms-dropdown">
-                    <summary class="r-btn r-btn-sm r-btn-secondary">
-                        <%- iconSvg('certificate', 'app-svg-icon', 15) %>
-                        <span>অন্যান্য ডকুমেন্ট ▾</span>
-                    </summary>
-                    <div class="ms-dropdown-menu">
-                        <a href="/student-search.php?class=<%= _qCls %>&roll=<%= _qRoll %>&doc=profile<%= _embedSuffix %>" class="ms-dropdown-link">
-                            <%- iconSvg('grad-cap', 'app-svg-icon', 15) %>
-                            <span>শিক্ষার্থী তথ্য</span>
-                        </a>
-                        <a href="/id-card.php?class=<%= _qCls %>&roll=<%= _qRoll %><%= _embedSuffix %>" class="ms-dropdown-link">
-                            <%- iconSvg('id-badge', 'app-svg-icon', 15) %>
-                            <span>আইডি কার্ড</span>
-                        </a>
-                        <a href="/admit.php?class=<%= _qCls %>&roll=<%= _qRoll %><%= _embedSuffix %>" class="ms-dropdown-link">
-                            <%- iconSvg('id-card', 'app-svg-icon', 15) %>
-                            <span>এডমিট কার্ড</span>
-                        </a>
-                        <a href="/student-search.php?class=<%= _qCls %>&roll=<%= _qRoll %>&doc=attestation<%= _embedSuffix %>" class="ms-dropdown-link">
-                            <%- iconSvg('certificate', 'app-svg-icon', 15) %>
-                            <span>প্রত্যায়ন পত্র</span>
-                        </a>
-                        <a href="/student-search.php?class=<%= _qCls %>&roll=<%= _qRoll %>&doc=testimonial<%= _embedSuffix %>" class="ms-dropdown-link">
-                            <%- iconSvg('award', 'app-svg-icon', 15) %>
-                            <span>প্রশংসা পত্র</span>
-                        </a>
-                    </div>
-                </details>
-                <details class="ms-dropdown">
-                    <summary class="r-btn r-btn-sm r-btn-secondary">
-                        <span>পেজ সেটিংস ▾</span>
-                    </summary>
-                    <div class="ms-dropdown-menu ms-settings-panel">
-                        <label class="a4-control-item">
-                            <span>ফন্ট সাইজ: <strong id="fontSizeVal">14px</strong></span>
-                            <input type="range" id="msFontSize" min="11" max="20" value="14" oninput="updateMarksheetLayout()">
-                        </label>
-                        <label class="a4-control-item">
-                            <span>পেজ মার্জিন (A4): <strong id="marginVal">12mm</strong></span>
-                            <input type="range" id="msMargin" min="6" max="28" value="12" oninput="updateMarksheetLayout()">
-                        </label>
-                    </div>
-                </details>
-            </div>
+            <button type="button" onclick="window.print()" class="r-btn r-btn-primary">
+                <%- iconSvg('printer', 'app-svg-icon', 17) %>
+                <span>সরাসরি প্রিন্ট (A4)</span>
+            </button>
+            <button type="button" onclick="downloadResultPdf()" class="r-btn r-btn-rose">
+                <%- iconSvg('file-pdf', 'app-svg-icon', 17) %>
+                <span>PDF ডাউনলোড</span>
+            </button>
+            <button type="button" onclick="downloadResultWord()" class="r-btn r-btn-blue">
+                <%- iconSvg('file-word', 'app-svg-icon', 17) %>
+                <span>Word (.docx)</span>
+            </button>
+            <% const _embedSuffix = isEmbedded ? '&embed=1' : ''; %>
+            <a href="/student-search.php?class=<%= _qCls %>&roll=<%= _qRoll %>&doc=profile<%= _embedSuffix %>" class="r-btn r-btn-secondary">
+                <%- iconSvg('grad-cap', 'app-svg-icon', 17) %>
+                <span>শিক্ষার্থী তথ্য</span>
+            </a>
+            <a href="/id-card.php?class=<%= _qCls %>&roll=<%= _qRoll %><%= _embedSuffix %>" class="r-btn r-btn-secondary">
+                <%- iconSvg('id-badge', 'app-svg-icon', 17) %>
+                <span>আইডি কার্ড</span>
+            </a>
+            <a href="/admit.php?class=<%= _qCls %>&roll=<%= _qRoll %><%= _embedSuffix %>" class="r-btn r-btn-secondary">
+                <%- iconSvg('id-card', 'app-svg-icon', 17) %>
+                <span>এডমিট কার্ড</span>
+            </a>
+            <a href="/student-search.php?class=<%= _qCls %>&roll=<%= _qRoll %>&doc=attestation<%= _embedSuffix %>" class="r-btn r-btn-secondary">
+                <%- iconSvg('certificate', 'app-svg-icon', 17) %>
+                <span>প্রত্যায়ন পত্র</span>
+            </a>
+            <a href="/student-search.php?class=<%= _qCls %>&roll=<%= _qRoll %>&doc=testimonial<%= _embedSuffix %>" class="r-btn r-btn-secondary">
+                <%- iconSvg('award', 'app-svg-icon', 17) %>
+                <span>প্রশংসা পত্র</span>
+            </a>
+            <a href="/result.php<%= isEmbedded ? '?embed=1' : '' %>" class="r-btn r-btn-secondary">
+                <%- iconSvg('refresh', 'app-svg-icon', 17) %>
+                <span>নতুনভাবে খুঁজুন</span>
+            </a>
+            <a href="/merit-list.php<%= selectedClassValue ? '?class_id=' + encodeURIComponent(selectedClassValue) + (isEmbedded ? '&embed=1' : '') : (isEmbedded ? '?embed=1' : '') %>" class="r-btn r-btn-secondary">
+                <%- iconSvg('trophy', 'app-svg-icon', 17) %>
+                <span>মেধা তালিকা</span>
+            </a>
         </div>
-        <div id="resultExportStatus" style="display:none; padding:8px 12px; border-radius:8px; font-size:0.86rem; font-weight:600; text-align:center;"></div>
+        <div class="a4-style-bar">
+            <label class="a4-control-item">
+                <span>ফন্ট সাইজ: <strong id="fontSizeVal">14px</strong></span>
+                <input type="range" id="msFontSize" min="11" max="20" value="14" oninput="updateMarksheetLayout()">
+            </label>
+            <label class="a4-control-item">
+                <span>পেজ মার্জিন (A4): <strong id="marginVal">12mm</strong></span>
+                <input type="range" id="msMargin" min="6" max="28" value="12" oninput="updateMarksheetLayout()">
+            </label>
+        </div>
+        <div id="resultExportStatus" style="display:none; padding:9px 13px; border-radius:9px; font-size:0.88rem; font-weight:600; text-align:center;"></div>
     </div>
 
     <div class="a4-preview-scroll">
@@ -1014,12 +935,12 @@
                                     totalGp += parseFloat(g[1]);
                                 }
                             %>
-                            <tr style="<%= s.isOptional ? 'background:#fffdf5;' : '' %>">
+                            <tr style="<%= s.isOptional ? 'background:#fefce8;' : '' %>">
                                 <td><%= convertToBengali(sl++) %></td>
                                 <td style="text-align:left; padding-left:10px; font-weight:600;">
                                     <%= s.name %>
                                     <% if (s.isOptional) { %>
-                                        <span style="margin-left:6px; font-size:0.8em; font-weight:600; color:#854d0e;">(৪র্থ বিষয়)</span>
+                                        <span style="display:inline-block; margin-left:6px; padding:1px 6px; font-size:0.78em; font-weight:700; border-radius:4px; background:#fef08a; color:#854d0e; border:1px solid #facc15;">৪র্থ বিষয় (ঐচ্ছিক)</span>
                                     <% } %>
                                 </td>
                                 <td><%= convertToBengali(s.fm) %></td>
@@ -1132,11 +1053,6 @@
                 setResultStatus(err && err.message ? err.message : 'Word ডাউনলোড ব্যর্থ হয়েছে।', true);
             }
         }
-        document.addEventListener('click', function (e) {
-            document.querySelectorAll('details.ms-dropdown[open]').forEach(function (d) {
-                if (!d.contains(e.target)) d.removeAttribute('open');
-            });
-        });
     </script>
     <% } %>
 </div>
