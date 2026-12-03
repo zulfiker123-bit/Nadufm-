@@ -533,8 +533,6 @@
             </header>
 
             <div class="tp-content">
-                <datalist id="teacherSubjectsDatalist"></datalist>
-                <datalist id="teacherClassesDatalist"></datalist>
 
                 <!-- 1. OVERVIEW & PROFILE -->
                 <section id="panel-overview" class="tp-panel">
@@ -784,11 +782,11 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="lpClass">শ্রেণি</label>
-                                        <input type="text" id="lpClass" list="teacherClassesDatalist" class="input" required placeholder="যেমন: দাখিল ৮ম">
+                                        <select id="lpClass" class="select" required onchange="syncSubjectDropdownForClass('lpClass', 'lpSubject')"></select>
                                     </div>
                                     <div class="field">
                                         <label for="lpSubject">বিষয়</label>
-                                        <input type="text" id="lpSubject" list="teacherSubjectsDatalist" class="input" required placeholder="যেমন: আরবি ১ম">
+                                        <select id="lpSubject" class="select" required></select>
                                     </div>
                                 </div>
                                 <div class="field">
@@ -923,7 +921,7 @@
                                 </div>
                                 <div class="field" style="margin:0;">
                                     <label for="evalFullMarks">পূর্ণমান</label>
-                                    <input type="number" id="evalFullMarks" class="input" min="5" max="500" value="100" oninput="refreshEvalLiveGrades()">
+                                    <input type="number" id="evalFullMarks" class="input" min="5" max="500" value="100" readonly style="background:#f1f5f9; cursor:not-allowed;">
                                 </div>
                             </div>
 
@@ -1007,11 +1005,11 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="remClass">শ্রেণি</label>
-                                        <input type="text" id="remClass" class="input" placeholder="শ্রেণি">
+                                        <select id="remClass" class="select" onchange="syncSubjectDropdownForClass('remClass', 'remSubject', '', { allowEmpty: true })"></select>
                                     </div>
                                     <div class="field">
                                         <label for="remSubject">বিষয়</label>
-                                        <input type="text" id="remSubject" class="input" placeholder="বিষয়">
+                                        <select id="remSubject" class="select"></select>
                                     </div>
                                 </div>
                                 <div class="form-row-2">
@@ -1056,11 +1054,11 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="sylClass">শ্রেণি</label>
-                                        <input type="text" id="sylClass" list="teacherClassesDatalist" class="input" required placeholder="যেমন: দাখিল ৯ম">
+                                        <select id="sylClass" class="select" required onchange="syncSubjectDropdownForClass('sylClass', 'sylSubject')"></select>
                                     </div>
                                     <div class="field">
                                         <label for="sylSubject">বিষয়</label>
-                                        <input type="text" id="sylSubject" list="teacherSubjectsDatalist" class="input" required placeholder="বিষয়ের নাম">
+                                        <select id="sylSubject" class="select" required></select>
                                     </div>
                                 </div>
                                 <div class="form-row-2">
@@ -1135,17 +1133,17 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="sugClass">শ্রেণি</label>
-                                        <input type="text" id="sugClass" list="teacherClassesDatalist" class="input" required placeholder="শ্রেণি">
+                                        <select id="sugClass" class="select" required onchange="syncSubjectDropdownForClass('sugClass', 'sugSubject', 'sugMarks')"></select>
                                     </div>
                                     <div class="field">
                                         <label for="sugSubject">বিষয়</label>
-                                        <input type="text" id="sugSubject" list="teacherSubjectsDatalist" class="input" required placeholder="বিষয়">
+                                        <select id="sugSubject" class="select" required onchange="syncSugMarksFromSelection()"></select>
                                     </div>
                                 </div>
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="sugMarks">পূর্ণমান</label>
-                                        <input type="text" id="sugMarks" class="input" value="১০০">
+                                        <input type="text" id="sugMarks" class="input" value="১০০" readonly style="background:#f1f5f9; cursor:not-allowed;">
                                     </div>
                                     <div class="field">
                                         <label for="sugDuration">সময়</label>
@@ -1383,7 +1381,7 @@
         }
 
         function renderAll() {
-            populateDatalists();
+            populateAllCurriculumDropdowns();
             renderOverview();
             renderLessons();
             renderRoutines();
@@ -1448,15 +1446,121 @@
             });
         }
 
-        function populateDatalists() {
-            var activeSubNames = (STATE.academicSubjects || []).map(function (s) { return s && s.name; }).filter(Boolean);
-            var subSet = activeSubNames.length ? activeSubNames : (STATE.commonSubjects || []);
-            var subDl = document.getElementById('teacherSubjectsDatalist');
-            if (subDl) subDl.innerHTML = Array.from(new Set(subSet)).map(function (s) { return '<option value="' + esc(s) + '"></option>'; }).join('');
+        function getAllCurriculumClassEntries() {
+            return Object.keys(STATE.classMap || {}).map(function (cid) {
+                return { classId: cid, className: String((STATE.classMap[cid] && STATE.classMap[cid].name) || cid).trim() };
+            }).filter(function (c) { return Boolean(c.className); });
+        }
 
-            var classes = Object.values(STATE.classMap || {}).map(function (c) { return c.name; }).filter(Boolean);
-            var clsDl = document.getElementById('teacherClassesDatalist');
-            if (clsDl) clsDl.innerHTML = classes.map(function (c) { return '<option value="' + esc(c) + '"></option>'; }).join('');
+        function populateClassDropdown(clsSelId, opts) {
+            var sel = document.getElementById(clsSelId);
+            if (!sel) return;
+            var prev = sel.value;
+            var entries = getAllCurriculumClassEntries();
+            var html = '';
+            if (opts && opts.allowEmpty) {
+                html += '<option value="" data-cid="">-- ঐচ্ছিক / শ্রেণি নির্বাচন --</option>';
+            } else if (!entries.length) {
+                html += '<option value="" data-cid="">কোনো সক্রিয় শ্রেণি নেই</option>';
+            }
+            html += entries.map(function (c) {
+                return '<option value="' + esc(c.className) + '" data-cid="' + esc(c.classId) + '">' + esc(c.className) + '</option>';
+            }).join('');
+            sel.innerHTML = html;
+            if (prev && entries.some(function (c) { return c.className === prev; })) {
+                sel.value = prev;
+            } else if (!(opts && opts.allowEmpty) && entries.length) {
+                sel.value = entries[0].className;
+            }
+        }
+
+        function syncSubjectDropdownForClass(clsSelId, subSelId, marksInputId, opts) {
+            var clsSel = document.getElementById(clsSelId);
+            var subSel = document.getElementById(subSelId);
+            if (!clsSel || !subSel) return;
+            var opt = clsSel.options[clsSel.selectedIndex];
+            var cid = opt ? (opt.getAttribute('data-cid') || '') : '';
+            var prevSub = subSel.value;
+            var subs = cid ? getConfiguredSubjectsForClass(cid) : getConfiguredSubjectsForClass('');
+            var deduped = [];
+            var seenNames = new Set();
+            subs.forEach(function (s) {
+                if (s && s.name && !seenNames.has(s.name)) {
+                    seenNames.add(s.name);
+                    deduped.push(s);
+                }
+            });
+            var html = '';
+            if (opts && opts.allowEmpty) {
+                html += '<option value="">-- ঐচ্ছিক / বিষয় নির্বাচন --</option>';
+            } else if (!deduped.length) {
+                html += '<option value="">এই শ্রেণিতে কোনো বিষয় নির্ধারিত নেই</option>';
+            }
+            html += deduped.map(function (s) {
+                return '<option value="' + esc(s.name) + '" data-fm="' + esc(s.fullMarks) + '">' + esc(s.name + ' (পূর্ণমান: ' + bnNum(s.fullMarks) + ')') + '</option>';
+            }).join('');
+            subSel.innerHTML = html;
+            if (prevSub && deduped.some(function (s) { return s.name === prevSub; })) {
+                subSel.value = prevSub;
+            } else if (!(opts && opts.allowEmpty) && deduped.length) {
+                subSel.value = deduped[0].name;
+            }
+            if (marksInputId) {
+                syncMarksInputFromDropdown(subSelId, marksInputId);
+            }
+        }
+
+        function syncMarksInputFromDropdown(subSelId, marksInputId) {
+            var subSel = document.getElementById(subSelId);
+            var marksEl = document.getElementById(marksInputId);
+            if (!subSel || !marksEl) return;
+            var opt = subSel.options[subSel.selectedIndex];
+            var fm = opt ? Number(opt.getAttribute('data-fm')) : 0;
+            marksEl.value = bnNum(fm > 0 ? fm : 100);
+        }
+
+        function syncSugMarksFromSelection() {
+            syncMarksInputFromDropdown('sugSubject', 'sugMarks');
+        }
+
+        function selectClassAndSubjectValues(clsSelId, subSelId, classNameVal, subjectVal, marksInputId, opts) {
+            var clsSel = document.getElementById(clsSelId);
+            var subSel = document.getElementById(subSelId);
+            if (clsSel && classNameVal) {
+                var targetCls = String(classNameVal).trim();
+                var matchedOpt = Array.from(clsSel.options).find(function (o) { return o.value === targetCls; });
+                if (!matchedOpt) {
+                    var extraCls = document.createElement('option');
+                    extraCls.value = targetCls;
+                    extraCls.textContent = targetCls;
+                    clsSel.appendChild(extraCls);
+                }
+                clsSel.value = targetCls;
+            }
+            syncSubjectDropdownForClass(clsSelId, subSelId, marksInputId, opts);
+            if (subSel && subjectVal) {
+                var targetSub = String(subjectVal).trim();
+                var matchedSubOpt = Array.from(subSel.options).find(function (o) { return o.value === targetSub; });
+                if (!matchedSubOpt) {
+                    var extraSub = document.createElement('option');
+                    extraSub.value = targetSub;
+                    extraSub.textContent = targetSub;
+                    subSel.appendChild(extraSub);
+                }
+                subSel.value = targetSub;
+                if (marksInputId) syncMarksInputFromDropdown(subSelId, marksInputId);
+            }
+        }
+
+        function populateAllCurriculumDropdowns() {
+            populateClassDropdown('lpClass');
+            syncSubjectDropdownForClass('lpClass', 'lpSubject');
+            populateClassDropdown('remClass', { allowEmpty: true });
+            syncSubjectDropdownForClass('remClass', 'remSubject', '', { allowEmpty: true });
+            populateClassDropdown('sylClass');
+            syncSubjectDropdownForClass('sylClass', 'sylSubject');
+            populateClassDropdown('sugClass');
+            syncSubjectDropdownForClass('sugClass', 'sugSubject', 'sugMarks');
         }
 
         function renderOverview() {
@@ -1573,8 +1677,7 @@
             var lp = (STATE.lessonPlans || []).find(function (x) { return x.id === id; });
             if (!lp) return;
             document.getElementById('lpId').value = lp.id;
-            document.getElementById('lpClass').value = lp.className || '';
-            document.getElementById('lpSubject').value = lp.subject || '';
+            selectClassAndSubjectValues('lpClass', 'lpSubject', lp.className || '', lp.subject || '');
             document.getElementById('lpTopic').value = lp.topic || '';
             document.getElementById('lpDate').value = lp.targetDate || '';
             document.getElementById('lpStatus').value = lp.status || 'planned';
@@ -1587,6 +1690,8 @@
         function resetLessonForm() {
             document.getElementById('lessonForm').reset();
             document.getElementById('lpId').value = '';
+            populateClassDropdown('lpClass');
+            syncSubjectDropdownForClass('lpClass', 'lpSubject');
             document.getElementById('lpFormTitle').textContent = 'পাঠ পরিকল্পনা যুক্ত করুন';
             document.getElementById('lpResetBtn').hidden = true;
         }
@@ -2160,6 +2265,19 @@
             document.getElementById('resultViewPane').hidden = tab !== 'view';
         }
 
+        function gpaToLetterGradeClient(gpa, status) {
+            if (status === 'Absent') return 'Abs';
+            if (status === 'Failed') return 'F';
+            var g = Number(gpa) || 0;
+            if (g >= 5) return 'A+';
+            if (g >= 4) return 'A';
+            if (g >= 3.5) return 'A-';
+            if (g >= 3) return 'B';
+            if (g >= 2) return 'C';
+            if (g >= 1) return 'D';
+            return 'F';
+        }
+
         function renderResultSection() {
             var exam = (STATE.exams || []).find(function (e) { return e.id === STATE.selectedExamId; });
             var fHead = document.getElementById('resultFullHead');
@@ -2173,7 +2291,9 @@
             var map = exam.mapping || {};
             var rollKey = map.roll || 'roll';
             var rows = exam.rows || [];
-            var compRows = (exam.computed && Array.isArray(exam.computed.rows)) ? exam.computed.rows : [];
+            var compRows = (exam.computed && Array.isArray(exam.computed.evaluatedRows))
+                ? exam.computed.evaluatedRows
+                : ((exam.computed && Array.isArray(exam.computed.rows)) ? exam.computed.rows : []);
             var subCols = cols.filter(function (c) { return c.isSubject; });
             if (!compRows.length) {
                 fHead.innerHTML = '';
@@ -2183,21 +2303,23 @@
                     + subCols.map(function (c) { return '<th>' + esc(c.label) + '</th>'; }).join('')
                     + '<th>মোট</th><th>GPA</th><th>গ্রেড</th><th>ফলাফল</th></tr>';
                 fBody.innerHTML = compRows.map(function (cr) {
-                    var rawRow = rows.find(function (rr) {
+                    var rawRow = cr.raw || rows.find(function (rr) {
                         return String(rr._id || '') === String(cr._id || '') || String(rr[rollKey] || '') === String(cr.roll || '');
                     }) || {};
+                    var gradeTxt = cr.grade || gpaToLetterGradeClient(cr.gpa, cr.status);
+                    var isFailSt = cr.status === 'Failed' || cr.status === 'Fail';
                     return '<tr>'
                         + '<td>' + (cr.meritRank ? ('<span class="chip">' + bnNum(cr.meritRank) + '</span>') : '—') + '</td>'
                         + '<td><strong>' + esc(bnNum(cr.roll)) + '</strong></td>'
-                        + '<td><strong>' + esc(cr.name) + '</strong></td>'
+                        + '<td><strong>' + esc(cr.displayName || cr.name) + '</strong></td>'
                         + subCols.map(function (c) {
-                            var v = rawRow[c.key] != null ? rawRow[c.key] : '—';
+                            var v = (rawRow[c.key] != null && rawRow[c.key] !== '') ? rawRow[c.key] : '—';
                             return '<td>' + esc(bnNum(v)) + '</td>';
                         }).join('')
-                        + '<td><strong>' + esc(bnNum(cr.totalObtained)) + '</strong></td>'
-                        + '<td><strong>' + esc(bnNum(cr.gpa)) + '</strong></td>'
-                        + '<td>' + esc(cr.grade) + '</td>'
-                        + '<td><span class="chip ' + (cr.status === 'Fail' ? 'is-red' : '') + '">' + esc(cr.statusBn || cr.status) + '</span></td>'
+                        + '<td><strong>' + esc(cr.allAbsent ? 'Abs' : bnNum(cr.totalObtained)) + '</strong></td>'
+                        + '<td><strong>' + esc(bnNum(Number(cr.gpa || 0).toFixed(2))) + '</strong></td>'
+                        + '<td>' + esc(gradeTxt) + '</td>'
+                        + '<td><span class="chip ' + (isFailSt ? 'is-red' : '') + '">' + esc(cr.statusBn || cr.status) + '</span></td>'
                         + '</tr>';
                 }).join('');
             }
@@ -2337,8 +2459,7 @@
             var s = (STATE.syllabusEntries || []).find(function (x) { return x.id === id; });
             if (!s) return;
             document.getElementById('sylId').value = s.id;
-            document.getElementById('sylClass').value = s.className || '';
-            document.getElementById('sylSubject').value = s.subject || '';
+            selectClassAndSubjectValues('sylClass', 'sylSubject', s.className || '', s.subject || '');
             document.getElementById('sylTerm').value = s.examTerm || '';
             document.getElementById('sylPct').value = s.completionPercent || 0;
             document.getElementById('sylChapters').value = s.chapters || '';
@@ -2350,6 +2471,8 @@
         function resetSyllabusForm() {
             document.getElementById('syllabusForm').reset();
             document.getElementById('sylId').value = '';
+            populateClassDropdown('sylClass');
+            syncSubjectDropdownForClass('sylClass', 'sylSubject');
             document.getElementById('sylFormTitle').textContent = 'বিষয়ভিত্তিক সিলেবাস যুক্ত করুন';
             document.getElementById('sylResetBtn').hidden = true;
         }
@@ -2408,9 +2531,7 @@
             document.getElementById('sugKind').value = sg.kind || 'suggestion';
             document.getElementById('sugTerm').value = sg.examTerm || '';
             document.getElementById('sugTitle').value = sg.title || '';
-            document.getElementById('sugClass').value = sg.className || '';
-            document.getElementById('sugSubject').value = sg.subject || '';
-            document.getElementById('sugMarks').value = sg.totalMarks || '';
+            selectClassAndSubjectValues('sugClass', 'sugSubject', sg.className || '', sg.subject || '', 'sugMarks');
             document.getElementById('sugDuration').value = sg.duration || '';
             document.getElementById('sugContent').value = sg.content || '';
             document.getElementById('sugFormTitle').textContent = 'প্রশ্নপত্র / সাজেশন এডিট';
@@ -2420,6 +2541,8 @@
         function resetSuggestionForm() {
             document.getElementById('suggestionForm').reset();
             document.getElementById('sugId').value = '';
+            populateClassDropdown('sugClass');
+            syncSubjectDropdownForClass('sugClass', 'sugSubject', 'sugMarks');
             document.getElementById('sugFormTitle').textContent = 'প্রশ্নপত্র বা সাজেশন তৈরি';
             document.getElementById('sugResetBtn').hidden = true;
         }
@@ -2618,6 +2741,8 @@
                 STATE.reminders = data.reminders || [];
                 e.target.reset();
                 document.getElementById('remTime').value = '10:00';
+                populateClassDropdown('remClass', { allowEmpty: true });
+                syncSubjectDropdownForClass('remClass', 'remSubject', '', { allowEmpty: true });
                 renderReminders();
                 renderOverview();
                 showToast('রিমাইন্ডার সেট করা হয়েছে।');
