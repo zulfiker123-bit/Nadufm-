@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initialNotices, allTeachersAndStaff, classMap as defaultClassMap, bnToEnNumber } from './seed.js';
+import { readDataJson, writeDataJson } from './storagePaths.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const STORE_PATH = path.join(__dirname, 'portal-store.json');
+const PORTAL_STORE_FILE = 'portal-store.json';
+let memoryPortalStore = null;
 
 const DEFAULT_ACADEMIC_SUBJECT_LIST = [
   { name: 'কুরআন মাজিদ ও তাজবিদ', code: '101', fullMarks: 100, passMarks: 33, isOptional: false },
@@ -201,15 +201,15 @@ function createDefaultPortalStore() {
 }
 
 export function loadPortalStore() {
+  if (memoryPortalStore) return memoryPortalStore;
+  const defaults = createDefaultPortalStore();
   try {
-    if (!fs.existsSync(STORE_PATH)) {
-      const defaults = createDefaultPortalStore();
-      savePortalStore(defaults);
-      return defaults;
+    const parsed = readDataJson(PORTAL_STORE_FILE);
+    if (!parsed || typeof parsed !== 'object') {
+      writeDataJson(PORTAL_STORE_FILE, defaults);
+      memoryPortalStore = defaults;
+      return memoryPortalStore;
     }
-    const raw = fs.readFileSync(STORE_PATH, 'utf8');
-    const parsed = JSON.parse(raw);
-    const defaults = createDefaultPortalStore();
     const rawGb = parsed.governingBody && typeof parsed.governingBody === 'object' ? parsed.governingBody : null;
     const governingBody = rawGb
       ? {
@@ -226,7 +226,7 @@ export function loadPortalStore() {
     const galleryIntervalSec = Number.isFinite(parsedInterval) && parsedInterval >= 10 && parsedInterval <= 20
       ? parsedInterval
       : defaults.galleryIntervalSec;
-    return {
+    memoryPortalStore = {
       notices: Array.isArray(parsed.notices) ? parsed.notices : defaults.notices,
       teachers: Array.isArray(parsed.teachers) ? parsed.teachers : defaults.teachers,
       admissions: Array.isArray(parsed.admissions) ? parsed.admissions : defaults.admissions,
@@ -241,12 +241,16 @@ export function loadPortalStore() {
       academicClasses: Array.isArray(parsed.academicClasses) ? parsed.academicClasses : defaults.academicClasses,
       academicSubjects: Array.isArray(parsed.academicSubjects) ? parsed.academicSubjects : defaults.academicSubjects,
     };
+    return memoryPortalStore;
   } catch (err) {
     console.warn('Could not read portal store, resetting defaults:', err.message);
-    return createDefaultPortalStore();
+    memoryPortalStore = defaults;
+    return memoryPortalStore;
   }
 }
 
 export function savePortalStore(data) {
-  fs.writeFileSync(STORE_PATH, JSON.stringify(data, null, 2), 'utf8');
+  memoryPortalStore = data;
+  writeDataJson(PORTAL_STORE_FILE, data);
+  return memoryPortalStore;
 }

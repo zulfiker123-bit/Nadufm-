@@ -79,10 +79,11 @@ const upload = multer({
 });
 
 const app = express();
-const PORT = process.env.NGINX_PORT
-  ? Number(process.env.DEFAULT_APP_PORT) || 3000
-  : Number(process.env.PORT) || 3000;
-const HOST = '0.0.0.0';
+const rawPort = (process.env.NGINX_PORT && process.env.DEFAULT_APP_PORT)
+  ? process.env.DEFAULT_APP_PORT
+  : (process.env.PORT || process.env.APP_PORT || process.env.DEFAULT_APP_PORT || 3000);
+const PORT = /^\d+$/.test(String(rawPort).trim()) ? Number(String(rawPort).trim()) : String(rawPort).trim();
+const HOST = process.env.HOST || '0.0.0.0';
 
 function getHeadlines() {
   const store = loadPortalStore();
@@ -117,9 +118,20 @@ function getExternalNoticesForBoard() {
   return getExternalNoticesSnapshot();
 }
 
-app.set('trust proxy', 1);
+app.set('trust proxy', true);
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+
+app.get(['/health', '/healthz'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(200).json({ ok: true, status: 'healthy', uptime: Math.round(process.uptime()) });
+});
+
+app.get('/favicon.ico', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'pwa-192x192.png'), (err) => {
+    if (err && !res.headersSent) res.status(204).end();
+  });
+});
 
 app.get(['/manifest.webmanifest', '/manifest.json'], (req, res) => {
   res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
@@ -182,7 +194,16 @@ function parseCookies(cookieHeader) {
 
 function isHttpsRequest(req) {
   const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
-  return Boolean(req.secure || proto === 'https');
+  const sslHeader = String(req.headers['x-forwarded-ssl'] || '').trim().toLowerCase();
+  const cfVisitor = String(req.headers['cf-visitor'] || '').toLowerCase();
+  const forwarded = String(req.headers.forwarded || '').toLowerCase();
+  return Boolean(
+    req.secure
+    || proto === 'https'
+    || sslHeader === 'on'
+    || cfVisitor.includes('"https"')
+    || forwarded.includes('proto=https')
+  );
 }
 
 function buildAdminCookieHeader(req, token, maxAgeSeconds) {
@@ -236,13 +257,44 @@ function getValidAdminSession(req) {
   return { sid, ...sess };
 }
 
+function normalizeHostToken(rawHost) {
+  return String(rawHost || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+    .replace(/:(80|443)$/, '');
+}
+
 function verifySameOrigin(req, res, next) {
   const origin = req.headers.origin;
   if (origin) {
+    if (origin === 'null') {
+      return res.status(403).json({ error: 'অবৈধ অনুরোধ।' });
+    }
     try {
-      const originHost = new URL(origin).host;
-      const expectedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
-      if (expectedHost && originHost !== expectedHost) {
+      const originUrl = new URL(origin);
+      const originHost = normalizeHostToken(originUrl.host);
+      const originHostname = originUrl.hostname.toLowerCase();
+      const candidateHosts = [
+        req.headers['x-forwarded-host'],
+        req.headers.host,
+      ];
+      if (process.env.APP_URL) {
+        try {
+          candidateHosts.push(new URL(process.env.APP_URL).host);
+        } catch {
+          // Ignore malformed APP_URL
+        }
+      }
+      const normalizedCandidates = candidateHosts
+        .map((h) => normalizeHostToken(h))
+        .filter(Boolean);
+      const matched = normalizedCandidates.some((cand) => {
+        if (cand === originHost) return true;
+        const candHostname = cand.split(':')[0];
+        return Boolean(candHostname && candHostname === originHostname);
+      });
+      if (normalizedCandidates.length > 0 && !matched) {
         return res.status(403).json({ error: 'অননুমোদিত অনুরোধ।' });
       }
     } catch {
@@ -4956,9 +5008,42 @@ app.delete('/api/teacher/notes/:id', requireTeacherApi, verifySameOrigin, (req, 
   res.json({ ok: true, notes });
 });
 
-const server = app.listen(PORT, HOST, () => {
-  console.log(`Madrasah portal server running at http://${HOST}:${PORT}`);
+app.use((err, req, res, next) => {
+  if (!err) return next();
+  console.error('Express error handler:', err?.message || err);
+  if (res.headersSent) return next(err);
+  const status = err.status || err.statusCode || (err.code === 'LIMIT_FILE_SIZE' ? 413 : 500);
+  const msg = err.code === 'LIMIT_FILE_SIZE'
+    ? 'ফাইলের আকার ১০ মেগাবাইটের বেশি হতে পারবে না।'
+    : (err.type === 'entity.parse.failed'
+      ? 'অনুরোধের ডেটা ফরম্যাট সঠিক নয়।'
+      : (err.message || 'সার্ভারে একটি অপ্রত্যাশিত ত্রুটি ঘটেছে।'));
+  const acceptsJson = req.path.startsWith('/api/')
+    || String(req.headers.accept || '').includes('application/json')
+    || String(req.headers['x-requested-with'] || '').toLowerCase() === 'xmlhttprequest';
+  if (acceptsJson) {
+    return res.status(status).json({ ok: false, error: msg });
+  }
+  return res.status(status).send(msg);
+});
+
+const onListen = () => {
+  const addrLabel = typeof PORT === 'number' ? `http://${HOST}:${PORT}` : String(PORT);
+  console.log(`Madrasah portal server running at ${addrLabel}`);
   startExternalNoticeScheduler();
+};
+
+const server = typeof PORT === 'number'
+  ? app.listen(PORT, HOST, onListen)
+  : app.listen(PORT, onListen);
+
+server.on('error', (err) => {
+  console.error('Failed to start Madrasah portal server:', err?.message || err);
+  process.exit(1);
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled promise rejection:', reason);
 });
 
 function shutdown() {

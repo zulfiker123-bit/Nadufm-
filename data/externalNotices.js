@@ -1,11 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { convertToBengali } from './seed.js';
+import { readDataJson, writeDataJson } from './storagePaths.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const CACHE_PATH = path.join(__dirname, 'external-notices-cache.json');
+const CACHE_FILE = 'external-notices-cache.json';
+let memoryExternalCache = null;
 
 export const EXTERNAL_NOTICE_SOURCES = [
   {
@@ -407,13 +406,14 @@ function createEmptyCache() {
 }
 
 export function loadExternalNoticesCache() {
+  if (memoryExternalCache) return memoryExternalCache;
   const fallback = createEmptyCache();
   try {
-    if (!fs.existsSync(CACHE_PATH)) {
-      return fallback;
+    const parsed = readDataJson(CACHE_FILE);
+    if (!parsed || typeof parsed !== 'object') {
+      memoryExternalCache = fallback;
+      return memoryExternalCache;
     }
-    const raw = fs.readFileSync(CACHE_PATH, 'utf8');
-    const parsed = JSON.parse(raw);
     const out = {
       updatedAt: parsed?.updatedAt || null,
       sources: {},
@@ -433,14 +433,17 @@ export function loadExternalNoticesCache() {
         items: Array.isArray(prev?.items) ? prev.items : [],
       };
     }
-    return out;
+    memoryExternalCache = out;
+    return memoryExternalCache;
   } catch {
-    return fallback;
+    memoryExternalCache = fallback;
+    return memoryExternalCache;
   }
 }
 
 function saveExternalNoticesCache(cache) {
-  fs.writeFileSync(CACHE_PATH, JSON.stringify(cache, null, 2), 'utf8');
+  memoryExternalCache = cache;
+  writeDataJson(CACHE_FILE, cache);
 }
 
 export function getExternalNoticesSnapshot() {
