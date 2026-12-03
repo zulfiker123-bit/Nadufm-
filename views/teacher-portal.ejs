@@ -10,67 +10,22 @@
     <meta name="theme-color" content="#15803d">
     <link rel="stylesheet" href="/fonts.css">
     <style>
-        :root {
-            --bg-canvas: #f6f8f6;
-            --bg-surface: #ffffff;
-            --bg-subtle: #f1f5f2;
-            --bg-input: #f8faf8;
-            --border-hairline: rgba(15, 23, 42, 0.08);
-            --border-control: rgba(15, 23, 42, 0.14);
-            --text-primary: #0f172a;
-            --text-secondary: #475569;
-            --text-muted: #64748b;
-            --accent: #15803d;
-            --accent-deep: #14532d;
-            --accent-forest: #064e3b;
-            --accent-soft: #ecfdf5;
-            --accent-border: #bbf7d0;
-            --amber: #b45309;
-            --amber-soft: #fffbeb;
-            --blue: #1d4ed8;
-            --blue-soft: #eff6ff;
-            --red: #b91c1c;
-            --red-soft: #fef2f2;
-            --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 20px -12px rgba(15, 23, 42, 0.08);
-            --shadow-toast: 0 14px 32px -8px rgba(15, 23, 42, 0.28);
-            --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
         body {
             font-family: 'Kalpurush', sans-serif;
-            background: var(--bg-canvas);
-            color: var(--text-primary);
+            background: #f3f6f4;
+            color: #0f172a;
             min-height: 100vh;
-            line-height: 1.55;
-            font-size: 15px;
         }
-        h1, h2, h3, h4 { text-wrap: balance; }
         button, input, select, textarea { font-family: inherit; }
-        button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-            outline: 2px solid var(--accent);
-            outline-offset: 2px;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-                animation-duration: 0.01ms !important;
-                animation-iteration-count: 1 !important;
-                transition-duration: 0.01ms !important;
-            }
-        }
-
         .tp-shell {
             display: grid;
-            grid-template-columns: 272px 1fr;
+            grid-template-columns: 268px 1fr;
             min-height: 100vh;
         }
-
-        /* Sidebar Navigation */
         .tp-sidebar {
-            background: var(--bg-surface);
-            border-right: 1px solid var(--border-hairline);
+            background: #ffffff;
+            border-right: 1px solid rgba(15, 23, 42, 0.08);
             display: flex;
             flex-direction: column;
             position: sticky;
@@ -81,113 +36,68 @@
         }
         .tp-brand {
             padding: 18px 16px;
-            background: linear-gradient(145deg, var(--accent-forest) 0%, var(--accent-deep) 55%, var(--accent) 100%);
+            background: linear-gradient(135deg, #064e3b 0%, #15803d 100%);
             color: #ffffff;
             display: flex;
             align-items: center;
-            gap: 12px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            gap: 11px;
         }
         .tp-brand img {
             width: 42px;
             height: 42px;
             border-radius: 10px;
-            background: #ffffff;
-            padding: 3px;
+            background: #fff;
+            padding: 2px;
             object-fit: contain;
-            flex-shrink: 0;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
         }
-        .tp-brand-text { min-width: 0; }
-        .tp-brand h2 {
-            font-size: 1.05rem;
-            font-weight: 700;
-            line-height: 1.25;
-            letter-spacing: 0.01em;
-        }
-        .tp-brand p {
-            font-size: 0.78rem;
-            color: rgba(255, 255, 255, 0.86);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
+        .tp-brand h2 { font-size: 1rem; font-weight: 700; line-height: 1.25; }
+        .tp-brand p { font-size: 0.78rem; opacity: 0.88; }
         .tp-nav {
-            padding: 14px 10px;
+            padding: 12px 10px;
             display: flex;
             flex-direction: column;
-            gap: 2px;
+            gap: 4px;
             flex: 1;
         }
-        .tp-nav-group {
-            font-size: 0.74rem;
-            font-weight: 700;
-            color: var(--text-muted);
-            padding: 10px 12px 4px;
-            letter-spacing: 0.03em;
-        }
-        .tp-nav-group:first-child { padding-top: 2px; }
         .tp-nav-btn {
-            position: relative;
             border: none;
             background: transparent;
             color: #334155;
-            min-height: 40px;
-            padding: 8px 12px;
-            border-radius: 9px;
+            padding: 10px 12px;
+            border-radius: 10px;
             display: flex;
             align-items: center;
             gap: 10px;
-            font-size: 0.92rem;
+            font-size: 0.93rem;
             font-weight: 600;
             cursor: pointer;
             text-align: left;
-            white-space: nowrap;
-            transition: background 0.16s var(--ease-out), color 0.16s var(--ease-out);
+            transition: background 0.14s ease, color 0.14s ease;
         }
-        .tp-nav-btn svg { flex-shrink: 0; opacity: 0.8; }
-        .tp-nav-btn:hover { background: var(--bg-subtle); color: var(--accent-deep); }
-        .tp-nav-btn:hover svg { opacity: 1; }
+        .tp-nav-btn:hover { background: #f1f5f3; color: #14532d; }
         .tp-nav-btn.active {
-            background: var(--accent-soft);
-            color: var(--accent-deep);
+            background: #dcfce7;
+            color: #14532d;
             font-weight: 700;
-        }
-        .tp-nav-btn.active svg { opacity: 1; color: var(--accent); }
-        .tp-nav-btn.active::before {
-            content: '';
-            position: absolute;
-            left: 0;
-            top: 7px;
-            bottom: 7px;
-            width: 3px;
-            border-radius: 0 3px 3px 0;
-            background: var(--accent);
         }
         .tp-nav-badge {
             margin-left: auto;
-            background: var(--accent);
-            color: #ffffff;
+            background: #15803d;
+            color: #fff;
             font-size: 0.74rem;
-            font-weight: 700;
             padding: 1px 7px;
-            border-radius: 6px;
-            font-variant-numeric: tabular-nums;
-            line-height: 1.4;
+            border-radius: 999px;
         }
-
         .tp-sidebar-foot {
             padding: 12px 10px 16px;
-            border-top: 1px solid var(--border-hairline);
+            border-top: 1px solid rgba(15, 23, 42, 0.08);
             display: flex;
             flex-direction: column;
-            gap: 7px;
+            gap: 6px;
         }
         .tp-foot-link, .tp-logout-btn {
             width: 100%;
-            min-height: 40px;
-            padding: 8px 12px;
+            padding: 9px 12px;
             border-radius: 9px;
             font-size: 0.88rem;
             font-weight: 700;
@@ -196,38 +106,31 @@
             gap: 8px;
             text-decoration: none;
             cursor: pointer;
-            white-space: nowrap;
-            transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out);
         }
         .tp-foot-link {
-            background: var(--bg-subtle);
+            background: #f8faf9;
             color: #1e293b;
-            border: 1px solid var(--border-hairline);
+            border: 1px solid rgba(15, 23, 42, 0.1);
         }
-        .tp-foot-link:hover { background: #e6ece8; }
         .tp-logout-btn {
-            background: var(--red-soft);
-            color: var(--red);
+            background: #fef2f2;
+            color: #b91c1c;
             border: 1px solid #fecaca;
         }
-        .tp-logout-btn:hover { background: #fee2e2; }
 
-        /* Topbar */
         .tp-main {
             display: flex;
             flex-direction: column;
             min-width: 0;
         }
         .tp-topbar {
-            background: rgba(255, 255, 255, 0.92);
-            backdrop-filter: blur(8px);
-            border-bottom: 1px solid var(--border-hairline);
-            padding: 10px 24px;
-            min-height: 62px;
+            background: #ffffff;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+            padding: 12px 22px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 14px;
+            gap: 12px;
             position: sticky;
             top: 0;
             z-index: 20;
@@ -236,63 +139,39 @@
             display: flex;
             align-items: center;
             gap: 12px;
-            min-width: 0;
         }
         .tp-menu-btn {
             display: none;
-            width: 40px;
-            height: 40px;
+            width: 38px;
+            height: 38px;
             border-radius: 9px;
-            border: 1px solid var(--border-control);
-            background: var(--bg-subtle);
-            color: var(--accent-deep);
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            background: #f8faf9;
+            color: #14532d;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            flex-shrink: 0;
         }
-        .tp-top-title { min-width: 0; }
-        .tp-breadcrumb {
-            font-size: 0.78rem;
-            color: var(--text-muted);
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .tp-top-title h1 {
-            font-size: 1.18rem;
-            font-weight: 700;
-            color: var(--accent-deep);
-            line-height: 1.25;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
+        .tp-top-title h1 { font-size: 1.15rem; font-weight: 700; color: #14532d; }
+        .tp-top-title p { font-size: 0.8rem; color: #64748b; }
         .tp-top-user {
             display: flex;
             align-items: center;
-            gap: 12px;
-            flex-shrink: 0;
+            gap: 10px;
         }
         .tp-home-btn {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            min-height: 36px;
-            padding: 0 12px;
-            border-radius: 8px;
-            background: var(--accent-soft);
-            color: var(--accent);
-            border: 1px solid var(--accent-border);
+            padding: 7px 12px;
+            border-radius: 9px;
+            background: #f0fdf4;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
             text-decoration: none;
-            font-size: 0.85rem;
+            font-size: 0.86rem;
             font-weight: 700;
             white-space: nowrap;
-            flex-shrink: 0;
-            transition: background 0.15s var(--ease-out);
         }
         .tp-home-btn:hover { background: #dcfce7; }
         .tp-top-avatar {
@@ -300,156 +179,42 @@
             height: 38px;
             border-radius: 10px;
             object-fit: cover;
-            border: 1px solid var(--border-control);
-            flex-shrink: 0;
+            border: 1px solid rgba(15, 23, 42, 0.12);
         }
-        .tp-top-meta { text-align: right; line-height: 1.25; }
-        .tp-top-meta strong { display: block; font-size: 0.9rem; color: var(--text-primary); }
-        .tp-top-meta span {
-            font-size: 0.78rem;
-            color: var(--accent);
-            font-weight: 700;
-            font-variant-numeric: tabular-nums;
-        }
+        .tp-top-meta { text-align: right; }
+        .tp-top-meta strong { display: block; font-size: 0.9rem; color: #0f172a; }
+        .tp-top-meta span { font-size: 0.78rem; color: #15803d; font-weight: 700; }
 
-        /* Main Content */
         .tp-content {
-            padding: 22px 24px 48px;
-            max-width: 1280px;
+            padding: 20px 22px 42px;
+            max-width: 1260px;
             width: 100%;
             margin: 0 auto;
         }
-        .tp-panel {
-            animation: tpPanelIn 0.18s var(--ease-out);
-        }
-        .tp-panel[hidden] { display: none; }
-        @keyframes tpPanelIn {
-            from { opacity: 0; transform: translateY(4px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
         .tp-toast {
             position: fixed;
             right: 20px;
             bottom: 20px;
             z-index: 100;
-            background: var(--accent-deep);
+            background: #14532d;
             color: #ffffff;
             padding: 12px 18px;
-            border-radius: 10px;
+            border-radius: 11px;
             font-size: 0.92rem;
             font-weight: 600;
-            box-shadow: var(--shadow-toast);
-            max-width: 390px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+            max-width: 380px;
         }
-        .tp-toast.is-error { background: var(--red); }
+        .tp-toast.is-error { background: #b91c1c; }
 
-        /* Overview Hero + Unified KPI Strip */
-        .tp-hero-card {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-hairline);
-            border-radius: 14px;
-            padding: 20px 22px;
-            box-shadow: var(--shadow-card);
-            margin-bottom: 16px;
-        }
-        .tp-hero-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 18px;
-            flex-wrap: wrap;
-        }
-        .profile-hero {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            min-width: 0;
-        }
-        .profile-photo {
-            width: 74px;
-            height: 74px;
-            border-radius: 14px;
-            object-fit: cover;
-            border: 2px solid var(--accent-border);
-            flex-shrink: 0;
-        }
-        .tp-hero-meta-line {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 6px 12px;
-            font-size: 0.86rem;
-            color: var(--text-secondary);
-            margin-top: 4px;
-            font-variant-numeric: tabular-nums;
-        }
-        .tp-hero-meta-line strong { color: var(--text-primary); }
-        .tp-hero-actions {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-        .tp-hero-assignments {
-            margin-top: 16px;
-            padding-top: 14px;
-            border-top: 1px solid var(--border-hairline);
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px 24px;
-            font-size: 0.88rem;
-        }
-        .tp-assign-label {
-            display: block;
-            font-size: 0.78rem;
-            font-weight: 700;
-            color: var(--text-muted);
-            margin-bottom: 3px;
-        }
-
-        /* Unified KPI Band */
-        .tp-grid-stats {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            background: var(--bg-surface);
-            border: 1px solid var(--border-hairline);
-            border-radius: 14px;
-            box-shadow: var(--shadow-card);
-            margin-bottom: 18px;
-            overflow: hidden;
-        }
-        .stat-box {
-            padding: 16px 18px;
-            border-right: 1px solid var(--border-hairline);
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-        .stat-box:last-child { border-right: none; }
-        .stat-box span {
-            display: block;
-            font-size: 0.84rem;
-            color: var(--text-muted);
-            font-weight: 600;
-        }
-        .stat-box strong {
-            display: block;
-            font-size: 1.65rem;
-            line-height: 1.2;
-            color: var(--accent-deep);
-            font-variant-numeric: tabular-nums;
-        }
-
-        .tp-grid-2 { display: grid; grid-template-columns: 380px 1fr; gap: 18px; align-items: start; }
-        .tp-overview-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; align-items: start; }
-
+        .tp-grid-2 { display: grid; grid-template-columns: 360px 1fr; gap: 18px; align-items: start; }
+        .tp-grid-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
         .tp-card {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-hairline);
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.08);
             border-radius: 14px;
-            padding: 18px 20px;
-            box-shadow: var(--shadow-card);
+            padding: 18px;
+            box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.08);
         }
         .tp-card + .tp-card { margin-top: 16px; }
         .tp-card-head {
@@ -458,118 +223,73 @@
             justify-content: space-between;
             gap: 10px;
             flex-wrap: wrap;
-            padding-bottom: 12px;
+            padding-bottom: 11px;
             margin-bottom: 14px;
-            border-bottom: 1px solid var(--border-hairline);
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
         }
         .tp-card-head h2, .tp-card-head h3 {
-            font-size: 1.05rem;
+            font-size: 1.04rem;
             font-weight: 700;
-            color: var(--accent-deep);
+            color: #14532d;
             display: flex;
             align-items: center;
             gap: 8px;
         }
-        .tp-card-sub {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            font-weight: 600;
+        .stat-box {
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-radius: 14px;
+            padding: 15px 16px;
         }
+        .stat-box span { display: block; font-size: 0.84rem; color: #64748b; font-weight: 600; }
+        .stat-box strong { display: block; font-size: 1.55rem; color: #14532d; margin-top: 4px; font-variant-numeric: tabular-nums; }
 
-        /* Unboxed Metadata & Semantic Inline Status (Zero-Pill Discipline) */
-        .chip-list {
+        .profile-hero {
             display: flex;
-            flex-wrap: wrap;
             align-items: center;
-            gap: 4px 10px;
-            margin-top: 2px;
-            font-variant-numeric: tabular-nums;
+            gap: 16px;
+            flex-wrap: wrap;
         }
-        .tp-inline-item {
-            font-size: 0.88rem;
-            font-weight: 700;
-            color: var(--text-primary);
+        .profile-photo {
+            width: 80px;
+            height: 80px;
+            border-radius: 16px;
+            object-fit: cover;
+            border: 2px solid #bbf7d0;
         }
-        .tp-inline-sep {
-            color: #cbd5e1;
-            user-select: none;
-        }
-        .tp-meta-inline {
-            font-size: 0.82rem;
-            font-weight: 600;
-            color: var(--text-muted);
-            font-variant-numeric: tabular-nums;
-            white-space: nowrap;
-        }
-        .chip, .tp-status {
+        .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .chip {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 8px;
             font-size: 0.82rem;
             font-weight: 700;
-            color: var(--accent-deep);
-            font-variant-numeric: tabular-nums;
-            white-space: nowrap;
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
         }
-        .chip::before, .tp-status::before {
-            content: '';
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--accent);
-            flex-shrink: 0;
-        }
-        .chip.is-amber, .tp-status.is-amber { color: var(--amber); }
-        .chip.is-amber::before, .tp-status.is-amber::before { background: #d97706; }
-        .chip.is-blue, .tp-status.is-blue { color: var(--blue); }
-        .chip.is-blue::before, .tp-status.is-blue::before { background: var(--blue); }
-        .chip.is-red, .tp-status.is-red { color: var(--red); }
-        .chip.is-red::before, .tp-status.is-red::before { background: var(--red); }
-        .chip.is-slate, .tp-status.is-slate { color: var(--text-secondary); }
-        .chip.is-slate::before, .tp-status.is-slate::before { background: #94a3b8; }
-        .chip.no-dot::before { display: none; }
+        .chip.is-amber { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+        .chip.is-blue { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+        .chip.is-red { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+        .chip.is-slate { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
 
-        /* Service Summary Definition List */
-        .tp-kv-list {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px 14px;
-            font-size: 0.87rem;
-            padding: 12px 0;
-            border-top: 1px solid var(--border-hairline);
-            border-bottom: 1px solid var(--border-hairline);
-            margin-bottom: 16px;
-        }
-        .tp-kv-item span { display: block; font-size: 0.78rem; color: var(--text-muted); }
-        .tp-kv-item strong { display: block; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-
-        /* Form Controls */
-        .field { margin-bottom: 12px; }
-        .field label {
-            display: block;
-            font-size: 0.85rem;
-            font-weight: 700;
-            color: #334155;
-            margin-bottom: 5px;
-        }
+        .field { margin-bottom: 11px; }
+        .field label { display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 4px; }
         .input, .select, .textarea {
             width: 100%;
-            border: 1px solid var(--border-control);
+            border: 1px solid rgba(15, 23, 42, 0.14);
             border-radius: 9px;
-            background: var(--bg-input);
-            padding: 8px 12px;
+            background: #f8faf9;
+            padding: 8px 11px;
             font-size: 0.92rem;
-            color: var(--text-primary);
+            color: #0f172a;
             outline: none;
-            transition: border-color 0.15s var(--ease-out), background 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
         }
         .input, .select { height: 40px; }
-        .textarea { min-height: 92px; resize: vertical; line-height: 1.55; }
-        .input:focus, .select:focus, .textarea:focus {
-            border-color: var(--accent);
-            background: #ffffff;
-            box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.12);
-        }
+        .textarea { min-height: 92px; resize: vertical; line-height: 1.5; }
+        .input:focus, .select:focus, .textarea:focus { border-color: #15803d; background: #fff; }
         .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .form-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
         .ext-profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
@@ -577,10 +297,9 @@
             .form-row-3, .ext-profile-grid { grid-template-columns: 1fr; }
         }
 
-        /* Buttons (Single-line discipline) */
         .btn {
-            min-height: 40px;
-            padding: 0 15px;
+            min-height: 39px;
+            padding: 0 14px;
             border-radius: 9px;
             border: 1px solid transparent;
             font-size: 0.9rem;
@@ -590,129 +309,56 @@
             align-items: center;
             justify-content: center;
             gap: 6px;
-            white-space: nowrap;
-            flex-shrink: 0;
-            transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out), transform 0.12s var(--ease-out);
         }
-        .btn:active { transform: translateY(1px); }
-        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
         .btn-primary {
-            background: linear-gradient(180deg, #1b9345 0%, var(--accent) 100%);
-            color: #ffffff;
+            background: linear-gradient(180deg, #1ea34d 0%, #15803d 100%);
+            color: #fff;
             border-color: #146c34;
         }
-        .btn-primary:hover { filter: brightness(1.04); }
-        .btn-secondary {
-            background: var(--bg-subtle);
-            color: #1e293b;
-            border-color: var(--border-control);
-        }
-        .btn-secondary:hover { background: #e5ebe7; }
-        .btn-sm { min-height: 32px; padding: 0 11px; font-size: 0.81rem; border-radius: 7px; }
-        .btn-blue { background: var(--blue-soft); color: var(--blue); border-color: #bfdbfe; }
-        .btn-blue:hover { background: #dbeafe; }
-        .btn-red { background: var(--red-soft); color: var(--red); border-color: #fecaca; }
-        .btn-red:hover { background: #fee2e2; }
-        .btn-amber { background: var(--amber-soft); color: var(--amber); border-color: #fde68a; }
+        .btn-secondary { background: #f1f5f3; color: #1e293b; border-color: rgba(15, 23, 42, 0.14); }
+        .btn-sm { min-height: 31px; padding: 0 10px; font-size: 0.8rem; border-radius: 7px; }
+        .btn-blue { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+        .btn-red { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+        .btn-amber { background: #fffbeb; color: #92400e; border-color: #fde68a; }
 
-        /* Tables & High-Density Grids */
         .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
-        .table-wrap {
-            overflow-x: auto;
-            border: 1px solid var(--border-hairline);
-            border-radius: 10px;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.9rem;
-            font-variant-numeric: tabular-nums;
-        }
-        th {
-            background: #f8faf8;
-            color: var(--accent-deep);
-            text-align: left;
-            padding: 10px 12px;
-            border-bottom: 1px solid var(--border-hairline);
-            white-space: nowrap;
-            font-weight: 700;
-            font-size: 0.84rem;
-        }
-        td {
-            padding: 10px 12px;
-            border-bottom: 1px solid rgba(15, 23, 42, 0.05);
-            vertical-align: middle;
-        }
-        tbody tr:last-child td { border-bottom: none; }
-        tbody tr:hover td { background: #fafcfa; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+        th { background: #f8faf9; color: #14532d; text-align: left; padding: 10px 11px; border-bottom: 1px solid rgba(15, 23, 42, 0.1); white-space: nowrap; }
+        td { padding: 9px 11px; border-bottom: 1px solid rgba(15, 23, 42, 0.06); vertical-align: middle; }
 
-        /* Interactive Segmented Tabs */
-        .sub-tabs {
-            display: inline-flex;
-            gap: 4px;
-            flex-wrap: wrap;
-            background: var(--bg-subtle);
-            padding: 4px;
-            border-radius: 10px;
-            border: 1px solid var(--border-hairline);
-            margin-bottom: 16px;
-        }
+        .sub-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
         .sub-tab {
-            border: none;
-            background: transparent;
-            color: var(--text-secondary);
-            min-height: 36px;
-            padding: 6px 14px;
-            border-radius: 7px;
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            background: #fff;
+            color: #475569;
+            padding: 7px 14px;
+            border-radius: 9px;
             font-size: 0.88rem;
             font-weight: 700;
             cursor: pointer;
-            white-space: nowrap;
-            transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
         }
-        .sub-tab:hover { color: var(--text-primary); }
-        .sub-tab.active {
-            background: #ffffff;
-            color: var(--accent-deep);
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
-        }
+        .sub-tab.active { background: #15803d; color: #fff; border-color: #15803d; }
 
-        .eval-filter-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-            gap: 10px;
-            margin-bottom: 14px;
-            background: var(--bg-input);
-            padding: 14px;
-            border-radius: 11px;
-            border: 1px solid var(--border-hairline);
-        }
         .mark-input {
-            width: 84px;
-            height: 35px;
+            width: 82px;
+            height: 34px;
             text-align: center;
-            border: 1px solid rgba(21, 128, 61, 0.45);
+            border: 1px solid #15803d;
             border-radius: 7px;
-            background: var(--accent-soft);
+            background: #f0fdf4;
             font-weight: 700;
-            color: var(--accent-deep);
-            font-variant-numeric: tabular-nums;
+            color: #14532d;
         }
-        .mark-input:focus {
-            background: #ffffff;
-            border-color: var(--accent);
-            box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.14);
-        }
+        .mark-input:focus { background: #fff; outline: 2px solid rgba(21, 128, 61, 0.25); }
 
-        /* Hairline-Divided Lists (No Nested Card-in-Card Boxes) */
-        .item-list { display: flex; flex-direction: column; }
+        .item-list { display: flex; flex-direction: column; gap: 11px; }
         .item-card {
-            padding: 13px 2px;
-            border-bottom: 1px solid var(--border-hairline);
-            background: transparent;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-radius: 12px;
+            padding: 13px 14px;
+            background: #fcfdfc;
         }
-        .item-card:first-child { padding-top: 2px; }
-        .item-card:last-child { border-bottom: none; padding-bottom: 2px; }
         .item-card-top {
             display: flex;
             align-items: flex-start;
@@ -720,57 +366,43 @@
             gap: 10px;
             flex-wrap: wrap;
         }
-        .item-card h4 { font-size: 0.97rem; font-weight: 700; color: var(--text-primary); line-height: 1.4; }
-        .item-meta { font-size: 0.83rem; color: var(--text-muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
-        .item-body { font-size: 0.9rem; color: #334155; margin-top: 7px; line-height: 1.55; white-space: pre-wrap; }
+        .item-card h4 { font-size: 0.98rem; font-weight: 700; color: #0f172a; }
+        .item-meta { font-size: 0.82rem; color: #64748b; margin-top: 3px; }
+        .item-body { font-size: 0.9rem; color: #334155; margin-top: 8px; line-height: 1.5; white-space: pre-wrap; }
 
         .progress-track {
             width: 100%;
-            height: 7px;
+            height: 8px;
             border-radius: 999px;
             background: #e2e8f0;
             overflow: hidden;
             margin-top: 8px;
         }
-        .progress-fill {
-            height: 100%;
-            background: var(--accent);
-            border-radius: 999px;
-            transition: width 0.25s var(--ease-out);
-        }
+        .progress-fill { height: 100%; background: #15803d; border-radius: 999px; }
 
-        /* Personal Notes Grid */
-        .notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+        .notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 13px; }
         .note-card {
-            border-radius: 11px;
-            padding: 14px 15px;
-            background: var(--bg-surface);
-            border: 1px solid var(--border-hairline);
-            border-top-width: 3px;
+            border-radius: 12px;
+            padding: 14px;
+            border: 1px solid rgba(15, 23, 42, 0.1);
             display: flex;
             flex-direction: column;
             gap: 8px;
         }
-        .note-emerald { border-top-color: #16a34a; background: #fbfefb; }
-        .note-amber { border-top-color: #d97706; background: #fffdf7; }
-        .note-sky { border-top-color: #0284c7; background: #f8fcff; }
-        .note-rose { border-top-color: #e11d48; background: #fffafa; }
-        .note-violet { border-top-color: #7c3aed; background: #fcfaff; }
-        .tp-pin-tag {
-            font-size: 0.74rem;
-            font-weight: 700;
-            color: var(--accent);
-            margin-right: 6px;
-        }
+        .note-emerald { background: #f0fdf4; border-color: #bbf7d0; }
+        .note-amber { background: #fffbeb; border-color: #fde68a; }
+        .note-sky { background: #f0f9ff; border-color: #bae6fd; }
+        .note-rose { background: #fff1f2; border-color: #fecdd3; }
+        .note-violet { background: #f5f3ff; border-color: #ddd6fe; }
 
         .tp-drawer-backdrop {
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.42);
-            backdrop-filter: blur(2px);
+            background: rgba(15, 23, 42, 0.45);
             z-index: 25;
         }
+        .tp-panel[hidden] { display: none; }
 
         /* A4 Print Preview Area */
         #printSheetArea { display: none; }
@@ -789,35 +421,22 @@
             }
         }
 
-        @media (max-width: 1040px) {
-            .tp-overview-grid { grid-template-columns: 1fr; }
-        }
         @media (max-width: 960px) {
             .tp-shell { grid-template-columns: 1fr; }
             .tp-sidebar {
                 position: fixed;
                 left: 0;
                 top: 0;
-                width: 276px;
+                width: 272px;
                 transform: translateX(-105%);
-                transition: transform 0.2s var(--ease-out);
+                transition: transform 0.2s ease;
             }
             .tp-sidebar.open { transform: translateX(0); }
             .tp-drawer-backdrop.open { display: block; }
-            .tp-menu-btn { display: inline-flex; width: 44px; height: 44px; }
-            .tp-topbar { padding: 10px 14px; }
-            .tp-content { padding: 16px 14px 40px; }
-            .tp-top-meta { display: none; }
+            .tp-menu-btn { display: inline-flex; }
             .tp-grid-2 { grid-template-columns: 1fr; }
             .tp-grid-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .stat-box:nth-child(odd) { border-right: 1px solid var(--border-hairline); }
-            .stat-box:nth-child(even) { border-right: none; }
-            .stat-box:nth-child(1), .stat-box:nth-child(2) { border-bottom: 1px solid var(--border-hairline); }
-            .tp-hero-assignments { grid-template-columns: 1fr; }
-            .tp-kv-list { grid-template-columns: 1fr; }
             .form-row-2 { grid-template-columns: 1fr; }
-            .btn { min-height: 44px; }
-            .btn-sm { min-height: 36px; }
         }
     </style>
 </head>
@@ -827,23 +446,20 @@
     <div class="tp-shell">
         <aside id="tpSidebar" class="tp-sidebar" aria-label="শিক্ষক পোর্টাল মেনু">
             <div class="tp-brand">
-                <img src="/logo.png" alt="মাদ্রাসার লোগো">
-                <div class="tp-brand-text">
+                <img src="/logo.png" alt="লোগো">
+                <div>
                     <h2>শিক্ষক পোর্টাল</h2>
-                    <p>নলতা ফাজিল মাদ্রাসা</p>
+                    <p>Nadu fm স্মার্ট ক্যাম্পাস</p>
                 </div>
             </div>
 
             <nav class="tp-nav">
-                <div class="tp-nav-group">পরিচিতি ও ড্যাশবোর্ড</div>
                 <button type="button" class="tp-nav-btn active" data-panel="overview" onclick="switchPanel('overview')">
                     <%- iconSvg('tie-user', 'app-svg-icon', 18) %> <span>ড্যাশবোর্ড ও প্রোফাইল</span>
                 </button>
                 <button type="button" class="tp-nav-btn" data-panel="profile" onclick="switchPanel('profile')">
                     <%- iconSvg('file-text', 'app-svg-icon', 18) %> <span>ব্যক্তিগত ও সার্ভিস তথ্য</span>
                 </button>
-
-                <div class="tp-nav-group">শ্রেণিকক্ষ ও মূল্যায়ন</div>
                 <button type="button" class="tp-nav-btn" data-panel="lessons" onclick="switchPanel('lessons')">
                     <%- iconSvg('chalkboard', 'app-svg-icon', 18) %> <span>পাঠ পরিকল্পনা ও ক্লাস</span>
                 </button>
@@ -854,20 +470,18 @@
                     <%- iconSvg('award', 'app-svg-icon', 18) %> <span>মূল্যায়ন ও নম্বরপত্র</span>
                     <span class="tp-nav-badge" id="navBadgeReviews" hidden>০</span>
                 </button>
-                <button type="button" class="tp-nav-btn" data-panel="syllabus" onclick="switchPanel('syllabus')">
-                    <%- iconSvg('book-open', 'app-svg-icon', 18) %> <span>বিষয়ভিত্তিক সিলেবাস</span>
-                </button>
-                <button type="button" class="tp-nav-btn" data-panel="suggestions" onclick="switchPanel('suggestions')">
-                    <%- iconSvg('file-text', 'app-svg-icon', 18) %> <span>প্রশ্নপত্র ও সাজেশন</span>
-                </button>
-
-                <div class="tp-nav-group">কার্যালয় ও ব্যক্তিগত</div>
                 <button type="button" class="tp-nav-btn" data-panel="notices" onclick="switchPanel('notices')">
                     <%- iconSvg('bell', 'app-svg-icon', 18) %> <span>মাদ্রাসার নোটিশ</span>
                 </button>
                 <button type="button" class="tp-nav-btn" data-panel="reminders" onclick="switchPanel('reminders')">
                     <%- iconSvg('clock', 'app-svg-icon', 18) %> <span>ক্লাস রিমাইন্ডার</span>
                     <span class="tp-nav-badge" id="navBadgeReminders" hidden>০</span>
+                </button>
+                <button type="button" class="tp-nav-btn" data-panel="syllabus" onclick="switchPanel('syllabus')">
+                    <%- iconSvg('book-open', 'app-svg-icon', 18) %> <span>বিষয়ভিত্তিক সিলেবাস</span>
+                </button>
+                <button type="button" class="tp-nav-btn" data-panel="suggestions" onclick="switchPanel('suggestions')">
+                    <%- iconSvg('file-text', 'app-svg-icon', 18) %> <span>প্রশ্নপত্র ও সাজেশন</span>
                 </button>
                 <button type="button" class="tp-nav-btn" data-panel="leaves" onclick="switchPanel('leaves')">
                     <%- iconSvg('calendar-off', 'app-svg-icon', 18) %> <span>নৈমিত্তিক ছুটি (CL)</span>
@@ -879,7 +493,7 @@
 
             <div class="tp-sidebar-foot">
                 <a href="/index.php" class="tp-foot-link">
-                    <%- iconSvg('home', 'app-svg-icon', 17) %> <span>হোমপেজে ফিরে যান</span>
+                    <%- iconSvg('grid-menu', 'app-svg-icon', 17) %> <span>হোমপেজে ফিরে যান</span>
                 </a>
                 <form method="POST" action="/teacher-logout.php">
                     <button type="submit" class="tp-logout-btn">
@@ -893,17 +507,17 @@
             <header class="tp-topbar">
                 <div class="tp-top-left">
                     <button type="button" class="tp-menu-btn" onclick="toggleMobileSidebar(true)" aria-label="মেনু খুলুন">
-                        <%- iconSvg('menu', 'app-svg-icon', 20) %>
+                        <%- iconSvg('grid-menu', 'app-svg-icon', 20) %>
                     </button>
                     <div class="tp-top-title">
-                        <div class="tp-breadcrumb">শিক্ষক পোর্টাল <span>/</span> <span>নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা</span></div>
                         <h1 id="tpPageHeading">ড্যাশবোর্ড ও প্রোফাইল</h1>
+                        <p>নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা</p>
                     </div>
                 </div>
 
                 <div class="tp-top-user">
                     <a href="/index.php" class="tp-home-btn" title="মাদ্রাসার হোমপেজে যান">
-                        <%- iconSvg('home', 'app-svg-icon', 16) %> <span>হোমপেজ</span>
+                        <%- iconSvg('grid-menu', 'app-svg-icon', 16) %> <span>হোমপেজ</span>
                     </a>
                     <div class="tp-top-meta">
                         <strong id="topTeacherName"><%= teacherProfile.name %></strong>
@@ -919,54 +533,66 @@
             </header>
 
             <div class="tp-content">
-                <datalist id="teacherSubjectsDatalist"></datalist>
-                <datalist id="teacherClassesDatalist"></datalist>
 
                 <!-- 1. OVERVIEW & PROFILE -->
                 <section id="panel-overview" class="tp-panel">
-                    <div class="tp-hero-card">
-                        <div class="tp-hero-top">
-                            <div class="profile-hero">
-                                <img id="profilePhoto" src="/logo.png" alt="শিক্ষকের ছবি" class="profile-photo" onerror="this.src='/logo.png'">
-                                <div>
-                                    <h2 id="profileName" style="font-size:1.25rem; color:var(--text-primary); line-height:1.25;"></h2>
-                                    <div class="tp-hero-meta-line">
-                                        <span id="profileDesg" style="color:var(--accent-deep); font-weight:700;">—</span>
-                                        <span class="tp-inline-sep">·</span>
-                                        <span id="profileIndex" style="font-weight:700;">ইনডেক্স: —</span>
-                                        <span class="tp-inline-sep">·</span>
-                                        <span>মোবাইল: <strong id="profileMobile">—</strong></span>
-                                        <span class="tp-inline-sep">·</span>
-                                        <span>এমপিও: <strong id="profileMpo">—</strong></span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="tp-hero-actions">
-                                <button type="button" class="btn btn-primary btn-sm" onclick="switchPanel('results')">মূল্যায়ন নম্বর এন্ট্রি</button>
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="switchPanel('profile')">পূর্ণাঙ্গ প্রোফাইল</button>
-                            </div>
-                        </div>
-
-                        <div class="tp-hero-assignments">
-                            <div>
-                                <span class="tp-assign-label">নির্ধারিত বিষয়সমূহ (মূল্যায়ন ও নম্বর এন্ট্রির অনুমতি)</span>
-                                <div id="profileSubjects" class="chip-list"></div>
-                            </div>
-                            <div>
-                                <span class="tp-assign-label">নির্ধারিত শ্রেণি</span>
-                                <div id="profileClasses" class="chip-list"></div>
-                            </div>
-                        </div>
-                    </div>
-
                     <div class="tp-grid-stats">
                         <div class="stat-box"><span>সক্রিয় পাঠ পরিকল্পনা</span><strong id="statLessons">০</strong></div>
                         <div class="stat-box"><span>পাঠানো মূল্যায়ন নম্বরপত্র</span><strong id="statSubmissions">০</strong></div>
                         <div class="stat-box"><span>অবশিষ্ট নৈমিত্তিক ছুটি</span><strong id="statClRemaining">২০ দিন</strong></div>
-                        <div class="stat-box"><span>আসন্ন রিমাইন্ডার ও নোট</span><strong id="statReminders">০</strong></div>
+                        <div class="stat-box"><span>আসন্ন রিমাইন্ডার / নোট</span><strong id="statReminders">০</strong></div>
                     </div>
 
-                    <div class="tp-overview-grid">
+                    <div class="tp-grid-2">
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h2><%- iconSvg('tie-user', 'app-svg-icon', 19) %> শিক্ষকের প্রোফাইল</h2>
+                                <a href="/index.php" class="btn btn-sm btn-secondary" style="text-decoration:none;">
+                                    <%- iconSvg('chevron-left', 'app-svg-icon', 15) %> <span>হোমপেজে যান</span>
+                                </a>
+                            </div>
+                            <div class="profile-hero">
+                                <img id="profilePhoto" src="/logo.png" alt="শিক্ষকের ছবি" class="profile-photo" onerror="this.src='/logo.png'">
+                                <div>
+                                    <h3 id="profileName" style="font-size:1.12rem; color:#0f172a;"></h3>
+                                    <p id="profileDesg" style="color:#475569; font-size:0.9rem;"></p>
+                                    <p id="profileIndex" style="color:#15803d; font-size:0.86rem; font-weight:700; margin-top:2px;"></p>
+                                </div>
+                            </div>
+                            <div style="margin-top:14px; font-size:0.9rem; color:#334155; display:grid; gap:6px;">
+                                <div><strong>মোবাইল:</strong> <span id="profileMobile">—</span></div>
+                                <div><strong>এমপিও তারিখ:</strong> <span id="profileMpo">—</span></div>
+                                <div>
+                                    <strong>নির্ধারিত বিষয়সমূহ (মূল্যায়ন ও নম্বর এন্ট্রির অনুমতি):</strong>
+                                    <div id="profileSubjects" class="chip-list"></div>
+                                </div>
+                                <div>
+                                    <strong>নির্ধারিত শ্রেণি:</strong>
+                                    <div id="profileClasses" class="chip-list"></div>
+                                </div>
+                            </div>
+                            <div id="profileExtSummary" style="margin-top:10px; font-size:0.86rem; color:#475569; background:#f8faf9; border:1px solid rgba(15,23,42,0.08); border-radius:10px; padding:10px 12px; display:grid; gap:4px;"></div>
+                            <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
+                                <button type="button" class="btn btn-primary btn-sm" onclick="switchPanel('results')">মূল্যায়ন ও নম্বর এন্ট্রি করুন</button>
+                                <button type="button" class="btn btn-blue btn-sm" onclick="switchPanel('profile')">পূর্ণাঙ্গ প্রোফাইল এডিট</button>
+                                <a href="/index.php" class="btn btn-secondary btn-sm" style="text-decoration:none;">মূল হোমপেজ</a>
+                            </div>
+
+                            <hr style="margin:16px 0; border:none; border-top:1px solid rgba(15,23,42,0.08);">
+                            <h3 style="font-size:0.96rem; color:#14532d; margin-bottom:10px;"><%- iconSvg('lock', 'app-svg-icon', 16) %> পাসওয়ার্ড পরিবর্তন</h3>
+                            <form id="changePwForm">
+                                <div class="field">
+                                    <label for="curPw">বর্তমান পাসওয়ার্ড</label>
+                                    <input type="password" id="curPw" class="input" required>
+                                </div>
+                                <div class="field">
+                                    <label for="newPw">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
+                                    <input type="password" id="newPw" class="input" required minlength="6">
+                                </div>
+                                <button type="submit" class="btn btn-primary" style="width:100%;">পাসওয়ার্ড আপডেট করুন</button>
+                            </form>
+                        </div>
+
                         <div>
                             <div class="tp-card">
                                 <div class="tp-card-head">
@@ -983,27 +609,6 @@
                                 </div>
                                 <div id="overviewNotices" class="item-list"></div>
                             </div>
-                        </div>
-
-                        <div class="tp-card">
-                            <div class="tp-card-head">
-                                <h3><%- iconSvg('shield-user', 'app-svg-icon', 18) %> সার্ভিস সারাংশ ও নিরাপত্তা</h3>
-                                <button type="button" class="btn btn-sm btn-blue" onclick="switchPanel('profile')">তথ্য আপডেট</button>
-                            </div>
-                            <div id="profileExtSummary" class="tp-kv-list"></div>
-
-                            <h3 style="font-size:0.98rem; color:var(--accent-deep); margin-bottom:10px; display:flex; align-items:center; gap:7px;"><%- iconSvg('lock', 'app-svg-icon', 16) %> পাসওয়ার্ড পরিবর্তন</h3>
-                            <form id="changePwForm">
-                                <div class="field">
-                                    <label for="curPw">বর্তমান পাসওয়ার্ড</label>
-                                    <input type="password" id="curPw" class="input" required>
-                                </div>
-                                <div class="field">
-                                    <label for="newPw">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
-                                    <input type="password" id="newPw" class="input" required minlength="6">
-                                </div>
-                                <button type="submit" class="btn btn-primary" style="width:100%;">পাসওয়ার্ড আপডেট করুন</button>
-                            </form>
                         </div>
                     </div>
                 </section>
@@ -1177,11 +782,11 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="lpClass">শ্রেণি</label>
-                                        <input type="text" id="lpClass" list="teacherClassesDatalist" class="input" required placeholder="যেমন: দাখিল ৮ম">
+                                        <select id="lpClass" class="select" required onchange="syncSubjectSelectForClass('lpClass', 'lpSubject')"></select>
                                     </div>
                                     <div class="field">
                                         <label for="lpSubject">বিষয়</label>
-                                        <input type="text" id="lpSubject" list="teacherSubjectsDatalist" class="input" required placeholder="যেমন: আরবি ১ম">
+                                        <select id="lpSubject" class="select" required></select>
                                     </div>
                                 </div>
                                 <div class="field">
@@ -1278,13 +883,11 @@
                 <section id="panel-results" class="tp-panel" hidden>
                     <div class="tp-card">
                         <div class="tp-card-head">
-                            <div>
-                                <h2><%- iconSvg('award', 'app-svg-icon', 19) %> মূল্যায়ন নম্বর এন্ট্রি, রিভিউ ও ফলাফল</h2>
-                                <p class="tp-card-sub" style="margin-top:2px;">বিষয় ও শ্রেণি নির্বাচন করলে রোল ও নাম স্বয়ংক্রিয়ভাবে লোড হবে</p>
-                            </div>
+                            <h2><%- iconSvg('award', 'app-svg-icon', 19) %> মূল্যায়ন নম্বর এন্ট্রি, রিভিউ ও ফলাফল</h2>
+                            <span class="chip is-blue">বিষয় ও শ্রেণি নির্বাচন করলে রোল ও নাম অটো লোড হবে</span>
                         </div>
 
-                        <div class="sub-tabs" role="tablist">
+                        <div class="sub-tabs">
                             <button type="button" class="sub-tab active" data-res-tab="eval" onclick="switchResultTab('eval')">মূল্যায়ন নম্বর এন্ট্রি ও রিভিউতে পাঠান</button>
                             <button type="button" class="sub-tab" data-res-tab="submissions" onclick="switchResultTab('submissions')">পাঠানো নম্বরপত্র (<span id="subCountBadge">০</span>)</button>
                             <button type="button" class="sub-tab" data-res-tab="view" onclick="switchResultTab('view')">পূর্ণাঙ্গ মূল্যায়ন শিট ও মেধা তালিকা</button>
@@ -1293,7 +896,7 @@
                         <!-- TAB 1: AUTO-POPULATED EVALUATION MARKS ENTRY -->
                         <div id="resultEvalPane">
                             <input type="hidden" id="evalSubmissionId">
-                            <div class="eval-filter-grid">
+                            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap:10px; margin-bottom:14px; background:#f8faf9; padding:12px; border-radius:11px; border:1px solid rgba(15,23,42,0.08);">
                                 <div class="field" style="margin:0;">
                                     <label for="evalExamName">পরীক্ষা / মূল্যায়ন</label>
                                     <select id="evalExamName" class="select" onchange="loadAutoEvaluationRows()">
@@ -1317,8 +920,8 @@
                                     <select id="evalSubjectSelect" class="select" onchange="onEvalClassOrSubjectChange(false)"></select>
                                 </div>
                                 <div class="field" style="margin:0;">
-                                    <label for="evalFullMarks">পূর্ণমান</label>
-                                    <input type="number" id="evalFullMarks" class="input" min="5" max="500" value="100" oninput="refreshEvalLiveGrades()">
+                                    <label for="evalFullMarks">পূর্ণমান (কারিকুলাম)</label>
+                                    <input type="number" id="evalFullMarks" class="input" min="5" max="500" value="100" readonly style="background:#f1f5f3; font-weight:700; color:#14532d; cursor:not-allowed;">
                                 </div>
                             </div>
 
@@ -1401,12 +1004,12 @@
                                 </div>
                                 <div class="form-row-2">
                                     <div class="field">
-                                        <label for="remClass">শ্রেণি</label>
-                                        <input type="text" id="remClass" class="input" placeholder="শ্রেণি">
+                                        <label for="remClass">শ্রেণি (ঐচ্ছিক)</label>
+                                        <select id="remClass" class="select" onchange="syncSubjectSelectForClass('remClass', 'remSubject', { allowEmptyClass: true, allowEmptySubject: true })"></select>
                                     </div>
                                     <div class="field">
-                                        <label for="remSubject">বিষয়</label>
-                                        <input type="text" id="remSubject" class="input" placeholder="বিষয়">
+                                        <label for="remSubject">বিষয় (ঐচ্ছিক)</label>
+                                        <select id="remSubject" class="select"></select>
                                     </div>
                                 </div>
                                 <div class="form-row-2">
@@ -1451,11 +1054,11 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="sylClass">শ্রেণি</label>
-                                        <input type="text" id="sylClass" list="teacherClassesDatalist" class="input" required placeholder="যেমন: দাখিল ৯ম">
+                                        <select id="sylClass" class="select" required onchange="syncSubjectSelectForClass('sylClass', 'sylSubject')"></select>
                                     </div>
                                     <div class="field">
                                         <label for="sylSubject">বিষয়</label>
-                                        <input type="text" id="sylSubject" list="teacherSubjectsDatalist" class="input" required placeholder="বিষয়ের নাম">
+                                        <select id="sylSubject" class="select" required></select>
                                     </div>
                                 </div>
                                 <div class="form-row-2">
@@ -1530,17 +1133,17 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="sugClass">শ্রেণি</label>
-                                        <input type="text" id="sugClass" list="teacherClassesDatalist" class="input" required placeholder="শ্রেণি">
+                                        <select id="sugClass" class="select" required onchange="syncSubjectSelectForClass('sugClass', 'sugSubject', { fullMarksInputId: 'sugMarks' })"></select>
                                     </div>
                                     <div class="field">
                                         <label for="sugSubject">বিষয়</label>
-                                        <input type="text" id="sugSubject" list="teacherSubjectsDatalist" class="input" required placeholder="বিষয়">
+                                        <select id="sugSubject" class="select" required onchange="syncSugFullMarksFromSelect()"></select>
                                     </div>
                                 </div>
                                 <div class="form-row-2">
                                     <div class="field">
-                                        <label for="sugMarks">পূর্ণমান</label>
-                                        <input type="text" id="sugMarks" class="input" value="১০০">
+                                        <label for="sugMarks">পূর্ণমান (কারিকুলাম)</label>
+                                        <input type="text" id="sugMarks" class="input" value="১০০" readonly style="background:#f1f5f3; font-weight:700; color:#14532d; cursor:not-allowed;">
                                     </div>
                                     <div class="field">
                                         <label for="sugDuration">সময়</label>
@@ -1778,7 +1381,7 @@
         }
 
         function renderAll() {
-            populateDatalists();
+            populateCurriculumDropdowns();
             renderOverview();
             renderLessons();
             renderRoutines();
@@ -1843,15 +1446,138 @@
             });
         }
 
-        function populateDatalists() {
-            var activeSubNames = (STATE.academicSubjects || []).map(function (s) { return s && s.name; }).filter(Boolean);
-            var subSet = activeSubNames.length ? activeSubNames : (STATE.commonSubjects || []);
-            var subDl = document.getElementById('teacherSubjectsDatalist');
-            if (subDl) subDl.innerHTML = Array.from(new Set(subSet)).map(function (s) { return '<option value="' + esc(s) + '"></option>'; }).join('');
+        function normClsCompare(v) {
+            return enDigits(String(v || ''))
+                .normalize('NFC')
+                .replace(/য়/g, 'য়')
+                .replace(/শ্রেণি|শ্রেণী/g, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .toLowerCase();
+        }
 
-            var classes = Object.values(STATE.classMap || {}).map(function (c) { return c.name; }).filter(Boolean);
-            var clsDl = document.getElementById('teacherClassesDatalist');
-            if (clsDl) clsDl.innerHTML = classes.map(function (c) { return '<option value="' + esc(c) + '"></option>'; }).join('');
+        function resolveClassIdByName(nameOrId) {
+            var q = String(nameOrId || '').trim();
+            if (!q) return '';
+            var map = STATE.classMap || {};
+            if (Object.prototype.hasOwnProperty.call(map, q)) return q;
+            var nq = normClsCompare(q);
+            if (!nq) return '';
+            var keys = Object.keys(map);
+            for (var i = 0; i < keys.length; i++) {
+                var k = keys[i];
+                var info = map[k];
+                if (normClsCompare(k) === nq || (info && normClsCompare(info.name) === nq)) {
+                    return k;
+                }
+            }
+            return '';
+        }
+
+        function ensureSelectValue(sel, val) {
+            if (!sel) return;
+            var target = String(val || '').trim();
+            if (!target) {
+                sel.value = '';
+                return;
+            }
+            var exists = Array.from(sel.options || []).some(function (o) { return o.value === target; });
+            if (!exists) {
+                var opt = document.createElement('option');
+                opt.value = target;
+                opt.textContent = target;
+                sel.appendChild(opt);
+            }
+            sel.value = target;
+        }
+
+        function populateClassDropdown(selId, allowEmpty) {
+            var sel = document.getElementById(selId);
+            if (!sel) return;
+            var prev = sel.value;
+            var entries = Object.keys(STATE.classMap || {}).map(function (k) {
+                return { classId: k, className: (STATE.classMap[k] && STATE.classMap[k].name) || k };
+            });
+            var opts = [];
+            if (allowEmpty) {
+                opts.push('<option value="">-- সকল / প্রযোজ্য নয় --</option>');
+            } else if (!entries.length) {
+                opts.push('<option value="">কোনো সক্রিয় শ্রেণি নেই</option>');
+            }
+            entries.forEach(function (c) {
+                opts.push('<option value="' + esc(c.className) + '" data-cid="' + esc(c.classId) + '">' + esc(c.className) + '</option>');
+            });
+            sel.innerHTML = opts.join('');
+            if (prev && Array.from(sel.options).some(function (o) { return o.value === prev; })) {
+                sel.value = prev;
+            }
+        }
+
+        function getConfiguredSubjectsForDropdown(classId, allowAllWhenEmpty) {
+            if (!classId && allowAllWhenEmpty) {
+                var all = (STATE.academicSubjects || []).filter(function (s) { return s && s.active !== false; });
+                var seen = new Set();
+                return all.filter(function (s) {
+                    var nm = String(s.name || '').trim();
+                    if (!nm || seen.has(nm)) return false;
+                    seen.add(nm);
+                    return true;
+                }).map(function (s) {
+                    return { name: String(s.name || '').trim(), fullMarks: Number(s.fullMarks) || 100 };
+                });
+            }
+            return getConfiguredSubjectsForClass(classId);
+        }
+
+        function syncSubjectSelectForClass(clsSelId, subSelId, opts) {
+            var o = opts || {};
+            var clsSel = document.getElementById(clsSelId);
+            var subSel = document.getElementById(subSelId);
+            if (!subSel) return;
+            var prevSub = subSel.value;
+            var selOpt = clsSel && clsSel.options[clsSel.selectedIndex];
+            var cid = (selOpt && selOpt.getAttribute('data-cid')) || resolveClassIdByName(clsSel ? clsSel.value : '');
+            var subs = getConfiguredSubjectsForDropdown(cid, Boolean(o.allowEmptyClass));
+            var htmlOpts = [];
+            if (o.allowEmptySubject) {
+                htmlOpts.push('<option value="">-- প্রযোজ্য নয় / নির্বাচন করুন --</option>');
+            } else if (!subs.length) {
+                htmlOpts.push('<option value="">এই শ্রেণিতে কোনো বিষয় নির্ধারিত নেই</option>');
+            }
+            subs.forEach(function (s) {
+                htmlOpts.push('<option value="' + esc(s.name) + '" data-fm="' + esc(s.fullMarks) + '">' + esc(s.name) + ' (পূর্ণমান: ' + bnNum(s.fullMarks) + ')</option>');
+            });
+            subSel.innerHTML = htmlOpts.join('');
+            if (prevSub && Array.from(subSel.options).some(function (opt) { return opt.value === prevSub; })) {
+                subSel.value = prevSub;
+            }
+            if (o.fullMarksInputId === 'sugMarks') {
+                syncSugFullMarksFromSelect();
+            }
+        }
+
+        function syncSugFullMarksFromSelect() {
+            var subSel = document.getElementById('sugSubject');
+            var fmInp = document.getElementById('sugMarks');
+            if (!subSel || !fmInp) return;
+            var opt = subSel.options[subSel.selectedIndex];
+            var fm = opt && opt.getAttribute('data-fm');
+            if (fm && Number(fm) > 0) {
+                fmInp.value = bnNum(Number(fm));
+            } else if (!fmInp.value) {
+                fmInp.value = '১০০';
+            }
+        }
+
+        function populateCurriculumDropdowns() {
+            populateClassDropdown('lpClass', false);
+            syncSubjectSelectForClass('lpClass', 'lpSubject');
+            populateClassDropdown('remClass', true);
+            syncSubjectSelectForClass('remClass', 'remSubject', { allowEmptyClass: true, allowEmptySubject: true });
+            populateClassDropdown('sylClass', false);
+            syncSubjectSelectForClass('sylClass', 'sylSubject');
+            populateClassDropdown('sugClass', false);
+            syncSubjectSelectForClass('sugClass', 'sugSubject', { fullMarksInputId: 'sugMarks' });
         }
 
         function renderOverview() {
@@ -1860,7 +1586,7 @@
             document.getElementById('profilePhoto').src = photo;
             document.getElementById('profileName').textContent = t.name || '—';
             document.getElementById('profileDesg').textContent = t.designation || '—';
-            document.getElementById('profileIndex').textContent = 'ইনডেক্স: ' + (t.index_no || '—');
+            document.getElementById('profileIndex').textContent = 'ইনডেক্স নং: ' + (t.index_no || '—');
             document.getElementById('profileMobile').textContent = t.mobile || '—';
             document.getElementById('profileMpo').textContent = (t.extendedProfile && t.extendedProfile.mpoDate) || t.mpo_date || '—';
 
@@ -1869,23 +1595,21 @@
             if (sumEl) {
                 var filledCount = EXT_PROFILE_KEYS.filter(function (k) { return String(ext[k] || '').trim() !== ''; }).length;
                 sumEl.innerHTML =
-                    '<div class="tp-kv-item"><span>জাতীয় পরিচয়পত্র (NID)</span><strong>' + esc(ext.nid || '—') + '</strong></div>'
-                    + '<div class="tp-kv-item"><span>রক্তের গ্রুপ</span><strong>' + esc(ext.bloodGroup || '—') + '</strong></div>'
-                    + '<div class="tp-kv-item"><span>প্রথম যোগদান</span><strong>' + esc(ext.joiningDate || '—') + '</strong></div>'
-                    + '<div class="tp-kv-item"><span>ব্যাংকের নাম</span><strong>' + esc(ext.bankName || '—') + '</strong></div>'
-                    + '<div class="tp-kv-item" style="grid-column:1/-1;"><span>প্রোফাইল তথ্য পূরণ</span><strong style="color:var(--accent);">' + bnNum(filledCount) + ' / ' + bnNum(EXT_PROFILE_KEYS.length) + 'টি ঘর সম্পন্ন</strong></div>';
+                    '<div><strong>NID:</strong> ' + esc(ext.nid || '—') + ' &nbsp;|&nbsp; <strong>রক্তের গ্রুপ:</strong> ' + esc(ext.bloodGroup || '—') + '</div>'
+                    + '<div><strong>প্রথম যোগদান:</strong> ' + esc(ext.joiningDate || '—') + ' &nbsp;|&nbsp; <strong>ব্যাংক:</strong> ' + esc(ext.bankName || '—') + '</div>'
+                    + '<div style="font-size:0.8rem; color:#15803d; font-weight:700;">তথ্য পূরণ: ' + bnNum(filledCount) + ' / ' + bnNum(EXT_PROFILE_KEYS.length) + 'টি ঘর</div>';
             }
             populateExtendedProfileForm();
 
             var subs = Array.isArray(t.assignedSubjects) ? t.assignedSubjects : [];
             document.getElementById('profileSubjects').innerHTML = subs.length
-                ? subs.map(function (s) { return '<span class="tp-inline-item">' + esc(s) + '</span>'; }).join('<span class="tp-inline-sep">·</span>')
-                : '<span class="tp-status is-amber">বিষয় নির্ধারিত নেই (অ্যাডমিন প্যানেল থেকে নির্ধারণযোগ্য)</span>';
+                ? subs.map(function (s) { return '<span class="chip">' + esc(s) + '</span>'; }).join('')
+                : '<span class="chip is-amber">বিষয় নির্ধারিত নেই (অ্যাডমিন প্যানেল থেকে নির্ধারণযোগ্য)</span>';
 
             var cls = Array.isArray(t.assignedClasses) ? t.assignedClasses : [];
             document.getElementById('profileClasses').innerHTML = cls.length
-                ? cls.map(function (c) { return '<span class="tp-inline-item">' + esc(c) + '</span>'; }).join('<span class="tp-inline-sep">·</span>')
-                : '<span class="tp-inline-item" style="color:var(--text-secondary);">সকল শ্রেণি</span>';
+                ? cls.map(function (c) { return '<span class="chip is-blue">' + esc(c) + '</span>'; }).join('')
+                : '<span class="chip is-slate">সকল শ্রেণি</span>';
 
             var activeLessons = (STATE.lessonPlans || []).filter(function (x) { return x.status !== 'completed'; }).length;
             var activeRems = (STATE.reminders || []).filter(function (x) { return !x.done; }).length;
@@ -1915,7 +1639,7 @@
             var pendingRems = (STATE.reminders || []).filter(function (x) { return !x.done; }).slice(0, 4);
             ovRem.innerHTML = pendingRems.length
                 ? pendingRems.map(function (r) {
-                    return '<div class="item-card"><div class="item-card-top"><h4>' + esc(r.title) + '</h4><span class="tp-meta-inline" style="color:var(--amber);">' + esc(r.remindDate) + (r.remindTime ? (' · ' + esc(r.remindTime)) : '') + '</span></div><div class="item-meta">' + esc([r.className, r.subject].filter(Boolean).join(' · ') || 'সাধারণ রিমাইন্ডার') + '</div></div>';
+                    return '<div class="item-card"><div class="item-card-top"><h4>' + esc(r.title) + '</h4><span class="chip is-amber">' + esc(r.remindDate) + ' ' + esc(r.remindTime || '') + '</span></div><div class="item-meta">' + esc([r.className, r.subject].filter(Boolean).join(' · ') || 'সাধারণ রিমাইন্ডার') + '</div></div>';
                 }).join('')
                 : '<p style="color:#64748b; font-size:0.9rem;">কোনো আসন্ন রিমাইন্ডার নেই।</p>';
 
@@ -1923,7 +1647,7 @@
             var topNotices = (STATE.notices || []).slice(0, 4);
             ovNot.innerHTML = topNotices.length
                 ? topNotices.map(function (n) {
-                    return '<div class="item-card"><div class="item-card-top"><h4>' + esc(n.subject) + '</h4><span class="tp-meta-inline">' + esc(n.date || '') + '</span></div></div>';
+                    return '<div class="item-card"><div class="item-card-top"><h4>' + esc(n.subject) + '</h4><span class="chip is-slate">' + esc(n.date || '') + '</span></div></div>';
                 }).join('')
                 : '<p style="color:#64748b; font-size:0.9rem;">কোনো নোটিশ পাওয়া যায়নি।</p>';
         }
@@ -1970,8 +1694,9 @@
             var lp = (STATE.lessonPlans || []).find(function (x) { return x.id === id; });
             if (!lp) return;
             document.getElementById('lpId').value = lp.id;
-            document.getElementById('lpClass').value = lp.className || '';
-            document.getElementById('lpSubject').value = lp.subject || '';
+            ensureSelectValue(document.getElementById('lpClass'), lp.className || '');
+            syncSubjectSelectForClass('lpClass', 'lpSubject');
+            ensureSelectValue(document.getElementById('lpSubject'), lp.subject || '');
             document.getElementById('lpTopic').value = lp.topic || '';
             document.getElementById('lpDate').value = lp.targetDate || '';
             document.getElementById('lpStatus').value = lp.status || 'planned';
@@ -1984,6 +1709,8 @@
         function resetLessonForm() {
             document.getElementById('lessonForm').reset();
             document.getElementById('lpId').value = '';
+            populateClassDropdown('lpClass', false);
+            syncSubjectSelectForClass('lpClass', 'lpSubject');
             document.getElementById('lpFormTitle').textContent = 'পাঠ পরিকল্পনা যুক্ত করুন';
             document.getElementById('lpResetBtn').hidden = true;
         }
@@ -2024,25 +1751,50 @@
             if (prev && names.indexOf(prev) !== -1) sel.value = prev;
         }
 
-        var stuDirLoadingCls = '';
+        function mergeStudentsIntoState(fetched) {
+            var arr = Array.isArray(fetched) ? fetched : [];
+            if (!arr.length) return;
+            var existing = Array.isArray(STATE.students) ? STATE.students : [];
+            var seen = new Set(existing.map(function (st) {
+                return normClsCompare(st.classId || st.className) + '|' + enDigits(st.roll || '').replace(/^0+(?=\d)/, '') + '|' + String(st.name || '').trim().toLowerCase();
+            }));
+            arr.forEach(function (st) {
+                var key = normClsCompare(st.classId || st.className) + '|' + enDigits(st.roll || '').replace(/^0+(?=\d)/, '') + '|' + String(st.name || '').trim().toLowerCase();
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    existing.push(st);
+                }
+            });
+            STATE.students = existing;
+        }
+
+        var stuDirFetchedSet = new Set();
         function renderStudents() {
             var cls = document.getElementById('studentClassFilter').value || '';
+            var resolvedCid = resolveClassIdByName(cls);
+            var nCls = normClsCompare(cls);
             var q = (document.getElementById('studentSearchBox').value || '').trim().toLowerCase();
             var list = (STATE.students || []).filter(function (s) {
-                if (cls && s.className !== cls) return false;
+                if (cls) {
+                    var matchCls = (resolvedCid && String(s.classId || '') === resolvedCid)
+                        || s.className === cls
+                        || (nCls && normClsCompare(s.className) === nCls);
+                    if (!matchCls) return false;
+                }
                 if (!q) return true;
                 var hay = [s.name, s.roll, s.father, s.mother, s.mobile, s.className].join(' ').toLowerCase();
                 return hay.includes(q);
             });
-            if (cls && list.length === 0 && stuDirLoadingCls !== cls) {
-                stuDirLoadingCls = cls;
+            var fetchKey = resolvedCid || cls;
+            if (cls && list.length === 0 && !stuDirFetchedSet.has(fetchKey)) {
+                stuDirFetchedSet.add(fetchKey);
                 document.getElementById('studentsBody').innerHTML = '<tr><td colspan="6" style="text-align:center; padding:22px; color:#15803d; font-weight:700;">শ্রেণির শিক্ষার্থী তথ্য আনা হচ্ছে...</td></tr>';
-                fetch('/api/teacher/class-students?classId=' + encodeURIComponent(cls))
+                fetch('/api/teacher/class-students?classId=' + encodeURIComponent(fetchKey))
                     .then(function (r) { return r.json(); })
                     .then(function (data) {
                         var fetched = Array.isArray(data && data.students) ? data.students : [];
                         if (fetched.length) {
-                            STATE.students = (STATE.students || []).concat(fetched);
+                            mergeStudentsIntoState(fetched);
                             renderStudents();
                         } else {
                             document.getElementById('studentsBody').innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b;">এই শ্রেণিতে কোনো শিক্ষার্থী পাওয়া যায়নি।</td></tr>';
@@ -2310,7 +2062,7 @@
                         if (myToken !== evalFetchToken) return;
                         var fetched = Array.isArray(data && data.students) ? data.students : [];
                         if (fetched.length > 0) {
-                            STATE.students = (STATE.students || []).concat(fetched);
+                            mergeStudentsIntoState(fetched);
                             STATE.evalRows = fetched.map(function (st) {
                                 return {
                                     rowId: st.id || '',
@@ -2399,13 +2151,10 @@
             });
             var avg = present > 0 ? Math.round((sum / present) * 10) / 10 : 0;
             document.getElementById('evalLiveStats').innerHTML =
-                '<span class="tp-meta-inline">মোট শিক্ষার্থী: <strong style="color:var(--text-primary);">' + bnNum(STATE.evalRows.length) + '</strong></span>'
-                + '<span class="tp-inline-sep">·</span>'
-                + '<span class="tp-meta-inline">উপস্থিত: <strong style="color:var(--accent);">' + bnNum(present) + '</strong></span>'
-                + '<span class="tp-inline-sep">·</span>'
-                + '<span class="tp-meta-inline">অনুপস্থিত: <strong style="color:var(--amber);">' + bnNum(absent) + '</strong></span>'
-                + '<span class="tp-inline-sep">·</span>'
-                + '<span class="tp-meta-inline">পাস: <strong style="color:var(--blue);">' + bnNum(pass) + '</strong> (গড়: <strong>' + bnNum(avg) + '</strong>)</span>';
+                '<span class="chip is-slate">মোট শিক্ষার্থী: ' + bnNum(STATE.evalRows.length) + '</span>'
+                + '<span class="chip">উপস্থিত: ' + bnNum(present) + '</span>'
+                + '<span class="chip is-amber">অনুপস্থিত: ' + bnNum(absent) + '</span>'
+                + '<span class="chip is-blue">পাস: ' + bnNum(pass) + ' (গড়: ' + bnNum(avg) + ')</span>';
         }
 
         async function submitMarksForReview() {
@@ -2465,9 +2214,9 @@
             document.getElementById('evalExamName').value = sub.examName || 'বার্ষিক পরীক্ষা';
             document.getElementById('evalYear').value = sub.year || '২০২৬';
             var clsSel = document.getElementById('evalClassSelect');
-            if (sub.classId) clsSel.value = sub.classId;
+            if (sub.classId) ensureSelectValue(clsSel, sub.classId);
             syncEvalSubjectsForSelectedClass();
-            document.getElementById('evalSubjectSelect').value = sub.subjectName || '';
+            ensureSelectValue(document.getElementById('evalSubjectSelect'), sub.subjectName || '');
             document.getElementById('evalFullMarks').value = sub.fullMarks || 100;
             document.getElementById('evalTeacherNote').value = sub.teacherNote || '';
             STATE.evalRows = (sub.entries || []).map(function (e) { return Object.assign({}, e); });
@@ -2560,6 +2309,20 @@
             document.getElementById('resultViewPane').hidden = tab !== 'view';
         }
 
+        function calcOverallGradeFromRow(cr) {
+            if (!cr) return '—';
+            if (cr.allAbsent || cr.status === 'Absent') return 'Abs';
+            if (cr.failCount > 0 && !cr.isPromoted) return 'F';
+            var g = Number(cr.gpa) || 0;
+            if (g >= 5) return 'A+';
+            if (g >= 4) return 'A';
+            if (g >= 3.5) return 'A-';
+            if (g >= 3) return 'B';
+            if (g >= 2) return 'C';
+            if (g >= 1) return 'D';
+            return 'F';
+        }
+
         function renderResultSection() {
             var exam = (STATE.exams || []).find(function (e) { return e.id === STATE.selectedExamId; });
             var fHead = document.getElementById('resultFullHead');
@@ -2573,7 +2336,7 @@
             var map = exam.mapping || {};
             var rollKey = map.roll || 'roll';
             var rows = exam.rows || [];
-            var compRows = (exam.computed && Array.isArray(exam.computed.rows)) ? exam.computed.rows : [];
+            var compRows = (exam.computed && (Array.isArray(exam.computed.evaluatedRows) ? exam.computed.evaluatedRows : exam.computed.rows)) || [];
             var subCols = cols.filter(function (c) { return c.isSubject; });
             if (!compRows.length) {
                 fHead.innerHTML = '';
@@ -2586,18 +2349,19 @@
                     var rawRow = rows.find(function (rr) {
                         return String(rr._id || '') === String(cr._id || '') || String(rr[rollKey] || '') === String(cr.roll || '');
                     }) || {};
+                    var statusChipCls = (cr.status === 'Failed' || cr.status === 'Absent') ? 'is-red' : (cr.status === 'Promoted' ? 'is-amber' : '');
                     return '<tr>'
-                        + '<td><strong>' + (cr.meritRank ? bnNum(cr.meritRank) : '—') + '</strong></td>'
+                        + '<td>' + (cr.meritRank ? ('<span class="chip">' + bnNum(cr.meritRank) + '</span>') : '—') + '</td>'
                         + '<td><strong>' + esc(bnNum(cr.roll)) + '</strong></td>'
-                        + '<td><strong>' + esc(cr.name) + '</strong></td>'
+                        + '<td><strong>' + esc(cr.displayName || cr.name) + '</strong></td>'
                         + subCols.map(function (c) {
                             var v = rawRow[c.key] != null ? rawRow[c.key] : '—';
                             return '<td>' + esc(bnNum(v)) + '</td>';
                         }).join('')
-                        + '<td><strong>' + esc(bnNum(cr.totalObtained)) + '</strong></td>'
-                        + '<td><strong>' + esc(bnNum(cr.gpa)) + '</strong></td>'
-                        + '<td>' + esc(cr.grade) + '</td>'
-                        + '<td><span class="chip ' + (cr.status === 'Fail' ? 'is-red' : '') + '">' + esc(cr.statusBn || cr.status) + '</span></td>'
+                        + '<td><strong>' + (cr.allAbsent ? 'Abs' : esc(bnNum(cr.totalObtained))) + '</strong></td>'
+                        + '<td><strong>' + esc(bnNum((Number(cr.gpa) || 0).toFixed(2))) + '</strong></td>'
+                        + '<td>' + esc(calcOverallGradeFromRow(cr)) + '</td>'
+                        + '<td><span class="chip ' + statusChipCls + '">' + esc(cr.statusBn || cr.status) + '</span></td>'
                         + '</tr>';
                 }).join('');
             }
@@ -2614,8 +2378,8 @@
             box.innerHTML = list.map(function (n) {
                 return '<div class="item-card">'
                     + '<div class="item-card-top">'
-                    + '<h4>' + esc(n.subject) + (n.isNew ? ' <span class="tp-status" style="margin-left:6px;">নতুন</span>' : '') + '</h4>'
-                    + '<span class="tp-meta-inline">' + esc(n.date || '') + '</span>'
+                    + '<h4>' + esc(n.subject) + (n.isNew ? ' <span class="chip">নতুন</span>' : '') + '</h4>'
+                    + '<span class="chip is-slate">' + esc(n.date || '') + '</span>'
                     + '</div>'
                     + (n.description ? '<div class="item-body">' + esc(n.description) + '</div>' : '')
                     + (n.id ? '<div style="margin-top:8px;"><a href="/view_notice.php?id=' + encodeURIComponent(n.id) + '" target="_blank" class="btn btn-sm btn-blue" style="text-decoration:none;">বিস্তারিত দেখুন</a></div>' : '')
@@ -2635,7 +2399,7 @@
                 return '<div class="item-card" style="' + (r.done ? 'opacity:0.65;' : '') + '">'
                     + '<div class="item-card-top">'
                     + '<h4 style="' + (r.done ? 'text-decoration:line-through;' : '') + '">' + esc(r.title) + '</h4>'
-                    + '<span class="tp-meta-inline" style="color:' + (r.done ? 'var(--text-muted)' : 'var(--amber)') + ';">' + esc(r.remindDate) + (r.remindTime ? (' · ' + esc(r.remindTime)) : '') + '</span>'
+                    + '<span class="chip ' + (r.done ? 'is-slate' : 'is-amber') + '">' + esc(r.remindDate) + ' · ' + esc(r.remindTime || '') + '</span>'
                     + '</div>'
                     + '<div class="item-meta">' + esc([r.className, r.subject].filter(Boolean).join(' · ')) + '</div>'
                     + (r.note ? '<div class="item-body">' + esc(r.note) + '</div>' : '')
@@ -2711,7 +2475,7 @@
                 ? mine.map(function (s) {
                     var pct = Math.max(0, Math.min(100, Number(s.completionPercent) || 0));
                     return '<div class="item-card">'
-                        + '<div class="item-card-top"><h4>' + esc(s.className) + ' · ' + esc(s.subject) + '</h4><span class="tp-meta-inline" style="color:var(--accent);">' + bnNum(pct) + '% সম্পন্ন</span></div>'
+                        + '<div class="item-card-top"><h4>' + esc(s.className) + ' · ' + esc(s.subject) + '</h4><span class="chip">' + bnNum(pct) + '% সম্পন্ন</span></div>'
                         + '<div class="item-meta">' + esc(s.examTerm || '') + (s.pageRef ? (' · ' + esc(s.pageRef)) : '') + '</div>'
                         + '<div class="item-body">' + esc(s.chapters) + '</div>'
                         + '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%;"></div></div>'
@@ -2726,7 +2490,7 @@
             var off = STATE.officialSyllabus || [];
             offBox.innerHTML = off.length
                 ? off.map(function (o) {
-                    return '<div class="item-card"><div class="item-card-top"><h4>' + esc(o.className) + '</h4><span class="tp-meta-inline">' + esc(o.examTerm || '') + '</span></div>'
+                    return '<div class="item-card"><div class="item-card-top"><h4>' + esc(o.className) + '</h4><span class="chip is-blue">' + esc(o.examTerm || '') + '</span></div>'
                         + '<div class="item-meta"><strong>বিষয়:</strong> ' + esc(o.subject) + '</div>'
                         + '<div class="item-body">' + esc(o.topics) + (o.note ? ('\n(' + esc(o.note) + ')') : '') + '</div></div>';
                 }).join('')
@@ -2737,8 +2501,9 @@
             var s = (STATE.syllabusEntries || []).find(function (x) { return x.id === id; });
             if (!s) return;
             document.getElementById('sylId').value = s.id;
-            document.getElementById('sylClass').value = s.className || '';
-            document.getElementById('sylSubject').value = s.subject || '';
+            ensureSelectValue(document.getElementById('sylClass'), s.className || '');
+            syncSubjectSelectForClass('sylClass', 'sylSubject');
+            ensureSelectValue(document.getElementById('sylSubject'), s.subject || '');
             document.getElementById('sylTerm').value = s.examTerm || '';
             document.getElementById('sylPct').value = s.completionPercent || 0;
             document.getElementById('sylChapters').value = s.chapters || '';
@@ -2750,6 +2515,8 @@
         function resetSyllabusForm() {
             document.getElementById('syllabusForm').reset();
             document.getElementById('sylId').value = '';
+            populateClassDropdown('sylClass', false);
+            syncSubjectSelectForClass('sylClass', 'sylSubject');
             document.getElementById('sylFormTitle').textContent = 'বিষয়ভিত্তিক সিলেবাস যুক্ত করুন';
             document.getElementById('sylResetBtn').hidden = true;
         }
@@ -2774,7 +2541,7 @@
             box.innerHTML = list.map(function (sg) {
                 var isQ = sg.kind === 'question';
                 return '<div class="item-card">'
-                    + '<div class="item-card-top"><h4>' + esc(sg.title) + '</h4><span class="tp-meta-inline" style="color:' + (isQ ? 'var(--blue)' : 'var(--amber)') + ';">' + (isQ ? 'প্রশ্নপত্র' : 'সাজেশন') + '</span></div>'
+                    + '<div class="item-card-top"><h4>' + esc(sg.title) + '</h4><span class="chip ' + (isQ ? 'is-blue' : 'is-amber') + '">' + (isQ ? 'প্রশ্নপত্র' : 'সাজেশন') + '</span></div>'
                     + '<div class="item-meta">' + esc(sg.className) + ' · ' + esc(sg.subject) + ' · ' + esc(sg.examTerm) + ' · পূর্ণমান: ' + esc(sg.totalMarks) + ' (' + esc(sg.duration) + ')</div>'
                     + '<div class="item-body">' + esc(sg.content) + '</div>'
                     + '<div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap;">'
@@ -2808,9 +2575,11 @@
             document.getElementById('sugKind').value = sg.kind || 'suggestion';
             document.getElementById('sugTerm').value = sg.examTerm || '';
             document.getElementById('sugTitle').value = sg.title || '';
-            document.getElementById('sugClass').value = sg.className || '';
-            document.getElementById('sugSubject').value = sg.subject || '';
-            document.getElementById('sugMarks').value = sg.totalMarks || '';
+            ensureSelectValue(document.getElementById('sugClass'), sg.className || '');
+            syncSubjectSelectForClass('sugClass', 'sugSubject');
+            ensureSelectValue(document.getElementById('sugSubject'), sg.subject || '');
+            syncSugFullMarksFromSelect();
+            if (sg.totalMarks) document.getElementById('sugMarks').value = sg.totalMarks;
             document.getElementById('sugDuration').value = sg.duration || '';
             document.getElementById('sugContent').value = sg.content || '';
             document.getElementById('sugFormTitle').textContent = 'প্রশ্নপত্র / সাজেশন এডিট';
@@ -2820,6 +2589,8 @@
         function resetSuggestionForm() {
             document.getElementById('suggestionForm').reset();
             document.getElementById('sugId').value = '';
+            populateClassDropdown('sugClass', false);
+            syncSubjectSelectForClass('sugClass', 'sugSubject', { fullMarksInputId: 'sugMarks' });
             document.getElementById('sugFormTitle').textContent = 'প্রশ্নপত্র বা সাজেশন তৈরি';
             document.getElementById('sugResetBtn').hidden = true;
         }
@@ -2899,8 +2670,8 @@
             grid.innerHTML = list.map(function (n) {
                 return '<div class="note-card note-' + esc(n.color || 'emerald') + '">'
                     + '<div class="item-card-top">'
-                    + '<h4>' + (n.pinned ? '<span class="tp-pin-tag">পিন করা ·</span>' : '') + esc(n.title) + '</h4>'
-                    + '<span class="tp-meta-inline">' + esc(n.category || 'সাধারণ') + '</span>'
+                    + '<h4>' + (n.pinned ? '📌 ' : '') + esc(n.title) + '</h4>'
+                    + '<span class="chip is-slate">' + esc(n.category || 'সাধারণ') + '</span>'
                     + '</div>'
                     + '<div class="item-body" style="margin-top:0; flex:1;">' + esc(n.content) + '</div>'
                     + '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">'
@@ -3018,6 +2789,8 @@
                 STATE.reminders = data.reminders || [];
                 e.target.reset();
                 document.getElementById('remTime').value = '10:00';
+                populateClassDropdown('remClass', true);
+                syncSubjectSelectForClass('remClass', 'remSubject', { allowEmptyClass: true, allowEmptySubject: true });
                 renderReminders();
                 renderOverview();
                 showToast('রিমাইন্ডার সেট করা হয়েছে।');

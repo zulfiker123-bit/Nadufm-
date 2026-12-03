@@ -155,8 +155,8 @@
                         <label for="edit_student_class">ভর্তিচ্ছু শ্রেণি</label>
                         <select id="edit_student_class">
                             <option value="">-- শ্রেণি নির্বাচন করুন --</option>
-                            <% Object.values(classMap || {}).forEach(function(cls) { if (cls && cls.name) { %>
-                            <option value="<%= cls.name %>"><%= cls.name %></option>
+                            <% Object.values(typeof classMap === 'object' && classMap ? classMap : {}).forEach(function(cls) { if (cls && cls.name) { %>
+                                <option value="<%= cls.name %>"><%= cls.name %></option>
                             <% } }); %>
                         </select>
                     </div>

@@ -70,18 +70,18 @@
     <script src="/offline-sync.js"></script>
     <script>
         let portalData = <%- JSON.stringify(academicData || {}) %>;
-        const classMapData = <%- JSON.stringify(typeof classMap !== 'undefined' ? classMap : {}).replace(/</g, '\\u003c') %>;
-        const academicSubjectsData = <%- JSON.stringify(typeof academicSubjects !== 'undefined' ? academicSubjects : []).replace(/</g, '\\u003c') %>;
+        const curriculumClassMap = <%- JSON.stringify(typeof classMap !== 'undefined' ? classMap : {}).replace(/</g, '\\u003c') %>;
+        const curriculumSubjects = <%- JSON.stringify(typeof academicSubjects !== 'undefined' ? academicSubjects : []).replace(/</g, '\\u003c') %>;
         let activeSection = 'routines';
 
         const schema = {
             routines: {
                 title: 'ক্লাস রুটিন',
                 fields: [
-                    { key: 'className', label: 'শ্রেণি / বিভাগ', placeholder: 'যেমন: দাখিল (ষষ্ঠ - দশম)', required: true },
+                    { key: 'className', label: 'শ্রেণি', type: 'classSelect', required: true },
                     { key: 'day', label: 'বার', placeholder: 'যেমন: রবিবার - বৃহস্পতিবার', required: true },
                     { key: 'time', label: 'সময়', placeholder: 'যেমন: ১০:০০ - ১০:৪৫', required: true },
-                    { key: 'subject', label: 'বিষয়', placeholder: 'যেমন: আরবি ১ম পত্র', required: true },
+                    { key: 'subject', label: 'বিষয়', type: 'subjectSelect', required: true },
                     { key: 'teacher', label: 'শিক্ষক', placeholder: 'শিক্ষকের নাম' },
                     { key: 'room', label: 'কক্ষ নং', placeholder: 'যেমন: কক্ষ-১০২' },
                 ],
@@ -97,9 +97,9 @@
             syllabus: {
                 title: 'একাডেমিক সিলেবাস',
                 fields: [
-                    { key: 'className', label: 'শ্রেণি / বিভাগ', placeholder: 'যেমন: দাখিল সপ্তম', required: true },
+                    { key: 'className', label: 'শ্রেণি', type: 'classSelect', required: true },
                     { key: 'examTerm', label: 'পরীক্ষা', placeholder: 'যেমন: বার্ষিক পরীক্ষা ২০২৬', required: true },
-                    { key: 'subject', label: 'বিষয়সমূহ', placeholder: 'বিষয়ের তালিকা', required: true },
+                    { key: 'subject', label: 'বিষয়', type: 'subjectSelect', required: true },
                     { key: 'topics', label: 'পাঠ্যসূচি বিবরণ', type: 'textarea', placeholder: 'অধ্যায় বা সিলেবাস লিখুন' },
                     { key: 'note', label: 'মন্তব্য', placeholder: 'ঐচ্ছিক নির্দেশনা' },
                 ],
@@ -113,7 +113,7 @@
             fees: {
                 title: 'বেতন ও ফি কাঠামো',
                 fields: [
-                    { key: 'className', label: 'শ্রেণি / বিভাগ', placeholder: 'যেমন: দাখিল (৬ষ্ঠ - ৮ম)', required: true },
+                    { key: 'className', label: 'শ্রেণি', type: 'classSelect', required: true },
                     { key: 'feeTitle', label: 'ফি-এর খাত', placeholder: 'যেমন: মাসিক টিউশন ফি', required: true },
                     { key: 'amount', label: 'পরিমাণ (টাকা)', placeholder: 'যেমন: ৪০০', required: true },
                     { key: 'period', label: 'সময়কাল', placeholder: 'মাসিক / বার্ষিক' },
@@ -129,7 +129,7 @@
             registrations: {
                 title: 'বোর্ড রেজিস্ট্রেশন',
                 fields: [
-                    { key: 'className', label: 'শ্রেণি / বর্ষ', placeholder: 'যেমন: আলিম ১ম বর্ষ', required: true },
+                    { key: 'className', label: 'শ্রেণি', type: 'classSelect', required: true },
                     { key: 'examYear', label: 'সেশন / সাল', placeholder: 'যেমন: ২০২৬-২০২৭', required: true },
                     { key: 'deadline', label: 'শেষ সময়', placeholder: 'তারিখ বা চলমান' },
                     { key: 'feeAmount', label: 'ফি পরিমাণ', placeholder: 'বোর্ড নির্ধারিত ফি' },
@@ -145,7 +145,7 @@
             studentStats: {
                 title: 'ছাত্র-ছাত্রী সংখ্যা',
                 fields: [
-                    { key: 'className', label: 'শ্রেণি / বিভাগ', placeholder: 'যেমন: দাখিল (৬ষ্ঠ - ৮ম)', required: true },
+                    { key: 'className', label: 'শ্রেণি', type: 'classSelect', required: true },
                     { key: 'boys', label: 'ছাত্র সংখ্যা', type: 'number', placeholder: '0', required: true },
                     { key: 'girls', label: 'ছাত্রী সংখ্যা', type: 'number', placeholder: '0', required: true },
                 ],
@@ -175,34 +175,30 @@
             renderTable();
         }
 
-        function resolveClassIdByName(clsName) {
-            const raw = String(clsName || '').trim();
-            if (!raw) return '';
-            const entries = Object.entries(classMapData || {});
-            const exact = entries.find(([cid, info]) => cid === raw || (info && String(info.name || '').trim() === raw));
-            return exact ? exact[0] : '';
+        function getSubjectsForClassName(clsName) {
+            const entries = Object.entries(curriculumClassMap || {});
+            const found = entries.find(([, c]) => c && String(c.name || '').trim() === String(clsName || '').trim());
+            const cid = found ? found[0] : '';
+            return (curriculumSubjects || []).filter(s => {
+                if (!s || s.active === false) return false;
+                const cids = Array.isArray(s.classIds) ? s.classIds : [];
+                return !cid || cids.length === 0 || cids.indexOf(cid) !== -1;
+            });
         }
 
-        function syncAcademicSubjectSelect(clsName) {
+        function syncAcademicSubjectOptions() {
             const form = document.getElementById('academicForm');
-            const subSel = form ? form.querySelector('select[name="subject"]') : null;
+            if (!form) return;
+            const clsSel = form.querySelector('select[name="className"]');
+            const subSel = form.querySelector('select[name="subject"]');
             if (!subSel) return;
-            const prev = subSel.value;
-            const cid = resolveClassIdByName(clsName);
-            const activeSubs = (academicSubjectsData || []).filter(s => s && s.active !== false);
-            const filtered = cid
-                ? activeSubs.filter(s => !Array.isArray(s.classIds) || s.classIds.length === 0 || s.classIds.includes(cid))
-                : activeSubs;
-            const names = Array.from(new Set(filtered.map(s => String(s.name || '').trim()).filter(Boolean)));
-            const allowAll = activeSection === 'syllabus';
-            const opts = ['<option value="">-- বিষয় নির্বাচন করুন --</option>'];
-            if (allowAll) opts.push('<option value="সকল বিষয়">সকল বিষয়</option>');
-            names.forEach(n => {
-                opts.push(`<option value="${esc(n)}">${esc(n)}</option>`);
-            });
-            subSel.innerHTML = opts.join('');
-            if (prev && Array.from(subSel.options).some(o => o.value === prev)) {
-                subSel.value = prev;
+            const clsName = clsSel ? clsSel.value : '';
+            const prevSub = subSel.value;
+            const subs = getSubjectsForClassName(clsName);
+            subSel.innerHTML = '<option value="">-- বিষয় নির্বাচন করুন --</option>'
+                + subs.map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
+            if (prevSub && subs.some(s => s.name === prevSub)) {
+                subSel.value = prevSub;
             }
         }
 
@@ -210,22 +206,21 @@
             const cfg = schema[activeSection];
             document.getElementById('formTitle').textContent = cfg.title + ' — নতুন এন্ট্রি';
             const form = document.getElementById('academicForm');
-            const classNames = Object.values(classMapData || {}).map(c => c && c.name).filter(Boolean);
+            const classNames = Object.values(curriculumClassMap || {}).map(c => c && c.name).filter(Boolean);
             form.innerHTML = cfg.fields.map(f => {
-                if (f.key === 'className') {
-                    const clsOpts = ['<option value="">-- শ্রেণি নির্বাচন করুন --</option>', '<option value="সকল শ্রেণি">সকল শ্রেণি</option>']
-                        .concat(classNames.map(cn => `<option value="${esc(cn)}">${esc(cn)}</option>`));
-                    return `<div class="field"><label>${esc(f.label)}</label><select name="className" ${f.required ? 'required' : ''} onchange="syncAcademicSubjectSelect(this.value)">${clsOpts.join('')}</select></div>`;
+                if (f.type === 'classSelect') {
+                    const opts = classNames.map(cn => `<option value="${esc(cn)}">${esc(cn)}</option>`).join('');
+                    return `<div class="field"><label>${esc(f.label)}</label><select name="${esc(f.key)}" ${f.required ? 'required' : ''} onchange="syncAcademicSubjectOptions()"><option value="">-- শ্রেণি নির্বাচন করুন --</option>${opts}</select></div>`;
                 }
-                if (f.key === 'subject') {
-                    return `<div class="field"><label>${esc(f.label)}</label><select name="subject" ${f.required ? 'required' : ''}><option value="">-- বিষয় নির্বাচন করুন --</option></select></div>`;
+                if (f.type === 'subjectSelect') {
+                    return `<div class="field"><label>${esc(f.label)}</label><select name="${esc(f.key)}" ${f.required ? 'required' : ''}><option value="">-- বিষয় নির্বাচন করুন --</option></select></div>`;
                 }
                 if (f.type === 'textarea') {
                     return `<div class="field"><label>${esc(f.label)}</label><textarea name="${esc(f.key)}" rows="3" placeholder="${esc(f.placeholder || '')}" ${f.required ? 'required' : ''}></textarea></div>`;
                 }
                 return `<div class="field"><label>${esc(f.label)}</label><input type="${esc(f.type || 'text')}" name="${esc(f.key)}" placeholder="${esc(f.placeholder || '')}" ${f.required ? 'required' : ''}></div>`;
             }).join('') + '<button type="submit" class="btn-save">সংরক্ষণ ও প্রকাশ করুন</button>';
-            syncAcademicSubjectSelect('');
+            syncAcademicSubjectOptions();
         }
 
         function renderTable() {
