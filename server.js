@@ -3,7 +3,9 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import multer from 'multer';
+import { compatFetch } from './data/httpFetch.js';
 import { buildDocxBuffer } from './data/docxExport.js';
 import {
   classMap,
@@ -72,6 +74,47 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const require = createRequire(import.meta.url);
+
+function loadEnvFileIfPresent(envFilePath) {
+  try {
+    if (!fs.existsSync(envFilePath)) return;
+    const raw = fs.readFileSync(envFilePath, 'utf8');
+    for (const rawLine of raw.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const cleanLine = line.startsWith('export ') ? line.slice(7).trim() : line;
+      const eqIdx = cleanLine.indexOf('=');
+      if (eqIdx <= 0) continue;
+      const key = cleanLine.slice(0, eqIdx).trim();
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
+      let val = cleanLine.slice(eqIdx + 1).trim();
+      if (
+        (val.startsWith('"') && val.endsWith('"') && val.length >= 2)
+        || (val.startsWith("'") && val.endsWith("'") && val.length >= 2)
+      ) {
+        const quote = val[0];
+        val = val.slice(1, -1);
+        if (quote === '"') {
+          val = val.replace(/\\n/g, '\n').replace(/\\r/g, '\r').replace(/\\"/g, '"');
+        }
+      } else {
+        const hashIdx = val.indexOf(' #');
+        if (hashIdx !== -1) val = val.slice(0, hashIdx).trim();
+      }
+      if (process.env[key] === undefined || process.env[key] === '') {
+        process.env[key] = val;
+      }
+    }
+  } catch (err) {
+    console.warn('Warning reading .env file:', err?.message || err);
+  }
+}
+
+loadEnvFileIfPresent(path.join(__dirname, '.env'));
+if (process.cwd() !== __dirname) {
+  loadEnvFileIfPresent(path.join(process.cwd(), '.env'));
+}
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -146,8 +189,16 @@ app.get('/sw.js', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'sw.js'));
 });
 
+let html2pdfBundlePath = path.join(__dirname, 'node_modules', 'html2pdf.js', 'dist', 'html2pdf.bundle.min.js');
+try {
+  html2pdfBundlePath = require.resolve('html2pdf.js/dist/html2pdf.bundle.min.js');
+} catch {
+  // Fallback to local node_modules path
+}
 app.use('/vendor/html2pdf.bundle.min.js', (req, res) => {
-  res.sendFile(path.join(__dirname, 'node_modules', 'html2pdf.js', 'dist', 'html2pdf.bundle.min.js'));
+  res.sendFile(html2pdfBundlePath, (err) => {
+    if (err && !res.headersSent) res.status(404).end();
+  });
 });
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true, limit: '25mb' }));
@@ -1372,7 +1423,7 @@ app.get(['/merit-list', '/merit-list.php'], async (req, res) => {
       const csvUrl = `https://docs.google.com/spreadsheets/d/e/2PACX-1vSYfZ7IOoN4gbjjSgT02E1ugUQvhPmL39Ch4gJns0GGbb9OrCO4Wm9hdmbpPaEerRC5m2S0-WOJQcV4/pub?output=csv&gid=${gid}`;
 
       try {
-        const response = await fetch(csvUrl);
+        const response = await compatFetch(csvUrl, { timeoutMs: 9000 });
         if (response.ok) {
           const csvText = await response.text();
           const rows = parseCsv(csvText);
@@ -3890,7 +3941,7 @@ app.all(['/result', '/result.php', '/view_result.php'], async (req, res) => {
         const csvUrl = `https://docs.google.com/spreadsheets/d/e/2PACX-1vSYfZ7IOoN4gbjjSgT02E1ugUQvhPmL39Ch4gJns0GGbb9OrCO4Wm9hdmbpPaEerRC5m2S0-WOJQcV4/pub?output=csv&gid=${gid}`;
 
         try {
-          const response = await fetch(csvUrl);
+          const response = await compatFetch(csvUrl, { timeoutMs: 9000 });
           if (response.ok) {
             const csvText = await response.text();
             const rows = parseCsv(csvText);
@@ -4210,10 +4261,17 @@ app.get('/api/teacher/class-students', requireTeacherApi, async (req, res) => {
 
   const csvUrl = `https://docs.google.com/spreadsheets/d/e/2PACX-1vSYfZ7IOoN4gbjjSgT02E1ugUQvhPmL39Ch4gJns0GGbb9OrCO4Wm9hdmbpPaEerRC5m2S0-WOJQcV4/pub?output=csv&gid=${gid}`;
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 7000);
-    const response = await fetch(csvUrl, { signal: controller.signal });
-    clearTimeout(timer);
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 7000) : null;
+    let response;
+    try {
+      response = await compatFetch(csvUrl, {
+        ...(controller ? { signal: controller.signal } : {}),
+        timeoutMs: 7000,
+      });
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
     if (!response.ok) {
       return res.json({ ok: true, source: 'sheet-empty', students: [] });
     }

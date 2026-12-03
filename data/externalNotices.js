@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { convertToBengali } from './seed.js';
 import { readDataJson, writeDataJson } from './storagePaths.js';
+import { compatFetch } from './httpFetch.js';
 
 const CACHE_FILE = 'external-notices-cache.json';
 let memoryExternalCache = null;
@@ -121,11 +122,12 @@ function isRecentNotice(dateText) {
 }
 
 async function fetchWithTimeout(url, accept = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8') {
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), FETCH_TIMEOUT_MS);
+  const ac = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ac ? setTimeout(() => ac.abort(), FETCH_TIMEOUT_MS) : null;
   try {
-    const res = await fetch(url, {
-      signal: ac.signal,
+    const res = await compatFetch(url, {
+      signal: ac ? ac.signal : undefined,
+      timeoutMs: FETCH_TIMEOUT_MS,
       redirect: 'follow',
       headers: {
         'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -136,7 +138,7 @@ async function fetchWithTimeout(url, accept = 'text/html,application/xhtml+xml,a
     const text = await res.text();
     return { ok: res.ok, status: res.status, text, finalUrl: res.url || url };
   } finally {
-    clearTimeout(timer);
+    if (timer) clearTimeout(timer);
   }
 }
 
