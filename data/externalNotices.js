@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { convertToBengali } from './seed.js';
-import { readDataJson, writeDataJson } from './storagePaths.js';
-import { compatFetch } from './httpFetch.js';
 
-const CACHE_FILE = 'external-notices-cache.json';
-let memoryExternalCache = null;
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const CACHE_PATH = path.join(__dirname, 'external-notices-cache.json');
 
 export const EXTERNAL_NOTICE_SOURCES = [
   {
@@ -122,12 +122,11 @@ function isRecentNotice(dateText) {
 }
 
 async function fetchWithTimeout(url, accept = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8') {
-  const ac = typeof AbortController === 'function' ? new AbortController() : null;
-  const timer = ac ? setTimeout(() => ac.abort(), FETCH_TIMEOUT_MS) : null;
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), FETCH_TIMEOUT_MS);
   try {
-    const res = await compatFetch(url, {
-      signal: ac ? ac.signal : undefined,
-      timeoutMs: FETCH_TIMEOUT_MS,
+    const res = await fetch(url, {
+      signal: ac.signal,
       redirect: 'follow',
       headers: {
         'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -138,7 +137,7 @@ async function fetchWithTimeout(url, accept = 'text/html,application/xhtml+xml,a
     const text = await res.text();
     return { ok: res.ok, status: res.status, text, finalUrl: res.url || url };
   } finally {
-    if (timer) clearTimeout(timer);
+    clearTimeout(timer);
   }
 }
 
@@ -408,14 +407,13 @@ function createEmptyCache() {
 }
 
 export function loadExternalNoticesCache() {
-  if (memoryExternalCache) return memoryExternalCache;
   const fallback = createEmptyCache();
   try {
-    const parsed = readDataJson(CACHE_FILE);
-    if (!parsed || typeof parsed !== 'object') {
-      memoryExternalCache = fallback;
-      return memoryExternalCache;
+    if (!fs.existsSync(CACHE_PATH)) {
+      return fallback;
     }
+    const raw = fs.readFileSync(CACHE_PATH, 'utf8');
+    const parsed = JSON.parse(raw);
     const out = {
       updatedAt: parsed?.updatedAt || null,
       sources: {},
@@ -435,17 +433,14 @@ export function loadExternalNoticesCache() {
         items: Array.isArray(prev?.items) ? prev.items : [],
       };
     }
-    memoryExternalCache = out;
-    return memoryExternalCache;
+    return out;
   } catch {
-    memoryExternalCache = fallback;
-    return memoryExternalCache;
+    return fallback;
   }
 }
 
 function saveExternalNoticesCache(cache) {
-  memoryExternalCache = cache;
-  writeDataJson(CACHE_FILE, cache);
+  fs.writeFileSync(CACHE_PATH, JSON.stringify(cache, null, 2), 'utf8');
 }
 
 export function getExternalNoticesSnapshot() {

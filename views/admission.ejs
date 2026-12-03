@@ -191,15 +191,7 @@
                     <div class="form-grid">
                         <div class="input-box"><label>রোল নম্বর (প্রযোজ্য ক্ষেত্রে)</label><input type="text" name="roll_no"></div>
                         <div class="input-box"><label>আইডি নম্বর (প্রযোজ্য ক্ষেত্রে)</label><input type="text" name="id_no"></div>
-                        <div class="input-box">
-                            <label>ভর্তির শ্রেণি *</label>
-                            <select name="student_class" required>
-                                <option value="">-- শ্রেণি নির্বাচন করুন --</option>
-                                <% Object.entries(classMap || {}).forEach(function([cid, info]) { %>
-                                    <option value="<%= info.name %>"><%= info.name %></option>
-                                <% }); %>
-                            </select>
-                        </div>
+                        <div class="input-box"><label>ভর্তির শ্রেণি *</label><input type="text" name="student_class" placeholder="যেমন: ৬ষ্ঠ / দাখিল / আলিম" required></div>
                         <div class="input-box"><label>শিক্ষার্থীর নাম (বাংলা) *</label><input type="text" name="name_bn" required></div>
                         <div class="input-box"><label>Student Name (English) *</label><input type="text" name="name_en" required></div>
                         <div class="input-box"><label>শিক্ষার্থীর ছবি *</label><input type="file" id="photoFile" accept="image/*" required></div>

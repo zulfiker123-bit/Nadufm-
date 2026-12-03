@@ -13,9 +13,10 @@ import {
   shouldAutoCombinePapers,
   pickOptionalSubjectIndex,
 } from './seed.js';
-import { getWritableSubDir, readDataJson, writeDataJson } from './storagePaths.js';
 
-const EXCEL_STORE_FILE = 'excel-store.json';
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const STORE_PATH = path.join(__dirname, 'excel-store.json');
 
 function createDefaultStore() {
   return {
@@ -115,20 +116,15 @@ function createDefaultStore() {
   };
 }
 
+const BACKUPS_DIR = path.join(__dirname, 'backups');
 const MAX_BACKUP_SNAPSHOTS = 30;
 let memoryStore = null;
 let backupsMetaCache = null;
 
-function getBackupsDir() {
-  return getWritableSubDir('backups');
-}
-
 function ensureBackupsDir() {
-  const dir = getBackupsDir();
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+  if (!fs.existsSync(BACKUPS_DIR)) {
+    fs.mkdirSync(BACKUPS_DIR, { recursive: true });
   }
-  return dir;
 }
 
 export function normalizeStoreShape(parsed) {
@@ -217,8 +213,9 @@ export function loadExcelStore() {
   if (memoryStore) return memoryStore;
   const def = createDefaultStore();
   try {
-    const parsed = readDataJson(EXCEL_STORE_FILE);
-    if (parsed && typeof parsed === 'object') {
+    if (fs.existsSync(STORE_PATH)) {
+      const raw = fs.readFileSync(STORE_PATH, 'utf8');
+      const parsed = JSON.parse(raw);
       memoryStore = normalizeStoreShape(parsed);
       return memoryStore;
     }
@@ -231,17 +228,21 @@ export function loadExcelStore() {
 
 export function saveExcelStore(store) {
   memoryStore = normalizeStoreShape(store);
-  writeDataJson(EXCEL_STORE_FILE, stripComputedFromStore(memoryStore));
+  try {
+    fs.writeFileSync(STORE_PATH, JSON.stringify(stripComputedFromStore(memoryStore), null, 2), 'utf8');
+  } catch (err) {
+    console.warn('Failed to persist excel-store.json:', err.message);
+  }
   return memoryStore;
 }
 
 function readBackupMetasFromDisk() {
   try {
-    const backupsDir = ensureBackupsDir();
-    const files = fs.readdirSync(backupsDir).filter((f) => f.endsWith('.json'));
+    ensureBackupsDir();
+    const files = fs.readdirSync(BACKUPS_DIR).filter((f) => f.endsWith('.json'));
     const metas = [];
     for (const f of files) {
-      const fullPath = path.join(backupsDir, f);
+      const fullPath = path.join(BACKUPS_DIR, f);
       try {
         const stat = fs.statSync(fullPath);
         const raw = fs.readFileSync(fullPath, 'utf8');
@@ -287,7 +288,7 @@ function validateBackupId(backupId) {
 }
 
 export function createBackupSnapshot(store, { label = '', autoReason = '' } = {}) {
-  const backupsDir = ensureBackupsDir();
+  ensureBackupsDir();
   const now = new Date().toISOString();
   const id = `bak_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   const cleanStore = stripComputedFromStore(normalizeStoreShape(store));
@@ -307,7 +308,7 @@ export function createBackupSnapshot(store, { label = '', autoReason = '' } = {}
     store: cleanStore,
   };
   const jsonStr = JSON.stringify(payload, null, 2);
-  const filePath = path.join(backupsDir, `${id}.json`);
+  const filePath = path.join(BACKUPS_DIR, `${id}.json`);
   fs.writeFileSync(filePath, jsonStr, 'utf8');
 
   const meta = {
@@ -325,7 +326,7 @@ export function createBackupSnapshot(store, { label = '', autoReason = '' } = {}
     const removed = current.pop();
     if (removed && removed.id) {
       try {
-        const rmPath = path.join(backupsDir, `${validateBackupId(removed.id)}.json`);
+        const rmPath = path.join(BACKUPS_DIR, `${validateBackupId(removed.id)}.json`);
         if (fs.existsSync(rmPath)) fs.unlinkSync(rmPath);
       } catch {
         // Ignore cleanup failure
@@ -338,8 +339,8 @@ export function createBackupSnapshot(store, { label = '', autoReason = '' } = {}
 
 export function restoreBackupSnapshot(backupId) {
   const id = validateBackupId(backupId);
-  const backupsDir = ensureBackupsDir();
-  const filePath = path.join(backupsDir, `${id}.json`);
+  ensureBackupsDir();
+  const filePath = path.join(BACKUPS_DIR, `${id}.json`);
   if (!fs.existsSync(filePath)) {
     throw new Error('নির্বাচিত ব্যাকআপটি পাওয়া যায়নি।');
   }
@@ -385,8 +386,8 @@ export function restoreBackupFromData(parsedPayload) {
 
 export function deleteBackupSnapshot(backupId) {
   const id = validateBackupId(backupId);
-  const backupsDir = ensureBackupsDir();
-  const filePath = path.join(backupsDir, `${id}.json`);
+  ensureBackupsDir();
+  const filePath = path.join(BACKUPS_DIR, `${id}.json`);
   if (fs.existsSync(filePath)) {
     fs.unlinkSync(filePath);
   }

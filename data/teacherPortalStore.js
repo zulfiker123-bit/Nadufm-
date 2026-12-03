@@ -1,10 +1,12 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { bnToEnNumber } from './seed.js';
-import { readDataJson, writeDataJson } from './storagePaths.js';
 
-const TEACHER_STORE_FILE = 'teacher-portal-store.json';
-let memoryTeacherStore = null;
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const STORE_PATH = path.join(__dirname, 'teacher-portal-store.json');
 
 export const DEFAULT_CASUAL_LEAVE_QUOTA = 20;
 
@@ -50,16 +52,15 @@ function createDefaultTeacherPortalStore() {
 }
 
 export function loadTeacherPortalStore() {
-  if (memoryTeacherStore) return memoryTeacherStore;
   try {
-    const parsed = readDataJson(TEACHER_STORE_FILE);
-    if (!parsed || typeof parsed !== 'object') {
+    if (!fs.existsSync(STORE_PATH)) {
       const defaults = createDefaultTeacherPortalStore();
-      writeDataJson(TEACHER_STORE_FILE, defaults);
-      memoryTeacherStore = defaults;
-      return memoryTeacherStore;
+      saveTeacherPortalStore(defaults);
+      return defaults;
     }
-    memoryTeacherStore = {
+    const raw = fs.readFileSync(STORE_PATH, 'utf8');
+    const parsed = JSON.parse(raw);
+    return {
       accounts: parsed?.accounts && typeof parsed.accounts === 'object' ? parsed.accounts : {},
       teacherProfiles: parsed?.teacherProfiles && typeof parsed.teacherProfiles === 'object' ? parsed.teacherProfiles : {},
       lessonPlans: Array.isArray(parsed?.lessonPlans) ? parsed.lessonPlans : [],
@@ -70,18 +71,14 @@ export function loadTeacherPortalStore() {
       notes: Array.isArray(parsed?.notes) ? parsed.notes : [],
       markSubmissions: Array.isArray(parsed?.markSubmissions) ? parsed.markSubmissions : [],
     };
-    return memoryTeacherStore;
   } catch (err) {
     console.warn('Could not read teacher portal store, resetting defaults:', err.message);
-    memoryTeacherStore = createDefaultTeacherPortalStore();
-    return memoryTeacherStore;
+    return createDefaultTeacherPortalStore();
   }
 }
 
 export function saveTeacherPortalStore(data) {
-  memoryTeacherStore = data;
-  writeDataJson(TEACHER_STORE_FILE, data);
-  return memoryTeacherStore;
+  fs.writeFileSync(STORE_PATH, JSON.stringify(data, null, 2), 'utf8');
 }
 
 export function normalizeIndexNo(raw) {
