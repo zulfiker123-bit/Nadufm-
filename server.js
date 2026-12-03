@@ -60,7 +60,6 @@ import {
   isSubjectAllowedForTeacher,
   isClassAllowedForTeacher,
   findMatchingSubjectColumn,
-  sanitizeExtendedProfileInput,
   sanitizeTeacherPublicProfile,
 } from './data/teacherPortalStore.js';
 
@@ -432,7 +431,6 @@ function buildTeacherAccountsMeta(teachers, tStore) {
   const meta = {};
   for (const t of teachers || []) {
     const acc = tStore.accounts?.[t.id] || {};
-    const ext = tStore.teacherProfiles?.[t.id] || {};
     meta[t.id] = {
       hasPassword: Boolean(acc.passwordHash),
       assignedSubjects: getTeacherAssignedSubjects(t, acc),
@@ -441,7 +439,6 @@ function buildTeacherAccountsMeta(teachers, tStore) {
         ? Number(acc.casualLeaveQuota)
         : DEFAULT_CASUAL_LEAVE_QUOTA,
       isActive: acc.isActive !== false,
-      extendedProfile: sanitizeTeacherPublicProfile(t, acc, ext).extendedProfile,
     };
   }
   return meta;
@@ -3552,11 +3549,9 @@ app.all(['/student-search', '/student-search.php'], (req, res) => {
 // Teacher Portal Routes & APIs
 app.get(['/teacher-portal', '/teacher-portal.php', '/teacher.php'], requireTeacherPage, (req, res) => {
   const sess = getValidTeacherSession(req);
-  const tStore = loadTeacherPortalStore();
-  const extProfile = tStore.teacherProfiles?.[sess.teacher.id] || {};
   res.render('teacher-portal', {
     pageTitle: 'শিক্ষক পোর্টাল - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
-    teacherProfile: sanitizeTeacherPublicProfile(sess.teacher, sess.account, extProfile),
+    teacherProfile: sanitizeTeacherPublicProfile(sess.teacher, sess.account),
   });
 });
 
@@ -3631,7 +3626,7 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
 
   res.setHeader('Cache-Control', 'no-store');
   res.json({
-    teacher: sanitizeTeacherPublicProfile(teacher, account, tStore.teacherProfiles?.[tid] || {}),
+    teacher: sanitizeTeacherPublicProfile(teacher, account),
     students,
     classMap,
     commonSubjects: COMMON_MADRASAH_SUBJECTS,
@@ -3648,24 +3643,6 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     leaveRequests,
     leaveSummary: computeLeaveSummary(tStore.leaveRequests, tid, account),
     notes,
-  });
-});
-
-app.post('/api/teacher/profile', requireTeacherApi, verifySameOrigin, (req, res) => {
-  const { teacher, account } = req.teacherSession;
-  const tid = String(teacher.id);
-  const tStore = loadTeacherPortalStore();
-  const existing = tStore.teacherProfiles?.[tid] || {};
-  const updated = sanitizeExtendedProfileInput(req.body || {}, existing);
-  if (!tStore.teacherProfiles || typeof tStore.teacherProfiles !== 'object') {
-    tStore.teacherProfiles = {};
-  }
-  tStore.teacherProfiles[tid] = updated;
-  saveTeacherPortalStore(tStore);
-  res.json({
-    ok: true,
-    message: 'আপনার ব্যক্তিগত, পারিবারিক, একাডেমিক, পেশাগত, এমপিও ও ব্যাংক তথ্য সফলভাবে সংরক্ষিত হয়েছে।',
-    teacher: sanitizeTeacherPublicProfile(teacher, account, updated),
   });
 });
 

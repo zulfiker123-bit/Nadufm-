@@ -153,11 +153,22 @@
                     </div>
                     <div class="field">
                         <label for="edit_student_class">ভর্তিচ্ছু শ্রেণি</label>
-                        <select id="edit_student_class" required>
-                            <option value="">শ্রেণি নির্বাচন করুন</option>
-                            <% Object.entries(typeof classMap !== 'undefined' && classMap ? classMap : {}).forEach(function ([k, info]) { %>
-                                <option value="<%= info.name %>"><%= info.label %></option>
-                            <% }); %>
+                        <select id="edit_student_class">
+                            <option value="প্রথম">প্রথম শ্রেণি</option>
+                            <option value="দ্বিতীয়">দ্বিতীয় শ্রেণি</option>
+                            <option value="তৃতীয়">তৃতীয় শ্রেণি</option>
+                            <option value="চতুর্থ">চতুর্থ শ্রেণি</option>
+                            <option value="পঞ্চম">পঞ্চম শ্রেণি</option>
+                            <option value="ষষ্ঠ">ষষ্ঠ শ্রেণি</option>
+                            <option value="সপ্তম">সপ্তম শ্রেণি</option>
+                            <option value="অষ্টম">অষ্টম শ্রেণি</option>
+                            <option value="নবম">নবম শ্রেণি</option>
+                            <option value="দশম">দশম শ্রেণি</option>
+                            <option value="আলিম ১ম বর্ষ">আলিম ১ম বর্ষ</option>
+                            <option value="আলিম ২য় বর্ষ">আলিম ২য় বর্ষ</option>
+                            <option value="ফাজিল ১ম বর্ষ">ফাজিল ১ম বর্ষ</option>
+                            <option value="ফাজিল ২য় বর্ষ">ফাজিল ২য় বর্ষ</option>
+                            <option value="ফাজিল ৩য় বর্ষ">ফাজিল ৩য় বর্ষ</option>
                         </select>
                     </div>
                     <div class="field">
@@ -478,20 +489,22 @@
             }
         }
 
-        function setSelectStrict(selectEl, val) {
+        function setSelectOrAdd(selectEl, val) {
             const text = String(val || '').trim();
             if (!text) {
                 selectEl.selectedIndex = 0;
                 return;
             }
             const opts = Array.from(selectEl.options);
-            const norm = s => String(s || '').replace(/শ্রেণি|শ্রেণী/g, '').trim().toLowerCase();
-            const found = opts.find(o => o.value === text || o.text === text)
-                || opts.find(o => norm(o.value) === norm(text));
+            const found = opts.find(o => o.value === text || o.text === text);
             if (found) {
                 selectEl.value = found.value;
             } else {
-                selectEl.selectedIndex = 0;
+                const opt = document.createElement('option');
+                opt.value = text;
+                opt.textContent = text;
+                selectEl.appendChild(opt);
+                selectEl.value = text;
             }
         }
 
@@ -501,7 +514,7 @@
             document.getElementById('edit_id').value = adm.id;
             document.getElementById('edit_name_bn').value = adm.name_bn || '';
             document.getElementById('edit_name_en').value = adm.name_en || '';
-            setSelectStrict(document.getElementById('edit_student_class'), adm.student_class || '');
+            setSelectOrAdd(document.getElementById('edit_student_class'), adm.student_class || '');
             document.getElementById('edit_session').value = adm.session || '২০২৬';
             document.getElementById('edit_roll_no').value = adm.roll_no || '';
             document.getElementById('edit_id_no').value = adm.id_no || '';

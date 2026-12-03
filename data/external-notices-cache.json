@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-03T00:20:55.395Z",
+  "updatedAt": "2026-12-02T13:57:21.222Z",
   "sources": {
     "dme": {
       "key": "dme",
@@ -8,8 +8,8 @@
       "boardUrl": "https://dme.gov.bd/site/view/notices",
       "tone": "emerald",
       "status": "ok",
-      "lastFetchedAt": "2026-12-03T00:20:55.395Z",
-      "lastSuccessAt": "2026-12-03T00:20:55.395Z",
+      "lastFetchedAt": "2026-12-02T13:57:21.222Z",
+      "lastSuccessAt": "2026-12-02T13:57:21.222Z",
       "errorMessage": "",
       "items": [
         {
@@ -122,7 +122,7 @@
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/10/0261e60f-d3b9-47f4-9e10-3765ce47eae3.pdf",
           "detailUrl": "https://dme.gov.bd/pages/notices/%E0%A6%AC%E0%A7%83%E0%A6%A4%E0%A7%8D%E0%A6%A4%E0%A6%BF-%E0%A6%B8%E0%A6%82%E0%A6%95%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A4%E0%A6%83-%E0%A6%A6%E0%A7%87%E0%A6%B6%E0%A7%87%E0%A6%B0-%E0%A7%A9-%E0%A6%9F%E0%A6%BF-%E0%A6%B8%E0%A6%B0%E0%A6%95%E0%A6%BE%E0%A6%B0%E0%A6%BF-%E0%A6%86%E0%A6%B2%E0%A6%BF%E0%A7%9F%E0%A6%BE-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE-%E0%A6%93-%E0%A6%8F%E0%A6%AE%E0%A6%AA%E0%A6%BF%E0%A6%93%E0%A6%AD%E0%A7%81%E0%A6%95%E0%A7%8D%E0%A6%A4-%E0%A6%AC%E0%A7%87%E0%A6%B8%E0%A6%B0%E0%A6%95%E0%A6%BE%E0%A6%B0%E0%A6%BF-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE%E0%A7%9F-%E0%A6%85%E0%A6%A7%E0%A7%8D%E0%A6%AF%E0%A7%9F%E0%A6%A8%E0%A6%B0%E0%A6%A4-%E0%A6%8F%E0%A6%AC%E0%A6%82-%E0%A6%AC%E0%A6%BE%E0%A6%82%E0%A6%B2%E0%A6%BE%E0%A6%A6%E0%A7%87%E0%A6%B6-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE-%E0%A6%B6%E0%A6%BF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE-%E0%A6%AC%E0%A7%8B%E0%A6%B0%E0%A7%8D%E0%A6%A1-%E0%A6%B9%E0%A6%A4%E0%A7%87-%E0%A6%AC%E0%A7%83%E0%A6%A4%E0%A7%8D%E0%A6%A4%E0%A6%BF%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%A4-%E0%A6%AE%E0%A7%87%E0%A6%A7%E0%A6%BE-%E0%A6%93-%E0%A6%B8%E0%A6%BE%E0%A6%A7%E0%A6%BE%E0%A6%B0%E0%A6%A3-%E0%A6%B6%E0%A6%BF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE%E0%A6%B0%E0%A7%8D%E0%A6%A5%E0%A7%80%E0%A6%A6%E0%A7%87%E0%A6%B0-%E0%A6%A4%E0%A6%A5%E0%A7%8D%E0%A6%AF-mis-software-%E0%A6%8F-%E0%A6%B9%E0%A6%BE%E0%A6%B2%E0%A6%A8%E0%A6%BE%E0%A6%97%E0%A6%BE%E0%A6%A6-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B8%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%87-k3057c-6b03dc5c16fb3d6bd1f1f00c",
           "isPdf": true,
-          "isNew": "no"
+          "isNew": "yes"
         },
         {
           "id": "dme_9",
@@ -161,8 +161,8 @@
       "boardUrl": "https://bmeb.gov.bd/site/view/notices",
       "tone": "blue",
       "status": "ok",
-      "lastFetchedAt": "2026-12-03T00:20:55.395Z",
-      "lastSuccessAt": "2026-12-03T00:20:55.395Z",
+      "lastFetchedAt": "2026-12-02T13:57:21.222Z",
+      "lastSuccessAt": "2026-12-02T13:57:21.222Z",
       "errorMessage": "",
       "items": [
         {
@@ -313,10 +313,10 @@
       "shortLabel": "আরবি বিশ্ববিদ্যালয়",
       "boardUrl": "http://iau.edu.bd/allnotice/exam-related/",
       "tone": "violet",
-      "status": "stale",
-      "lastFetchedAt": "2026-12-03T00:20:55.395Z",
+      "status": "ok",
+      "lastFetchedAt": "2026-12-02T13:57:21.222Z",
       "lastSuccessAt": "2026-12-02T13:57:21.222Z",
-      "errorMessage": "ইসলামি আরবি বিশ্ববিদ্যালয়ের নোটিশ সাময়িকভাবে লোড করা যায়নি",
+      "errorMessage": "",
       "items": [
         {
           "id": "iau_1",

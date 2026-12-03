@@ -291,8 +291,6 @@
         .textarea { min-height: 92px; resize: vertical; line-height: 1.5; }
         .input:focus, .select:focus, .textarea:focus { border-color: #15803d; background: #fff; }
         .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .form-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-        .ext-profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 
         .btn {
             min-height: 39px;
@@ -432,9 +430,8 @@
             .tp-drawer-backdrop.open { display: block; }
             .tp-menu-btn { display: inline-flex; }
             .tp-grid-2 { grid-template-columns: 1fr; }
-            .ext-profile-grid { grid-template-columns: 1fr; }
             .tp-grid-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .form-row-2, .form-row-3 { grid-template-columns: 1fr; }
+            .form-row-2 { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -570,7 +567,6 @@
                             </div>
                             <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
                                 <button type="button" class="btn btn-primary btn-sm" onclick="switchPanel('results')">মূল্যায়ন ও নম্বর এন্ট্রি করুন</button>
-                                <button type="button" class="btn btn-blue btn-sm" onclick="document.getElementById('extendedProfileSection').scrollIntoView({ behavior: 'smooth' })">পূর্ণাঙ্গ তথ্য লিখুন / এডিট</button>
                                 <a href="/index.php" class="btn btn-secondary btn-sm" style="text-decoration:none;">মূল হোমপেজ</a>
                             </div>
 
@@ -606,158 +602,6 @@
                                 <div id="overviewNotices" class="item-list"></div>
                             </div>
                         </div>
-                    </div>
-
-                    <div id="extendedProfileSection" style="margin-top:16px;">
-                        <div class="tp-card" style="margin-bottom:14px;">
-                            <div class="tp-card-head" style="margin-bottom:4px; padding-bottom:10px;">
-                                <div>
-                                    <h2><%- iconSvg('tie-user', 'app-svg-icon', 19) %> শিক্ষকের পূর্ণাঙ্গ ব্যক্তিগত ও সার্ভিস প্রোফাইল</h2>
-                                    <p style="font-size:0.84rem; color:#475569; margin-top:2px;">ব্যক্তিগত, পারিবারিক, একাডেমিক, পেশাগত, এমপিওভুক্তি, উচ্চতর স্কেল ও ব্যাংক হিসাব তথ্য এখানে লিখে সংরক্ষণ করুন</p>
-                                </div>
-                                <span id="extProfileSavedAt" class="chip is-slate">এখনো পূর্ণাঙ্গ তথ্য সংরক্ষণ করা হয়নি</span>
-                            </div>
-                        </div>
-
-                        <form id="extProfileForm">
-                            <div class="ext-profile-grid">
-                                <div class="tp-card">
-                                    <div class="tp-card-head"><h3>১. ব্যক্তিগত তথ্য</h3></div>
-                                    <div class="form-row-2">
-                                        <div class="field"><label for="ext_nid">জাতীয় পরিচয়পত্র নম্বর (NID)</label><input type="text" id="ext_nid" class="input" placeholder="১০ বা ১৭ ডিজিট NID"></div>
-                                        <div class="field"><label for="ext_dob">জন্ম তারিখ</label><input type="date" id="ext_dob" class="input"></div>
-                                    </div>
-                                    <div class="form-row-3">
-                                        <div class="field">
-                                            <label for="ext_bloodGroup">রক্তের গ্রুপ</label>
-                                            <select id="ext_bloodGroup" class="select">
-                                                <option value="">নির্বাচন করুন</option>
-                                                <option value="A+">A+</option><option value="A-">A-</option>
-                                                <option value="B+">B+</option><option value="B-">B-</option>
-                                                <option value="AB+">AB+</option><option value="AB-">AB-</option>
-                                                <option value="O+">O+</option><option value="O-">O-</option>
-                                            </select>
-                                        </div>
-                                        <div class="field">
-                                            <label for="ext_gender">লিঙ্গ</label>
-                                            <select id="ext_gender" class="select">
-                                                <option value="">নির্বাচন করুন</option>
-                                                <option value="পুরুষ">পুরুষ</option>
-                                                <option value="মহিলা">মহিলা</option>
-                                            </select>
-                                        </div>
-                                        <div class="field"><label for="ext_religion">ধর্ম</label><input type="text" id="ext_religion" class="input" placeholder="ইসলাম"></div>
-                                    </div>
-                                    <div class="form-row-3">
-                                        <div class="field"><label for="ext_email">ইমেইল</label><input type="email" id="ext_email" class="input" placeholder="name@example.com"></div>
-                                        <div class="field"><label for="ext_altMobile">বিকল্প মোবাইল</label><input type="text" id="ext_altMobile" class="input" placeholder="01..."></div>
-                                        <div class="field"><label for="ext_emergencyPhone">জরুরি যোগাযোগ</label><input type="text" id="ext_emergencyPhone" class="input" placeholder="পরিবারের নম্বর"></div>
-                                    </div>
-                                    <div class="field"><label for="ext_presentAddress">বর্তমান ঠিকানা</label><textarea id="ext_presentAddress" class="textarea" style="min-height:66px;" placeholder="গ্রাম, ডাকঘর, উপজেলা, জেলা"></textarea></div>
-                                    <div class="field" style="margin-bottom:0;"><label for="ext_permanentAddress">স্থায়ী ঠিকানা</label><textarea id="ext_permanentAddress" class="textarea" style="min-height:66px;" placeholder="গ্রাম, ডাকঘর, উপজেলা, জেলা"></textarea></div>
-                                </div>
-
-                                <div class="tp-card">
-                                    <div class="tp-card-head"><h3>২. পারিবারিক ও নমিনি তথ্য</h3></div>
-                                    <div class="form-row-2">
-                                        <div class="field"><label for="ext_fatherName">পিতার নাম</label><input type="text" id="ext_fatherName" class="input"></div>
-                                        <div class="field"><label for="ext_motherName">মাতার নাম</label><input type="text" id="ext_motherName" class="input"></div>
-                                    </div>
-                                    <div class="form-row-3">
-                                        <div class="field">
-                                            <label for="ext_maritalStatus">বৈবাহিক অবস্থা</label>
-                                            <select id="ext_maritalStatus" class="select">
-                                                <option value="">নির্বাচন করুন</option>
-                                                <option value="বিবাহিত">বিবাহিত</option>
-                                                <option value="অবিবাহিত">অবিবাহিত</option>
-                                                <option value="অন্যান্য">অন্যান্য</option>
-                                            </select>
-                                        </div>
-                                        <div class="field"><label for="ext_spouseName">স্বামী / স্ত্রীর নাম</label><input type="text" id="ext_spouseName" class="input"></div>
-                                        <div class="field"><label for="ext_spouseOccupation">স্বামী / স্ত্রীর পেশা</label><input type="text" id="ext_spouseOccupation" class="input"></div>
-                                    </div>
-                                    <div class="field"><label for="ext_childrenInfo">সন্তানদের বিবরণ</label><textarea id="ext_childrenInfo" class="textarea" style="min-height:64px;" placeholder="নাম ও বয়স/শ্রেণি লিখুন"></textarea></div>
-                                    <div class="form-row-3">
-                                        <div class="field" style="margin-bottom:0;"><label for="ext_nomineeName">নমিনির নাম</label><input type="text" id="ext_nomineeName" class="input"></div>
-                                        <div class="field" style="margin-bottom:0;"><label for="ext_nomineeRelation">নমিনির সাথে সম্পর্ক</label><input type="text" id="ext_nomineeRelation" class="input" placeholder="যেমন: স্ত্রী / পুত্র"></div>
-                                        <div class="field" style="margin-bottom:0;"><label for="ext_nomineeNid">নমিনির NID</label><input type="text" id="ext_nomineeNid" class="input"></div>
-                                    </div>
-                                </div>
-
-                                <div class="tp-card">
-                                    <div class="tp-card-head"><h3>৩. একাডেমিক ও প্রশিক্ষণ তথ্য</h3></div>
-                                    <div class="field"><label for="ext_acadSsc">দাখিল / এসএসসি (বোর্ড, পাশের সাল, বিভাগ/GPA)</label><input type="text" id="ext_acadSsc" class="input" placeholder="যেমন: মাদ্রাসা বোর্ড, ২০১০, জিপিএ ৫.০০"></div>
-                                    <div class="field"><label for="ext_acadHsc">আলিম / এইচএসসি (বোর্ড, পাশের সাল, বিভাগ/GPA)</label><input type="text" id="ext_acadHsc" class="input" placeholder="যেমন: মাদ্রাসা বোর্ড, ২০১২, জিপিএ ৫.০০"></div>
-                                    <div class="field"><label for="ext_acadBachelor">ফাজিল / স্নাতক (বিশ্ববিদ্যালয়, সাল, বিষয়/বিভাগ)</label><input type="text" id="ext_acadBachelor" class="input"></div>
-                                    <div class="field"><label for="ext_acadMasters">কামিল / মাস্টার্স (বিশ্ববিদ্যালয়, সাল, বিষয়/শ্রেণি)</label><input type="text" id="ext_acadMasters" class="input"></div>
-                                    <div class="field" style="margin-bottom:0;"><label for="ext_acadTraining">প্রশিক্ষণ / বি.এড / এম.এড / আইসিটি</label><input type="text" id="ext_acadTraining" class="input" placeholder="বি.এড / বিএমটিটিআই প্রশিক্ষণ বিবরণ"></div>
-                                </div>
-
-                                <div class="tp-card">
-                                    <div class="tp-card-head"><h3>৪. পেশাগত ও NTRCA তথ্য</h3></div>
-                                    <div class="form-row-2">
-                                        <div class="field"><label for="ext_joiningDate">প্রথম যোগদানের তারিখ</label><input type="date" id="ext_joiningDate" class="input"></div>
-                                        <div class="field"><label for="ext_currentJoiningDate">বর্তমান মাদ্রাসায় যোগদানের তারিখ</label><input type="date" id="ext_currentJoiningDate" class="input"></div>
-                                    </div>
-                                    <div class="form-row-2">
-                                        <div class="field"><label for="ext_ntrcaRegNo">NTRCA নিবন্ধন রোল / রেজি. নং</label><input type="text" id="ext_ntrcaRegNo" class="input"></div>
-                                        <div class="field"><label for="ext_ntrcaBatch">NTRCA ব্যাচ / সুপারিশক্রম</label><input type="text" id="ext_ntrcaBatch" class="input" placeholder="যেমন: ১৬তম / ৩য় গণবিজ্ঞপ্তি"></div>
-                                    </div>
-                                    <div class="field" style="margin-bottom:0;"><label for="ext_previousWorkplace">পূর্ববর্তী কর্মস্থল (যদি থাকে)</label><textarea id="ext_previousWorkplace" class="textarea" style="min-height:76px;" placeholder="পূর্ববর্তী প্রতিষ্ঠানের নাম, পদবি ও সময়কাল"></textarea></div>
-                                </div>
-
-                                <div class="tp-card">
-                                    <div class="tp-card-head"><h3>৫. এমপিওভুক্তি ও উচ্চতর স্কেল</h3></div>
-                                    <div class="form-row-2">
-                                        <div class="field"><label for="ext_mpoDate">এমপিওভুক্তির তারিখ</label><input type="text" id="ext_mpoDate" class="input" placeholder="যেমন: ২০২৩-১০-০১"></div>
-                                        <div class="field"><label for="ext_mpoSheetNo">এমপিও শিট / বি.এড কোড</label><input type="text" id="ext_mpoSheetNo" class="input"></div>
-                                    </div>
-                                    <div class="form-row-2">
-                                        <div class="field"><label for="ext_payGrade">বেতন গ্রেড ও কোড</label><input type="text" id="ext_payGrade" class="input" placeholder="যেমন: গ্রেড-১০ (১৬০০০-৩৮৬৪০)"></div>
-                                        <div class="field"><label for="ext_basicPay">বর্তমান মূল বেতন (Basic Pay)</label><input type="text" id="ext_basicPay" class="input" placeholder="যেমন: ২২,২৫০ টাকা"></div>
-                                    </div>
-                                    <div class="form-row-2">
-                                        <div class="field"><label for="ext_firstHigherScaleDate">১ম উচ্চতর স্কেল প্রাপ্তির তারিখ</label><input type="date" id="ext_firstHigherScaleDate" class="input"></div>
-                                        <div class="field"><label for="ext_secondHigherScaleDate">২য় উচ্চতর স্কেল প্রাপ্তির তারিখ</label><input type="date" id="ext_secondHigherScaleDate" class="input"></div>
-                                    </div>
-                                    <div class="form-row-2">
-                                        <div class="field" style="margin-bottom:0;">
-                                            <label for="ext_eftStatus">EFT স্ট্যাটাস</label>
-                                            <select id="ext_eftStatus" class="select">
-                                                <option value="">নির্বাচন করুন</option>
-                                                <option value="চালু (Active)">চালু (Active)</option>
-                                                <option value="প্রক্রিয়াধীন">প্রক্রিয়াধীন</option>
-                                                <option value="তথ্য হালনাগাদ প্রয়োজন">তথ্য হালনাগাদ প্রয়োজন</option>
-                                                <option value="প্রযোজ্য নয়">প্রযোজ্য নয়</option>
-                                            </select>
-                                        </div>
-                                        <div class="field" style="margin-bottom:0;"><label for="ext_retirementNote">অবসর / কল্যাণ ট্রাস্ট নোট</label><input type="text" id="ext_retirementNote" class="input" placeholder="অতিরিক্ত তথ্য"></div>
-                                    </div>
-                                </div>
-
-                                <div class="tp-card">
-                                    <div class="tp-card-head"><h3>৬. ব্যাংক একাউন্ট তথ্য</h3></div>
-                                    <div class="form-row-2">
-                                        <div class="field"><label for="ext_bankName">ব্যাংকের নাম</label><input type="text" id="ext_bankName" class="input" placeholder="যেমন: সোনালী ব্যাংক পিএলসি"></div>
-                                        <div class="field"><label for="ext_bankBranch">শাখার নাম</label><input type="text" id="ext_bankBranch" class="input" placeholder="যেমন: নলতা / কালীগঞ্জ শাখা"></div>
-                                    </div>
-                                    <div class="form-row-2">
-                                        <div class="field">
-                                            <label for="ext_accountType">একাউন্টের ধরন</label>
-                                            <select id="ext_accountType" class="select">
-                                                <option value="">নির্বাচন করুন</option>
-                                                <option value="সঞ্চয়ী (Savings)">সঞ্চয়ী (Savings)</option>
-                                                <option value="বেতন হিসাব (Salary)">বেতন হিসাব (Salary)</option>
-                                                <option value="চলতি (Current)">চলতি (Current)</option>
-                                            </select>
-                                        </div>
-                                        <div class="field"><label for="ext_routingNumber">রাউটিং নম্বর (Routing No)</label><input type="text" id="ext_routingNumber" class="input"></div>
-                                    </div>
-                                    <div class="field" style="margin-bottom:14px;"><label for="ext_accountNumber">ব্যাংক হিসাব নম্বর (Account No)</label><input type="text" id="ext_accountNumber" class="input" placeholder="সম্পূর্ণ ব্যাংক হিসাব নম্বর"></div>
-                                    <button type="submit" id="saveExtProfileBtn" class="btn btn-primary" style="width:100%;">সকল ব্যক্তিগত ও সার্ভিস তথ্য সংরক্ষণ করুন</button>
-                                </div>
-                            </div>
-                        </form>
                     </div>
                 </section>
 
@@ -1408,8 +1252,7 @@
             document.getElementById('profileDesg').textContent = t.designation || '—';
             document.getElementById('profileIndex').textContent = 'ইনডেক্স নং: ' + (t.index_no || '—');
             document.getElementById('profileMobile').textContent = t.mobile || '—';
-            document.getElementById('profileMpo').textContent = (t.extendedProfile && t.extendedProfile.mpoDate) || t.mpo_date || '—';
-            populateExtendedProfileForm();
+            document.getElementById('profileMpo').textContent = t.mpo_date || '—';
 
             var subs = Array.isArray(t.assignedSubjects) ? t.assignedSubjects : [];
             document.getElementById('profileSubjects').innerHTML = subs.length
@@ -1460,33 +1303,6 @@
                     return '<div class="item-card"><div class="item-card-top"><h4>' + esc(n.subject) + '</h4><span class="chip is-slate">' + esc(n.date || '') + '</span></div></div>';
                 }).join('')
                 : '<p style="color:#64748b; font-size:0.9rem;">কোনো নোটিশ পাওয়া যায়নি।</p>';
-        }
-
-        var EXT_PROFILE_KEYS = [
-            'nid', 'dob', 'bloodGroup', 'gender', 'religion', 'email', 'altMobile', 'emergencyPhone', 'presentAddress', 'permanentAddress',
-            'fatherName', 'motherName', 'maritalStatus', 'spouseName', 'spouseOccupation', 'childrenInfo', 'nomineeName', 'nomineeRelation', 'nomineeNid',
-            'acadSsc', 'acadHsc', 'acadBachelor', 'acadMasters', 'acadTraining',
-            'joiningDate', 'currentJoiningDate', 'ntrcaRegNo', 'ntrcaBatch', 'previousWorkplace',
-            'mpoDate', 'mpoSheetNo', 'payGrade', 'basicPay', 'firstHigherScaleDate', 'secondHigherScaleDate', 'eftStatus', 'retirementNote',
-            'bankName', 'bankBranch', 'accountType', 'accountNumber', 'routingNumber'
-        ];
-
-        function populateExtendedProfileForm() {
-            var ext = (STATE.teacher && STATE.teacher.extendedProfile) ? STATE.teacher.extendedProfile : {};
-            EXT_PROFILE_KEYS.forEach(function (k) {
-                var el = document.getElementById('ext_' + k);
-                if (el) el.value = ext[k] || '';
-            });
-            var mpoEl = document.getElementById('ext_mpoDate');
-            if (mpoEl && !mpoEl.value && STATE.teacher && STATE.teacher.mpo_date) {
-                mpoEl.value = STATE.teacher.mpo_date;
-            }
-            var savedAtEl = document.getElementById('extProfileSavedAt');
-            if (savedAtEl) {
-                savedAtEl.textContent = ext.updatedAt
-                    ? ('সর্বশেষ আপডেট: ' + new Date(ext.updatedAt).toLocaleString('bn-BD'))
-                    : 'এখনো পূর্ণাঙ্গ তথ্য সংরক্ষণ করা হয়নি';
-            }
         }
 
         // LESSONS
@@ -2449,27 +2265,6 @@
         }
 
         // FORM SUBMISSIONS
-        document.getElementById('extProfileForm').addEventListener('submit', async function (e) {
-            e.preventDefault();
-            var btn = document.getElementById('saveExtProfileBtn');
-            if (btn) btn.disabled = true;
-            try {
-                var payload = {};
-                EXT_PROFILE_KEYS.forEach(function (k) {
-                    var el = document.getElementById('ext_' + k);
-                    if (el) payload[k] = el.value.trim();
-                });
-                var data = await apiJson('/api/teacher/profile', 'POST', payload);
-                if (data.teacher) STATE.teacher = data.teacher;
-                renderOverview();
-                showToast(data.message || 'ব্যক্তিগত ও সার্ভিস তথ্য সংরক্ষিত হয়েছে।');
-            } catch (err) {
-                showToast(err.message, true);
-            } finally {
-                if (btn) btn.disabled = false;
-            }
-        });
-
         document.getElementById('changePwForm').addEventListener('submit', async function (e) {
             e.preventDefault();
             try {
