@@ -29,8 +29,20 @@ import {
   restoreBackupFromData,
   deleteBackupSnapshot,
   exportPortableBackupObject,
+  syncExamWithCurriculum,
+  syncAllExcelExamsWithCurriculum,
+  isExamInActiveClassMap,
+  formatCurriculumSubjectLabel,
 } from './data/excelStore.js';
-import { loadPortalStore, savePortalStore } from './data/portalStore.js';
+import {
+  loadPortalStore,
+  savePortalStore,
+  getEffectiveClassMap,
+  getActiveAcademicSubjects,
+  resolveAcademicClass,
+  getSubjectsForClass,
+  normalizeCurriculumSubjectKey,
+} from './data/portalStore.js';
 import {
   getUnifiedStudents,
   getClassesAndRolls,
@@ -632,8 +644,9 @@ app.post('/api/teacher/change-password', requireTeacherApi, verifySameOrigin, (r
   return res.json({ ok: true, message: 'পাসওয়ার্ড সফলভাবে পরিবর্তন করা হয়েছে।' });
 });
 
-function formatClassLabel(name, classId = '') {
-  const raw = String(name || (classId && classMap[classId]?.name) || '').trim();
+function formatClassLabel(name, classId = '', portal = null) {
+  const activeMap = portal ? getEffectiveClassMap(portal) : classMap;
+  const raw = String(name || (classId && activeMap[classId]?.name) || '').trim();
   if (!raw || raw === 'custom') return 'নির্ধারিত শ্রেণি';
   return /(?:শ্রেণি|শ্রেণী|বর্ষ)$/.test(raw) ? raw : `${raw} শ্রেণি`;
 }
@@ -716,13 +729,22 @@ function isExamPublished(ex) {
   return Boolean(ex && Array.isArray(ex.rows) && ex.rows.length > 0 && ex.published !== false);
 }
 
-function getUploadedExamsSummary(store, { includeDrafts = false } = {}) {
+function getUploadedExamsSummary(store, { includeDrafts = false, portal = null } = {}) {
+  const activePortal = portal || loadPortalStore();
+  const effectiveClassMap = getEffectiveClassMap(activePortal);
   const exams = (store.results && store.results.exams) || {};
   return Object.values(exams)
-    .filter((ex) => Array.isArray(ex.rows) && ex.rows.length > 0 && (includeDrafts || ex.published !== false))
+    .filter((ex) => (
+      Array.isArray(ex.rows)
+      && ex.rows.length > 0
+      && (includeDrafts || ex.published !== false)
+      && isExamInActiveClassMap(ex, activePortal)
+    ))
     .map((ex) => {
-      const className = String(ex.className || (ex.classId && classMap[ex.classId]?.name) || '').trim();
-      const classLabel = formatClassLabel(className, ex.classId);
+      const resolvedCls = resolveAcademicClass(activePortal, ex.classId || ex.className || '');
+      const cid = resolvedCls ? String(resolvedCls.id) : String(ex.classId || '');
+      const className = String(resolvedCls?.name || ex.className || (cid && effectiveClassMap[cid]?.name) || '').trim();
+      const classLabel = formatClassLabel(className, cid, activePortal);
       const examName = String(ex.examName || 'বার্ষিক পরীক্ষা').trim();
       const year = String(ex.year || '২০২৬').trim();
       const dropdownLabel = `${classLabel} — ${examName}${year ? ` (${year})` : ''}`;
@@ -730,7 +752,7 @@ function getUploadedExamsSummary(store, { includeDrafts = false } = {}) {
         id: ex.id,
         title: ex.title || dropdownLabel,
         dropdownLabel,
-        classId: ex.classId || '',
+        classId: cid,
         className,
         classLabel,
         examName,
@@ -748,24 +770,35 @@ function getUploadedExamsSummary(store, { includeDrafts = false } = {}) {
     });
 }
 
-function serializeExcelState(store) {
+function serializeExcelState(store, portal = null) {
+  const activePortal = portal || loadPortalStore();
+  const effectiveClassMap = getEffectiveClassMap(activePortal);
+  const activeClasses = (activePortal.academicClasses || []).filter((c) => c && c.active !== false);
+  const activeSubjects = getActiveAcademicSubjects(activePortal);
   const examsMap = (store.results && store.results.exams) || {};
   const computedExams = {};
   for (const [id, ex] of Object.entries(examsMap)) {
-    const computed = computeResultSheet(ex);
+    if (!isExamInActiveClassMap(ex, activePortal)) continue;
+    const synced = syncExamWithCurriculum(ex, activePortal);
+    const computed = computeResultSheet(synced);
     computedExams[id] = {
-      ...ex,
+      ...synced,
       computed,
     };
   }
+  const activeExamId = (store.results?.activeExamId && computedExams[store.results.activeExamId])
+    ? store.results.activeExamId
+    : (Object.keys(computedExams)[0] || '');
   return {
     students: store.students,
     results: {
-      activeExamId: store.results.activeExamId,
+      activeExamId,
       exams: computedExams,
     },
     documents: store.documents,
-    classMap,
+    classMap: effectiveClassMap,
+    academicClasses: activeClasses,
+    academicSubjects: activeSubjects,
     backups: listBackups(),
   };
 }
@@ -833,8 +866,9 @@ app.post('/api/external-notices/refresh', async (req, res) => {
 app.get('/api/offline/bootstrap', (req, res) => {
   const excelStore = loadExcelStore();
   const portal = loadPortalStore();
+  const effectiveClassMap = getEffectiveClassMap(portal);
   const isAdmin = Boolean(getValidAdminSession(req));
-  const uploadedExams = getUploadedExamsSummary(excelStore);
+  const uploadedExams = getUploadedExamsSummary(excelStore, { portal });
   const students = getUnifiedStudents(excelStore, portal);
   const classesAndRolls = getClassesAndRolls(excelStore, portal, '');
 
@@ -862,33 +896,34 @@ app.get('/api/offline/bootstrap', (req, res) => {
 
   const meritByClass = {};
   for (const ex of Object.values(excelStore.results?.exams || {})) {
-    if (!isExamPublished(ex)) continue;
-    const computed = computeResultSheet(ex);
-    const selectedName = formatClassLabel(ex.className, ex.classId);
-    const exName = String(ex.examName || 'বার্ষিক পরীক্ষা').trim();
-    const exYear = String(ex.year || '').trim();
+    if (!isExamPublished(ex) || !isExamInActiveClassMap(ex, portal)) continue;
+    const syncedEx = syncExamWithCurriculum(ex, portal);
+    const computed = computeResultSheet(syncedEx);
+    const selectedName = formatClassLabel(syncedEx.className, syncedEx.classId, portal);
+    const exName = String(syncedEx.examName || 'বার্ষিক পরীক্ষা').trim();
+    const exYear = String(syncedEx.year || '').trim();
     const selectedExamTitle = `শ্রেণি: ${selectedName} · ${exName}${exYear ? ` (${exYear})` : ''}`;
     const scienceMeritData = (computed.scienceMeritList || []).map(mapMeritRow);
     const otherMeritData = (computed.otherMeritList || []).map(mapMeritRow);
     const entry = {
-      examId: ex.id,
-      classId: String(ex.classId || ''),
+      examId: syncedEx.id,
+      classId: String(syncedEx.classId || ''),
       selectedName,
       selectedExamTitle,
       scienceMeritData,
       otherMeritData,
       meritData: [...otherMeritData, ...scienceMeritData],
     };
-    meritByClass[`excel:${ex.id}`] = entry;
-    if (ex.classId && !meritByClass[String(ex.classId)]) {
-      meritByClass[String(ex.classId)] = entry;
+    meritByClass[`excel:${syncedEx.id}`] = entry;
+    if (syncedEx.classId && !meritByClass[String(syncedEx.classId)]) {
+      meritByClass[String(syncedEx.classId)] = entry;
     }
   }
 
   const payload = {
     timestamp: new Date().toISOString(),
     isAdmin,
-    classMap,
+    classMap: effectiveClassMap,
     classesAndRolls,
     students,
     uploadedExams,
@@ -913,7 +948,7 @@ app.get('/api/offline/bootstrap', (req, res) => {
 
   if (isAdmin) {
     payload.admissions = portal.admissions || [];
-    payload.excelState = serializeExcelState(excelStore);
+    payload.excelState = serializeExcelState(excelStore, portal);
   }
 
   res.setHeader('Cache-Control', 'no-store');
@@ -1078,7 +1113,9 @@ app.get(['/merit-list', '/merit-list.php'], async (req, res) => {
   const selectedClass = String(req.query.class_id || '');
   const selectedExamId = String(req.query.exam_id || '');
   const excelStore = loadExcelStore();
-  const uploadedExams = getUploadedExamsSummary(excelStore);
+  const portal = loadPortalStore();
+  const effectiveClassMap = getEffectiveClassMap(portal);
+  const uploadedExams = getUploadedExamsSummary(excelStore, { portal });
   const uploadedClassIds = uploadedExams
     .map((ex) => String(ex.classId || '').trim())
     .filter(Boolean);
@@ -1090,24 +1127,26 @@ app.get(['/merit-list', '/merit-list.php'], async (req, res) => {
   let otherMeritData = [];
   let sourceType = 'csv';
 
-  // Prefer explicit exam_id, or uploaded published Excel sheet matching class_id / normalized className
+  // Prefer explicit exam_id, or uploaded published Excel sheet matching active curriculum class
   const viewerIsAdmin = Boolean(getValidAdminSession(req));
   let matchedExcelExam = null;
   if (selectedExamId && excelStore.results?.exams?.[selectedExamId]) {
     const candidate = excelStore.results.exams[selectedExamId];
-    if (isExamPublished(candidate) || (viewerIsAdmin && Array.isArray(candidate.rows) && candidate.rows.length > 0)) {
+    if (isExamInActiveClassMap(candidate, portal) && (isExamPublished(candidate) || (viewerIsAdmin && Array.isArray(candidate.rows) && candidate.rows.length > 0))) {
       matchedExcelExam = candidate;
     }
   } else if (selectedClass.startsWith('excel:')) {
     const eid = selectedClass.slice(6);
     const candidate = excelStore.results?.exams?.[eid];
-    if (candidate && (isExamPublished(candidate) || (viewerIsAdmin && Array.isArray(candidate.rows) && candidate.rows.length > 0))) {
+    if (candidate && isExamInActiveClassMap(candidate, portal) && (isExamPublished(candidate) || (viewerIsAdmin && Array.isArray(candidate.rows) && candidate.rows.length > 0))) {
       matchedExcelExam = candidate;
     }
   } else if (selectedClass !== '') {
+    const resolvedSel = resolveAcademicClass(portal, selectedClass);
     const normSel = normalizeClassInput(selectedClass);
     matchedExcelExam = Object.values(excelStore.results?.exams || {}).find((ex) => {
-      if (!isExamPublished(ex)) return false;
+      if (!isExamPublished(ex) || !isExamInActiveClassMap(ex, portal)) return false;
+      if (resolvedSel && resolveAcademicClass(portal, ex.classId || ex.className || '')?.id === resolvedSel.id) return true;
       if (String(ex.classId) === selectedClass) return true;
       const exNorm = normalizeClassInput(ex.className || ex.classId || '');
       return Boolean(normSel.key && exNorm.key && normSel.key === exNorm.key);
@@ -1137,8 +1176,9 @@ app.get(['/merit-list', '/merit-list.php'], async (req, res) => {
   });
 
   if (matchedExcelExam && Array.isArray(matchedExcelExam.rows) && matchedExcelExam.rows.length > 0) {
+    matchedExcelExam = syncExamWithCurriculum(matchedExcelExam, portal);
     sourceType = 'excel';
-    selectedName = formatClassLabel(matchedExcelExam.className, matchedExcelExam.classId);
+    selectedName = formatClassLabel(matchedExcelExam.className, matchedExcelExam.classId, portal);
     const exName = String(matchedExcelExam.examName || 'বার্ষিক পরীক্ষা').trim();
     const exYear = String(matchedExcelExam.year || '').trim();
     selectedExamTitle = `শ্রেণি: ${selectedName} · ${exName}${exYear ? ` (${exYear})` : ''}`;
@@ -1146,10 +1186,10 @@ app.get(['/merit-list', '/merit-list.php'], async (req, res) => {
     scienceMeritData = (computed.scienceMeritList || []).map(mapComputedMeritItem);
     otherMeritData = (computed.otherMeritList || []).map(mapComputedMeritItem);
     meritData = [...otherMeritData, ...scienceMeritData];
-  } else if (selectedClass !== '' && Object.prototype.hasOwnProperty.call(classMap, selectedClass)) {
-    selectedName = formatClassLabel(classMap[selectedClass].name, selectedClass);
+  } else if (selectedClass !== '' && Object.prototype.hasOwnProperty.call(effectiveClassMap, selectedClass)) {
+    selectedName = formatClassLabel(effectiveClassMap[selectedClass].name, selectedClass, portal);
     selectedExamTitle = `শ্রেণি: ${selectedName} · বার্ষিক পরীক্ষার মেধাতালিকা`;
-    const gid = classMap[selectedClass].gid;
+    const gid = effectiveClassMap[selectedClass].gid;
     if (gid) {
       const csvUrl = `https://docs.google.com/spreadsheets/d/e/2PACX-1vSYfZ7IOoN4gbjjSgT02E1ugUQvhPmL39Ch4gJns0GGbb9OrCO4Wm9hdmbpPaEerRC5m2S0-WOJQcV4/pub?output=csv&gid=${gid}`;
 
@@ -1159,7 +1199,10 @@ app.get(['/merit-list', '/merit-list.php'], async (req, res) => {
           const csvText = await response.text();
           const rows = parseCsv(csvText);
           if (rows.length > 1) {
-            const syntheticExam = buildCsvSyntheticExam(selectedClass, classMap[selectedClass].name, rows);
+            const syntheticExam = syncExamWithCurriculum(
+              buildCsvSyntheticExam(selectedClass, effectiveClassMap[selectedClass].name, rows),
+              portal
+            );
             const computed = computeResultSheet(syntheticExam);
             scienceMeritData = (computed.scienceMeritList || []).map(mapComputedMeritItem);
             otherMeritData = (computed.otherMeritList || []).map(mapComputedMeritItem);
@@ -1174,13 +1217,13 @@ app.get(['/merit-list', '/merit-list.php'], async (req, res) => {
 
   const resolvedMeritClassKey = matchedExcelExam?.classId
     ? String(matchedExcelExam.classId)
-    : (Object.prototype.hasOwnProperty.call(classMap, selectedClass)
+    : (Object.prototype.hasOwnProperty.call(effectiveClassMap, selectedClass)
       ? selectedClass
       : (normalizeClassInput(selectedClass.replace(/^excel:(?:exam_class_)?/i, '')).key || ''));
 
   res.render('merit-list', {
     pageTitle: 'শ্রেণি ভিত্তিক মেধা তালিকা - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
-    classMap,
+    classMap: effectiveClassMap,
     uploadedExams,
     uploadedClassIds,
     selectedClass,
@@ -1225,7 +1268,19 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     { id: 'accounting', label: 'হিসাব ও অর্থ', icon: 'coins' },
   ];
 
+  const activeClassesCount = (portal.academicClasses || []).filter((c) => c && c.active !== false).length;
+  const activeSubjectsCount = getActiveAcademicSubjects(portal).length;
+
   const modules = [
+    {
+      id: 'curriculum',
+      category: 'academic',
+      label: 'শ্রেণি, বিষয় ও পূর্ণমান ব্যবস্থাপনা',
+      meta: `${convertToBengali(activeClassesCount)}টি শ্রেণি · ${convertToBengali(activeSubjectsCount)}টি বিষয়`,
+      icon: 'book-open',
+      tone: 'ic-green',
+      src: '/admin-curriculum.php?embed=1',
+    },
     {
       id: 'excel-students',
       category: 'excel',
@@ -1467,6 +1522,247 @@ function enrichMarkSubmissionsForAdmin(list, teachers) {
     });
 }
 
+app.get(['/admin-curriculum', '/admin-curriculum.php'], requireAdminPage, (req, res) => {
+  const portal = loadPortalStore();
+  res.render('admin-curriculum', {
+    academicClasses: portal.academicClasses || [],
+    academicSubjects: portal.academicSubjects || [],
+    initialTab: req.query.tab === 'classes' ? 'classes' : 'subjects',
+  });
+});
+
+app.post('/api/admin/curriculum/classes', requireAdminApi, verifySameOrigin, (req, res) => {
+  const portal = loadPortalStore();
+  const b = req.body || {};
+  const name = String(b.name || '').trim().slice(0, 120);
+  if (!name) {
+    return res.status(400).json({ error: 'শ্রেণির নাম আবশ্যক।' });
+  }
+  const originalId = String(b.originalId || '').trim();
+  const rawId = String(b.id || '').trim();
+  const fallbackSlug = bnToEnNumber(name)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '') || `cls_${Date.now()}`;
+  const cleanId = (rawId || originalId || fallbackSlug).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60);
+  if (!cleanId) {
+    return res.status(400).json({ error: 'সঠিক শ্রেণি কোড দিন।' });
+  }
+  const gid = String(b.gid || '').trim().slice(0, 60);
+  const orderRaw = Number.parseInt(bnToEnNumber(String(b.order ?? '')), 10);
+  const active = b.active !== false;
+
+  const classes = Array.isArray(portal.academicClasses) ? portal.academicClasses.map((c) => ({ ...c })) : [];
+  const existingIdx = originalId
+    ? classes.findIndex((c) => String(c.id) === originalId)
+    : classes.findIndex((c) => String(c.id) === cleanId);
+
+  if (existingIdx !== -1 && originalId && originalId !== cleanId) {
+    const duplicateIdx = classes.findIndex((c, idx) => idx !== existingIdx && String(c.id) === cleanId);
+    if (duplicateIdx !== -1) {
+      return res.status(400).json({ error: 'এই শ্রেণি কোডটি ইতিমধ্যে ব্যবহৃত হচ্ছে।' });
+    }
+  }
+
+  const order = (!Number.isNaN(orderRaw) && orderRaw >= 1)
+    ? orderRaw
+    : (existingIdx !== -1 ? (Number(classes[existingIdx].order) || existingIdx + 1) : (classes.length + 1));
+
+  if (!active) {
+    const remainingActive = classes.filter((c, idx) => idx !== existingIdx && c.active !== false);
+    if (remainingActive.length === 0) {
+      return res.status(400).json({ error: 'অন্তত একটি শ্রেণি সক্রিয় রাখা আবশ্যক।' });
+    }
+  }
+
+  const record = { id: cleanId, name, gid, order, active };
+  const excelStore = loadExcelStore();
+
+  if (existingIdx !== -1) {
+    classes[existingIdx] = record;
+    if (originalId && originalId !== cleanId) {
+      portal.academicSubjects = (portal.academicSubjects || []).map((s) => {
+        const nextCids = Array.isArray(s.classIds)
+          ? s.classIds.map((cid) => (String(cid) === originalId ? cleanId : String(cid)))
+          : [];
+        const nextCfm = { ...(s.classFullMarks || {}) };
+        if (Object.prototype.hasOwnProperty.call(nextCfm, originalId)) {
+          nextCfm[cleanId] = nextCfm[originalId];
+          delete nextCfm[originalId];
+        }
+        return { ...s, classIds: nextCids, classFullMarks: nextCfm };
+      });
+      if (excelStore.results?.exams) {
+        for (const ex of Object.values(excelStore.results.exams)) {
+          if (String(ex.classId || '') === originalId) {
+            ex.classId = cleanId;
+            ex.className = name;
+          }
+        }
+      }
+    }
+  } else {
+    if (classes.some((c) => String(c.id) === cleanId)) {
+      return res.status(400).json({ error: 'এই শ্রেণি কোডটি ইতিমধ্যে আছে। এডিট বাটন ব্যবহার করুন।' });
+    }
+    classes.push(record);
+  }
+
+  classes.sort((a, b2) => (Number(a.order) || 999) - (Number(b2.order) || 999));
+  portal.academicClasses = classes;
+  savePortalStore(portal);
+
+  syncAllExcelExamsWithCurriculum(excelStore, portal);
+  saveExcelStore(excelStore);
+
+  res.json({
+    ok: true,
+    message: existingIdx !== -1 ? 'শ্রেণির তথ্য আপডেট হয়েছে এবং সর্বত্র সিঙ্ক করা হয়েছে।' : 'নতুন শ্রেণি যোগ হয়েছে এবং সর্বত্র যুক্ত করা হয়েছে।',
+    academicClasses: portal.academicClasses,
+    academicSubjects: portal.academicSubjects,
+    classMap: getEffectiveClassMap(portal),
+  });
+});
+
+app.delete('/api/admin/curriculum/classes/:id', requireAdminApi, verifySameOrigin, (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const portal = loadPortalStore();
+  const classes = Array.isArray(portal.academicClasses) ? portal.academicClasses : [];
+  const exists = classes.some((c) => String(c.id) === id);
+  if (!exists) {
+    return res.status(404).json({ error: 'শ্রেণি পাওয়া যায়নি।' });
+  }
+  const remaining = classes.filter((c) => String(c.id) !== id);
+  if (!remaining.some((c) => c.active !== false)) {
+    return res.status(400).json({ error: 'অন্তত একটি সক্রিয় শ্রেণি থাকা আবশ্যক।' });
+  }
+  portal.academicClasses = remaining;
+  portal.academicSubjects = (portal.academicSubjects || []).map((s) => {
+    const prevCids = Array.isArray(s.classIds) ? s.classIds.map(String) : [];
+    const hadTarget = prevCids.includes(id);
+    const nextCids = prevCids.filter((cid) => cid !== id);
+    const nextCfm = { ...(s.classFullMarks || {}) };
+    delete nextCfm[id];
+    const shouldDeactivate = hadTarget && prevCids.length > 0 && nextCids.length === 0;
+    return {
+      ...s,
+      classIds: nextCids,
+      classFullMarks: nextCfm,
+      active: shouldDeactivate ? false : s.active,
+    };
+  });
+  savePortalStore(portal);
+
+  const excelStore = loadExcelStore();
+  syncAllExcelExamsWithCurriculum(excelStore, portal);
+  saveExcelStore(excelStore);
+
+  res.json({
+    ok: true,
+    academicClasses: portal.academicClasses,
+    academicSubjects: portal.academicSubjects,
+    classMap: getEffectiveClassMap(portal),
+  });
+});
+
+app.post('/api/admin/curriculum/subjects', requireAdminApi, verifySameOrigin, (req, res) => {
+  const portal = loadPortalStore();
+  const b = req.body || {};
+  const id = String(b.id || '').trim();
+  const name = String(b.name || '').trim().slice(0, 150);
+  const code = String(b.code || '').trim().slice(0, 30);
+  if (!name) {
+    return res.status(400).json({ error: 'বিষয়ের নাম আবশ্যক।' });
+  }
+
+  const rawFm = Number(bnToEnNumber(String(b.fullMarks ?? '100')));
+  if (!Number.isFinite(rawFm) || rawFm < 5 || rawFm > 500) {
+    return res.status(400).json({ error: 'পূর্ণমান ৫ থেকে ৫০০ এর মধ্যে হতে হবে।' });
+  }
+  const fullMarks = Math.round(rawFm);
+
+  const rawPass = Number(bnToEnNumber(String(b.passMarks ?? Math.ceil((fullMarks * 33) / 100))));
+  const passMarks = (!Number.isFinite(rawPass) || rawPass < 1)
+    ? Math.max(1, Math.ceil((fullMarks * 33) / 100))
+    : Math.min(fullMarks, Math.round(rawPass));
+
+  const validClassIds = new Set((portal.academicClasses || []).map((c) => String(c.id)));
+  const classIds = Array.isArray(b.classIds)
+    ? Array.from(new Set(b.classIds.map((x) => String(x || '').trim()).filter((cid) => validClassIds.has(cid))))
+    : [];
+
+  const classFullMarks = {};
+  if (b.classFullMarks && typeof b.classFullMarks === 'object') {
+    for (const [cid, val] of Object.entries(b.classFullMarks)) {
+      if (!validClassIds.has(String(cid))) continue;
+      const num = Number(bnToEnNumber(String(val ?? '')));
+      if (Number.isFinite(num) && num >= 5 && num <= 500) {
+        classFullMarks[String(cid)] = Math.round(num);
+      }
+    }
+  }
+
+  const subjects = Array.isArray(portal.academicSubjects) ? portal.academicSubjects.map((s) => ({ ...s })) : [];
+  const existingIdx = id ? subjects.findIndex((s) => String(s.id) === id) : -1;
+  const orderRaw = Number.parseInt(bnToEnNumber(String(b.order ?? '')), 10);
+  const order = (!Number.isNaN(orderRaw) && orderRaw >= 1)
+    ? orderRaw
+    : (existingIdx !== -1 ? (Number(subjects[existingIdx].order) || existingIdx + 1) : (subjects.length + 1));
+
+  const record = {
+    id: existingIdx !== -1 ? subjects[existingIdx].id : `sub_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+    name,
+    code,
+    fullMarks,
+    passMarks,
+    order,
+    classIds,
+    classFullMarks,
+    isOptional: Boolean(b.isOptional),
+    active: b.active !== false,
+  };
+
+  if (existingIdx !== -1) {
+    subjects[existingIdx] = record;
+  } else {
+    subjects.push(record);
+  }
+
+  subjects.sort((a, b2) => (Number(a.order) || 999) - (Number(b2.order) || 999));
+  portal.academicSubjects = subjects;
+  savePortalStore(portal);
+
+  const excelStore = loadExcelStore();
+  syncAllExcelExamsWithCurriculum(excelStore, portal);
+  saveExcelStore(excelStore);
+
+  res.json({
+    ok: true,
+    message: existingIdx !== -1 ? 'বিষয় ও পূর্ণমান আপডেট হয়েছে এবং সর্বত্র সিঙ্ক করা হয়েছে।' : 'নতুন বিষয় ও পূর্ণমান সংরক্ষিত হয়েছে এবং সর্বত্র যুক্ত হয়েছে।',
+    academicSubjects: portal.academicSubjects,
+  });
+});
+
+app.delete('/api/admin/curriculum/subjects/:id', requireAdminApi, verifySameOrigin, (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const portal = loadPortalStore();
+  const subjects = Array.isArray(portal.academicSubjects) ? portal.academicSubjects : [];
+  if (!subjects.some((s) => String(s.id) === id)) {
+    return res.status(404).json({ error: 'বিষয় পাওয়া যায়নি।' });
+  }
+  portal.academicSubjects = subjects.filter((s) => String(s.id) !== id);
+  savePortalStore(portal);
+
+  const excelStore = loadExcelStore();
+  syncAllExcelExamsWithCurriculum(excelStore, portal);
+  saveExcelStore(excelStore);
+
+  res.json({
+    ok: true,
+    academicSubjects: portal.academicSubjects,
+  });
+});
+
 app.get(['/admin-teachers', '/admin-teachers.php'], requireAdminPage, (req, res) => {
   const portal = loadPortalStore();
   const tStore = loadTeacherPortalStore();
@@ -1488,13 +1784,16 @@ app.get(['/admin-teachers', '/admin-teachers.php'], requireAdminPage, (req, res)
   const markSubmissions = enrichMarkSubmissionsForAdmin(tStore.markSubmissions, teachers);
   const tabReq = String(req.query.tab || 'teachers');
   const initialTab = ['teachers', 'reviews', 'leaves'].includes(tabReq) ? tabReq : 'teachers';
+  const activeSubjects = getActiveAcademicSubjects(portal);
   res.render('admin-teachers', {
     teachers,
     accountsMeta,
     leaveRequests,
     markSubmissions,
-    classMap,
-    commonSubjects: COMMON_MADRASAH_SUBJECTS,
+    classMap: getEffectiveClassMap(portal),
+    academicClasses: (portal.academicClasses || []).filter((c) => c && c.active !== false),
+    academicSubjects: activeSubjects,
+    commonSubjects: activeSubjects.map((s) => s.name),
     initialTab,
   });
 });
@@ -1515,7 +1814,15 @@ app.post('/api/admin/mark-submissions/:id/decision', requireAdminApi, verifySame
   }
 
   const sub = { ...tStore.markSubmissions[idx] };
-  const fullMarks = Number(sub.fullMarks) > 0 ? Number(sub.fullMarks) : 100;
+  const resolvedClass = resolveAcademicClass(portal, sub.classId || sub.className || '');
+  const classSubjects = resolvedClass ? getSubjectsForClass(portal, resolvedClass.id) : getActiveAcademicSubjects(portal);
+  const subNormKey = normalizeCurriculumSubjectKey(sub.subjectName);
+  const matchedCurSub = classSubjects.find(
+    (cs) => (sub.curriculumSubjectId && cs.id === sub.curriculumSubjectId)
+      || normalizeCurriculumSubjectKey(cs.name) === subNormKey
+  ) || null;
+  const fullMarks = matchedCurSub ? matchedCurSub.fullMarks : (Number(sub.fullMarks) > 0 ? Number(sub.fullMarks) : 100);
+  const canonicalSubName = matchedCurSub ? matchedCurSub.name : sub.subjectName;
   const incomingEntries = Array.isArray(req.body?.entries) ? req.body.entries : sub.entries;
   const cleanEntries = [];
 
@@ -1560,22 +1867,26 @@ app.post('/api/admin/mark-submissions/:id/decision', requireAdminApi, verifySame
     });
   }
 
+  if (!resolvedClass) {
+    return res.status(400).json({ error: 'এই নম্বরপত্রের শ্রেণিটি শ্রেণি ও বিষয় ব্যবস্থাপনায় সক্রিয় নেই।' });
+  }
+  if (!matchedCurSub) {
+    return res.status(400).json({ error: `"${sub.subjectName}" বিষয়টি "${resolvedClass.name}" শ্রেণির নির্ধারিত পাঠ্যক্রমে নেই।` });
+  }
+
   // Approved: merge directly into excelStore.results.exams evaluation sheet
   const excelStore = loadExcelStore();
   if (!excelStore.results) excelStore.results = { activeExamId: '', exams: {} };
   if (!excelStore.results.exams) excelStore.results.exams = {};
 
-  const normTargetClass = normalizeClassInput(sub.classId || sub.className || '');
   const targetExamKey = normalizeExamMetaKey(sub.examName, 'বার্ষিক পরীক্ষা');
   const targetYearKey = normalizeExamMetaKey(sub.year, '২০২৬');
 
   let exam = (sub.examId && excelStore.results.exams[sub.examId]) ? excelStore.results.exams[sub.examId] : null;
   if (!exam) {
     exam = Object.values(excelStore.results.exams).find((ex) => {
-      const exClass = normalizeClassInput(ex.classId || ex.className || '');
-      const sameClass = normTargetClass.key && exClass.key
-        ? normTargetClass.key === exClass.key
-        : String(ex.className || '').trim() === String(sub.className || '').trim();
+      const exResolved = resolveAcademicClass(portal, ex.classId || ex.className || '');
+      const sameClass = exResolved ? exResolved.id === resolvedClass.id : String(ex.classId || '') === String(resolvedClass.id);
       return sameClass
         && normalizeExamMetaKey(ex.examName, 'বার্ষিক পরীক্ষা') === targetExamKey
         && normalizeExamMetaKey(ex.year, '২০২৬') === targetYearKey;
@@ -1583,11 +1894,11 @@ app.post('/api/admin/mark-submissions/:id/decision', requireAdminApi, verifySame
   }
 
   if (!exam) {
-    const newId = `exam_eval_${normTargetClass.key || 'cls'}_${Date.now()}`;
+    const newId = `exam_eval_${resolvedClass.id}_${Date.now()}`;
     exam = {
       id: newId,
-      classId: sub.classId || normTargetClass.key || 'custom',
-      className: sub.className || normTargetClass.label || formatClassLabel('', sub.classId),
+      classId: resolvedClass.id,
+      className: resolvedClass.name,
       examName: sub.examName || 'বার্ষিক পরীক্ষা',
       year: sub.year || '২০২৬',
       published: true,
@@ -1606,26 +1917,22 @@ app.post('/api/admin/mark-submissions/:id/decision', requireAdminApi, verifySame
     };
   }
 
+  exam = syncExamWithCurriculum(exam, portal);
   const columns = Array.isArray(exam.columns) ? exam.columns.map((c) => ({ ...c })) : [];
   const mapping = { roll: 'roll', name: 'name', father: 'father', id: '', group: '', optionalSubject: '', ...(exam.mapping || {}) };
-  let targetCol = (sub.targetColKey && columns.find((c) => c.key === sub.targetColKey && c.isSubject))
-    || findMatchingSubjectColumn(columns, sub.subjectName);
+  let targetCol = columns.find((c) => c.isSubject && c.curriculumSubjectId === matchedCurSub.id)
+    || (sub.targetColKey && columns.find((c) => c.key === sub.targetColKey && c.isSubject))
+    || findMatchingSubjectColumn(columns, canonicalSubName);
 
   if (!targetCol) {
-    const slug = bnToEnNumber(String(sub.subjectName || 'sub'))
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '_')
-      .replace(/^_+|_+$/g, '') || 'subject';
-    let key = `sub_${slug}`;
-    if (columns.some((c) => c.key === key)) {
-      key = `sub_${slug}_${Date.now().toString(36)}`;
-    }
     targetCol = {
-      key,
-      label: `${sub.subjectName} (${convertToBengali(fullMarks)})`,
+      key: `sub_${matchedCurSub.id}`,
+      curriculumSubjectId: matchedCurSub.id,
+      label: formatCurriculumSubjectLabel(matchedCurSub.name, fullMarks, matchedCurSub.isOptional),
       isSubject: true,
       fullMarks,
-      isOptional: false,
+      passMarks: matchedCurSub.passMarks,
+      isOptional: Boolean(matchedCurSub.isOptional),
     };
     columns.push(targetCol);
   }
@@ -1669,7 +1976,7 @@ app.post('/api/admin/mark-submissions/:id/decision', requireAdminApi, verifySame
   exam.mapping = mapping;
   exam.rows = rows;
   exam.updatedAt = now;
-  excelStore.results.exams[exam.id] = exam;
+  excelStore.results.exams[exam.id] = syncExamWithCurriculum(exam, portal);
   excelStore.results.activeExamId = exam.id;
   saveExcelStore(excelStore);
 
@@ -2015,6 +2322,8 @@ app.get(['/admin-academic', '/admin-academic.php'], requireAdminPage, (req, res)
   res.render('admin-academic', {
     initialSection: req.query.section ? String(req.query.section) : 'routines',
     isSingle: req.query.single === '1',
+    academicClasses: (portal.academicClasses || []).filter((c) => c && c.active !== false),
+    academicSubjects: getActiveAcademicSubjects(portal),
     academicData: {
       routines: portal.routines || [],
       syllabus: portal.syllabus || [],
@@ -2032,12 +2341,38 @@ app.post('/api/portal/academic/:section', requireAdminApi, verifySameOrigin, (re
     return res.status(400).json({ error: 'অবৈধ সেকশন।' });
   }
   const portal = loadPortalStore();
-  const item = { id: `${section}_${Date.now()}`, ...(req.body || {}) };
+  const body = req.body || {};
+  const existingId = body.id ? String(body.id).trim() : '';
+
+  const item = { ...body, id: existingId || `${section}_${Date.now()}` };
+  if (item.className) {
+    const resolvedCls = resolveAcademicClass(portal, item.className);
+    if (!resolvedCls) {
+      return res.status(400).json({ error: 'শ্রেণি ও বিষয় ব্যবস্থাপনা থেকে সক্রিয় শ্রেণি নির্বাচন করুন।' });
+    }
+    item.className = resolvedCls.name;
+    if (item.subject && item.subject !== 'সকল আবশ্যিক ও ঐচ্ছিক বিষয়') {
+      const classSubs = getSubjectsForClass(portal, resolvedCls.id);
+      const subKey = normalizeCurriculumSubjectKey(item.subject);
+      const matchedSub = classSubs.find((s) => normalizeCurriculumSubjectKey(s.name) === subKey);
+      if (!matchedSub) {
+        return res.status(400).json({ error: 'নির্বাচিত শ্রেণির নির্ধারিত বিষয় তালিকা থেকে বিষয় নির্বাচন করুন।' });
+      }
+      item.subject = matchedSub.name;
+    }
+  }
   if (section === 'studentStats') {
     item.boys = Number(item.boys) || 0;
     item.girls = Number(item.girls) || 0;
   }
-  portal[section] = [item, ...(portal[section] || [])];
+  const curList = Array.isArray(portal[section]) ? portal[section] : [];
+  const existIdx = existingId ? curList.findIndex((x) => String(x.id) === existingId) : -1;
+  if (existIdx !== -1) {
+    curList[existIdx] = item;
+    portal[section] = curList;
+  } else {
+    portal[section] = [item, ...curList];
+  }
   savePortalStore(portal);
   res.json({ ok: true, items: portal[section] });
 });
@@ -2378,21 +2713,24 @@ app.post('/api/excel/upload', requireAdminApi, verifySameOrigin, (req, res) => {
         updatedAt: now,
       };
     } else if (target === 'results') {
-      const requestedClassId = (req.body.classId !== undefined && String(req.body.classId).trim() !== '')
+      const portal = loadPortalStore();
+      const effectiveClassMap = getEffectiveClassMap(portal);
+      const firstClassEntry = Object.entries(effectiveClassMap)[0] || ['6', { name: 'ষষ্ঠ' }];
+      const requestedClassIdRaw = (req.body.classId !== undefined && String(req.body.classId).trim() !== '')
         ? String(req.body.classId).trim()
-        : '6';
+        : firstClassEntry[0];
       const requestedExamName = String(req.body.examName || 'বার্ষিক পরীক্ষা').trim() || 'বার্ষিক পরীক্ষা';
       const requestedYear = String(req.body.year || '২০২৬').trim() || '২০২৬';
       const reqExamKey = normalizeExamMetaKey(requestedExamName, 'বার্ষিক পরীক্ষা');
       const reqYearKey = normalizeExamMetaKey(requestedYear, '২০২৬');
       const subjectMode = String(req.body.subjectMode || 'all').trim() === 'single' ? 'single' : 'all';
       const singleSubName = String(req.body.subjectName || '').trim();
-      const singleSubFmRaw = parseFloat(bnToEnNumber(String(req.body.subjectFullMarks || '100')));
-      const singleSubFm = (!Number.isNaN(singleSubFmRaw) && singleSubFmRaw >= 5 && singleSubFmRaw <= 500) ? singleSubFmRaw : 100;
-      const singleSubOptional = String(req.body.subjectIsOptional || '').toLowerCase() === 'true' || req.body.subjectIsOptional === '1';
 
       if (subjectMode === 'single' && !singleSubName) {
-        return res.status(400).json({ error: 'একক বিষয় আপলোডের জন্য বিষয়ের নাম লিখুন বা নির্বাচন করুন।' });
+        return res.status(400).json({ error: 'একক বিষয় আপলোডের জন্য পাঠ্যক্রম তালিকা থেকে বিষয় নির্বাচন করুন।' });
+      }
+      if (subjectMode === 'single' && requestedClassIdRaw === 'auto') {
+        return res.status(400).json({ error: 'একক বিষয় আপলোডের জন্য নির্দিষ্ট একটি শ্রেণি নির্বাচন করুন।' });
       }
 
       const allocateOrMatchExamId = (cid, explicitId = '') => {
@@ -2428,9 +2766,23 @@ app.post('/api/excel/upload', requireAdminApi, verifySameOrigin, (req, res) => {
         const examId = allocateOrMatchExamId(cid, explicitId);
         const existing = store.results.exams[examId] || {};
         const resolvedPublished = resolvePublishedFlag(existing);
-        const resolvedClassName = String(cName || existing.className || classMap[cid]?.name || 'ষষ্ঠ').trim();
+        const resolvedClass = resolveAcademicClass(portal, cid) || resolveAcademicClass(portal, cName);
+        if (!resolvedClass) {
+          throw new Error('নির্বাচিত শ্রেণিটি শ্রেণি ও বিষয় ব্যবস্থাপনায় সক্রিয় নেই।');
+        }
+        const canonicalCid = resolvedClass.id;
+        const resolvedClassName = resolvedClass.name;
 
         if (subjectMode === 'single') {
+          const classSubjects = getSubjectsForClass(portal, canonicalCid);
+          const cleanReqNorm = normalizeCurriculumSubjectKey(singleSubName);
+          const curSub = classSubjects.find((cs) => normalizeCurriculumSubjectKey(cs.name) === cleanReqNorm);
+          if (!curSub) {
+            throw new Error(`"${singleSubName}" বিষয়টি "${resolvedClassName}" শ্রেণির নির্ধারিত পাঠ্যক্রমে নেই।`);
+          }
+          const singleSubFm = curSub.fullMarks;
+          const singleSubOptional = Boolean(curSub.isOptional);
+
           const rollKey = mappingGuess.roll || (parsed.columns[0]?.key || '');
           const nameKey = mappingGuess.name_bn || '';
           const fatherKey = mappingGuess.father_bn || '';
@@ -2438,12 +2790,12 @@ app.post('/api/excel/upload', requireAdminApi, verifySameOrigin, (req, res) => {
           const groupKey = mappingGuess.group || '';
           const classColKey = mappingGuess.class_name || '';
 
-          const cleanSingleSub = singleSubName.replace(/\s*\([^)]*\)/g, '').trim() || singleSubName;
-          const cleanNormSub = normalizeExamMetaKey(cleanSingleSub);
+          const cleanSingleSub = curSub.name;
+          const cleanNormSub = normalizeCurriculumSubjectKey(cleanSingleSub);
           const reservedKeys = new Set([rollKey, nameKey, fatherKey, idKey, groupKey, classColKey].filter(Boolean));
 
           // Find mark column in uploaded file
-          let scoreCol = parsed.columns.find((c) => !reservedKeys.has(c.key) && normalizeExamMetaKey(c.label.replace(/\s*\([^)]*\)/g, '')) === cleanNormSub);
+          let scoreCol = parsed.columns.find((c) => !reservedKeys.has(c.key) && normalizeCurriculumSubjectKey(c.label) === cleanNormSub);
           if (!scoreCol) {
             scoreCol = parsed.columns.find((c) => !reservedKeys.has(c.key) && /নম্বর|প্রাপ্ত|marks|score|number|subject/i.test(`${c.label} ${c.key}`));
           }
@@ -2466,19 +2818,25 @@ app.post('/api/excel/upload', requireAdminApi, verifySameOrigin, (req, res) => {
             : { roll: 'roll', name: 'name', father: 'father', id: '', group: '', optionalSubject: '' };
           let baseRows = Array.isArray(existing.rows) ? existing.rows.map((r) => ({ ...r })) : [];
 
-          let targetSubCol = baseCols.find((c) => c.isSubject && normalizeExamMetaKey(c.label.replace(/\s*\([^)]*\)/g, '')) === cleanNormSub);
-          const formattedLabel = `${cleanSingleSub} (${singleSubFm})${singleSubOptional ? ' (4th)' : ''}`;
+          let targetSubCol = baseCols.find(
+            (c) => c.isSubject && (c.curriculumSubjectId === curSub.id || normalizeCurriculumSubjectKey(c.label) === cleanNormSub)
+          );
+          const formattedLabel = formatCurriculumSubjectLabel(cleanSingleSub, singleSubFm, singleSubOptional);
           if (targetSubCol) {
+            targetSubCol.curriculumSubjectId = curSub.id;
             targetSubCol.fullMarks = singleSubFm;
+            targetSubCol.passMarks = curSub.passMarks;
             targetSubCol.isOptional = singleSubOptional;
             targetSubCol.label = formattedLabel;
           } else {
-            const newSubKey = `sub_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+            const newSubKey = `sub_${curSub.id}`;
             targetSubCol = {
               key: newSubKey,
+              curriculumSubjectId: curSub.id,
               label: formattedLabel,
               isSubject: true,
               fullMarks: singleSubFm,
+              passMarks: curSub.passMarks,
               isOptional: singleSubOptional,
             };
             baseCols.push(targetSubCol);
@@ -2520,10 +2878,10 @@ app.post('/api/excel/upload', requireAdminApi, verifySameOrigin, (req, res) => {
             updatedRows++;
           });
 
-          store.results.exams[examId] = {
+          store.results.exams[examId] = syncExamWithCurriculum({
             id: examId,
-            title: String(req.body.title || `${formatClassLabel(resolvedClassName, cid)} — ${requestedExamName}`),
-            classId: cid,
+            title: String(req.body.title || `${formatClassLabel(resolvedClassName, canonicalCid, portal)} — ${requestedExamName}`),
+            classId: canonicalCid,
             className: resolvedClassName,
             examName: requestedExamName,
             year: requestedYear,
@@ -2536,14 +2894,14 @@ app.post('/api/excel/upload', requireAdminApi, verifySameOrigin, (req, res) => {
             mapping: baseMapping,
             rows: baseRows,
             updatedAt: now,
-          };
+          }, portal);
           return { examId, className: resolvedClassName, count: updatedRows };
         }
 
-        store.results.exams[examId] = {
+        store.results.exams[examId] = syncExamWithCurriculum({
           id: examId,
-          title: String(req.body.title || `${formatClassLabel(resolvedClassName, cid)} — ${requestedExamName}`),
-          classId: cid,
+          title: String(req.body.title || `${formatClassLabel(resolvedClassName, canonicalCid, portal)} — ${requestedExamName}`),
+          classId: canonicalCid,
           className: resolvedClassName,
           examName: requestedExamName,
           year: requestedYear,
@@ -2563,11 +2921,11 @@ app.post('/api/excel/upload', requireAdminApi, verifySameOrigin, (req, res) => {
           },
           rows: targetRows,
           updatedAt: now,
-        };
+        }, portal);
         return { examId, className: resolvedClassName, count: targetRows.length };
       };
 
-      if (requestedClassId === 'auto') {
+      if (requestedClassIdRaw === 'auto') {
         const classColKey = mappingGuess.class_name;
         if (!classColKey) {
           return res.status(400).json({ error: 'সকল শ্রেণি একসাথে আপলোডের জন্য এক্সেল ফাইলে "শ্রেণি" কলাম থাকতে হবে, অথবা উপরের তালিকা থেকে নির্দিষ্ট শ্রেণি নির্বাচন করুন।' });
@@ -2576,44 +2934,43 @@ app.post('/api/excel/upload', requireAdminApi, verifySameOrigin, (req, res) => {
         for (const r of parsed.rows) {
           const rawCls = String(r[classColKey] || '').trim();
           if (!rawCls) continue;
-          const norm = normalizeClassInput(rawCls);
-          const matchedCid = Object.keys(classMap).find((k) => {
-            if (norm.key && k === norm.key) return true;
-            return normalizeClassInput(classMap[k]?.name || '').key === norm.key;
-          });
-          if (!matchedCid) continue;
-          if (!grouped.has(matchedCid)) {
-            grouped.set(matchedCid, { classId: matchedCid, className: classMap[matchedCid].name, rows: [] });
+          const matchedCls = resolveAcademicClass(portal, rawCls);
+          if (!matchedCls) continue;
+          if (!grouped.has(matchedCls.id)) {
+            grouped.set(matchedCls.id, { classId: matchedCls.id, className: matchedCls.name, rows: [] });
           }
-          grouped.get(matchedCid).rows.push(r);
+          grouped.get(matchedCls.id).rows.push(r);
         }
         if (grouped.size === 0) {
-          return res.status(400).json({ error: 'ফাইলের "শ্রেণি" কলামে কোনো পরিচিত শ্রেণি (যেমন: ষষ্ঠ, সপ্তম, অষ্টম...) পাওয়া যায়নি।' });
+          return res.status(400).json({ error: 'ফাইলের "শ্রেণি" কলামে শ্রেণি ও বিষয় ব্যবস্থাপনায় নির্ধারিত কোনো সক্রিয় শ্রেণি পাওয়া যায়নি।' });
         }
         const summaryParts = [];
         let firstExamId = '';
         for (const grp of grouped.values()) {
           const info = upsertExamRows(grp.classId, grp.className, grp.rows);
           if (!firstExamId) firstExamId = info.examId;
-          summaryParts.push(`${formatClassLabel(info.className, grp.classId)} (${convertToBengali(info.count)} জন)`);
+          summaryParts.push(`${formatClassLabel(info.className, grp.classId, portal)} (${convertToBengali(info.count)} জন)`);
         }
         if (firstExamId) store.results.activeExamId = firstExamId;
         saveExcelStore(store);
         return res.json({
           message: `${convertToBengali(grouped.size)}টি শ্রেণির ফলাফল সফলভাবে আপলোড হয়েছে: ${summaryParts.join(', ')}।`,
-          state: serializeExcelState(store),
+          state: serializeExcelState(store, portal),
         });
       }
 
-      const requestedClassName = String(req.body.className || (classMap[requestedClassId]?.name || 'ষষ্ঠ')).trim();
-      const info = upsertExamRows(requestedClassId, requestedClassName, parsed.rows, String(req.body.examId || '').trim());
+      const resolvedSingleClass = resolveAcademicClass(portal, requestedClassIdRaw) || resolveAcademicClass(portal, req.body.className);
+      if (!resolvedSingleClass) {
+        return res.status(400).json({ error: 'নির্বাচিত শ্রেণিটি শ্রেণি ও বিষয় ব্যবস্থাপনায় সক্রিয় নেই।' });
+      }
+      const info = upsertExamRows(resolvedSingleClass.id, resolvedSingleClass.name, parsed.rows, String(req.body.examId || '').trim());
       store.results.activeExamId = info.examId;
       saveExcelStore(store);
       return res.json({
         message: subjectMode === 'single'
           ? `"${singleSubName}" বিষয়ের ${convertToBengali(info.count)} জন শিক্ষার্থীর নম্বর সফলভাবে যুক্ত/আপডেট হয়েছে।`
           : `ফাইল সফলভাবে আপলোড হয়েছে (${parsed.rows.length}টি সারি, ${parsed.columns.length}টি কলাম)।`,
-        state: serializeExcelState(store),
+        state: serializeExcelState(store, portal),
       });
     } else {
       return res.status(400).json({ error: 'অবৈধ টার্গেট শিট।' });
@@ -2665,15 +3022,31 @@ app.post('/api/excel/documents/save', requireAdminApi, verifySameOrigin, (req, r
 
 app.post('/api/excel/results/create', requireAdminApi, verifySameOrigin, (req, res) => {
   const store = loadExcelStore();
+  const portal = loadPortalStore();
+  const effectiveClassMap = getEffectiveClassMap(portal);
+  const firstCid = Object.keys(effectiveClassMap)[0] || '';
+  const resolvedClass = resolveAcademicClass(portal, req.body.classId || req.body.className || firstCid);
+  if (!resolvedClass) {
+    return res.status(400).json({ error: 'শ্রেণি ও বিষয় ব্যবস্থাপনায় কোনো সক্রিয় শ্রেণি নেই।' });
+  }
   const examId = `exam_${Date.now()}`;
-  const classId = String(req.body.classId || '6');
-  const className = String(req.body.className || classMap[classId]?.name || 'নতুন শ্রেণি').trim();
+  const classId = resolvedClass.id;
+  const className = resolvedClass.name;
   const examName = String(req.body.examName || 'বার্ষিক পরীক্ষা').trim();
   const year = String(req.body.year || '২০২৬').trim();
+  const curSubs = getSubjectsForClass(portal, classId).map((s) => ({
+    key: `sub_${s.id}`,
+    curriculumSubjectId: s.id,
+    label: formatCurriculumSubjectLabel(s.name, s.fullMarks, s.isOptional),
+    isSubject: true,
+    fullMarks: s.fullMarks,
+    passMarks: s.passMarks,
+    isOptional: Boolean(s.isOptional),
+  }));
 
   store.results.exams[examId] = {
     id: examId,
-    title: String(req.body.title || `${formatClassLabel(className, classId)} — ${examName}`),
+    title: String(req.body.title || `${formatClassLabel(className, classId, portal)} — ${examName}`),
     classId,
     className,
     examName,
@@ -2687,11 +3060,7 @@ app.post('/api/excel/results/create', requireAdminApi, verifySameOrigin, (req, r
       { key: 'roll', label: 'রোল', isSubject: false, fullMarks: 0 },
       { key: 'name', label: 'শিক্ষার্থীর নাম', isSubject: false, fullMarks: 0 },
       { key: 'father', label: 'পিতার নাম', isSubject: false, fullMarks: 0 },
-      { key: 'sub_quran', label: 'কুরআন মাজিদ (100)', isSubject: true, fullMarks: 100 },
-      { key: 'sub_arabic', label: 'আরবি (100)', isSubject: true, fullMarks: 100 },
-      { key: 'sub_bangla', label: 'বাংলা (100)', isSubject: true, fullMarks: 100 },
-      { key: 'sub_english', label: 'ইংরেজি (100)', isSubject: true, fullMarks: 100 },
-      { key: 'sub_math', label: 'গণিত (100)', isSubject: true, fullMarks: 100 },
+      ...curSubs,
     ],
     mapping: { roll: 'roll', name: 'name', father: 'father', id: '', group: '', optionalSubject: '' },
     rows: [],
@@ -2699,25 +3068,32 @@ app.post('/api/excel/results/create', requireAdminApi, verifySameOrigin, (req, r
   };
   store.results.activeExamId = examId;
   saveExcelStore(store);
-  res.json({ message: 'নতুন রেজাল্ট শিট তৈরি হয়েছে।', examId, state: serializeExcelState(store) });
+  res.json({ message: 'নতুন রেজাল্ট শিট তৈরি হয়েছে।', examId, state: serializeExcelState(store, portal) });
 });
 
 app.post('/api/excel/results/save', requireAdminApi, verifySameOrigin, (req, res) => {
   const store = loadExcelStore();
+  const portal = loadPortalStore();
   const { exam } = req.body || {};
   if (!exam || !exam.id || !Array.isArray(exam.columns) || !Array.isArray(exam.rows)) {
     return res.status(400).json({ error: 'সঠিক রেজাল্ট শিট ডেটা প্রদান করুন।' });
   }
   const existing = store.results.exams?.[exam.id] || {};
+  const resolvedClass = resolveAcademicClass(portal, exam.classId || exam.className || existing.classId || existing.className || '');
+  if (!resolvedClass) {
+    return res.status(400).json({ error: 'এই শ্রেণিটি শ্রেণি ও বিষয় ব্যবস্থাপনায় সক্রিয় নেই।' });
+  }
   const sanitizedColumns = exam.columns.map((c, idx) => {
     const isSubject = Boolean(c?.isSubject);
     const rawFm = Number(c?.fullMarks);
     const fullMarks = isSubject ? (rawFm >= 5 && rawFm <= 500 ? rawFm : 100) : 0;
     return {
       key: String(c?.key || `col_${idx + 1}`),
+      curriculumSubjectId: c?.curriculumSubjectId ? String(c.curriculumSubjectId) : undefined,
       label: String(c?.label || `কলাম ${idx + 1}`).trim() || `কলাম ${idx + 1}`,
       isSubject,
       fullMarks,
+      passMarks: c?.passMarks ? Number(c.passMarks) : undefined,
       isOptional: isSubject && Boolean(c?.isOptional),
     };
   });
@@ -2725,8 +3101,10 @@ app.post('/api/excel/results/save', requireAdminApi, verifySameOrigin, (req, res
   const resolvedPublished = exam.published !== undefined
     ? Boolean(exam.published)
     : (existing.published !== undefined ? Boolean(existing.published) : true);
-  store.results.exams[exam.id] = {
+  const nextExam = syncExamWithCurriculum({
     ...exam,
+    classId: resolvedClass.id,
+    className: resolvedClass.name,
     published: resolvedPublished,
     publishedAt: resolvedPublished ? (exam.publishedAt || existing.publishedAt || now) : null,
     columns: sanitizedColumns,
@@ -2734,12 +3112,13 @@ app.post('/api/excel/results/save', requireAdminApi, verifySameOrigin, (req, res
     maxPromoteFail: Number(exam.maxPromoteFail) || 0,
     promotionLabel: String(exam.promotionLabel || 'বিশেষ বিবেচনায় প্রমোটেড'),
     updatedAt: now,
-  };
+  }, portal);
+  store.results.exams[exam.id] = nextExam;
   store.results.activeExamId = exam.id;
   saveExcelStore(store);
   res.json({
     message: 'রেজাল্ট শিট, GPA ও মেধা তালিকা সংরক্ষণ করা হয়েছে।',
-    state: serializeExcelState(store),
+    state: serializeExcelState(store, portal),
   });
 });
 
@@ -2878,12 +3257,15 @@ app.post('/api/excel/results/export-all', requireAdminApi, verifySameOrigin, (re
       body = JSON.parse(body.payload);
     }
     const store = loadExcelStore();
+    const portal = loadPortalStore();
+    const effectiveClassMap = getEffectiveClassMap(portal);
     const targetYear = normalizeExamMetaKey(body.year || '২০২৬', '২০২৬');
     const targetExam = normalizeExamMetaKey(body.examName || 'বার্ষিক পরীক্ষা', 'বার্ষিক পরীক্ষা');
-    const classOrder = new Map(Object.keys(classMap).map((k, idx) => [k, idx]));
+    const classOrder = new Map(Object.keys(effectiveClassMap).map((k, idx) => [k, idx]));
 
     const allExams = Object.values(store.results?.exams || {}).filter((ex) => {
       if (!ex || !Array.isArray(ex.rows) || ex.rows.length === 0) return false;
+      if (!isExamInActiveClassMap(ex, portal)) return false;
       if (body.scope === 'all_exams') return true;
       return normalizeExamMetaKey(ex.year || '২০২৬', '২০২৬') === targetYear
         && normalizeExamMetaKey(ex.examName || 'বার্ষিক পরীক্ষা', 'বার্ষিক পরীক্ষা') === targetExam;
@@ -2900,10 +3282,11 @@ app.post('/api/excel/results/export-all', requireAdminApi, verifySameOrigin, (re
     const summaryRows = [];
     const sheets = [];
 
-    for (const ex of allExams) {
+    for (const rawEx of allExams) {
+      const ex = syncExamWithCurriculum(rawEx, portal);
       const computed = computeResultSheet(ex);
       const st = computed.stats || {};
-      const clsLabel = formatClassLabel(ex.className || classMap[ex.classId]?.name || 'শ্রেণি', ex.classId);
+      const clsLabel = formatClassLabel(ex.className || effectiveClassMap[ex.classId]?.name || 'শ্রেণি', ex.classId, portal);
       const isBoard = Boolean(st.isBoardExam);
       summaryRows.push([
         clsLabel,
@@ -3304,7 +3687,8 @@ app.post('/api/portal/headline', requireAdminApi, verifySameOrigin, (req, res) =
 app.all(['/result', '/result.php', '/view_result.php'], async (req, res) => {
   const excelStore = loadExcelStore();
   const portal = loadPortalStore();
-  const uploadedExams = getUploadedExamsSummary(excelStore);
+  const effectiveClassMap = getEffectiveClassMap(portal);
+  const uploadedExams = getUploadedExamsSummary(excelStore, { portal });
   let studentResult = null;
   let selectedClassName = '';
   let selectedClassValue = String(req.query.class || '');
@@ -3327,8 +3711,9 @@ app.all(['/result', '/result.php', '/view_result.php'], async (req, res) => {
     const searchRollNorm = normalizeRollKey(searchRollRaw);
     selectedClassValue = searchClass;
     const strippedClass = searchClass.replace(/^excel:(?:exam_class_)?/i, '');
+    const resolvedReqCls = resolveAcademicClass(portal, strippedClass);
     const normCls = normalizeClassInput(strippedClass);
-    selectedClassKey = normCls.key || '';
+    selectedClassKey = resolvedReqCls ? String(resolvedReqCls.id) : (normCls.key || '');
 
     // 1) Check uploaded published Excel result sheet first
     const viewerIsAdminResult = Boolean(getValidAdminSession(req));
@@ -3336,12 +3721,13 @@ app.all(['/result', '/result.php', '/view_result.php'], async (req, res) => {
     if (searchClass.startsWith('excel:')) {
       const eid = searchClass.slice(6);
       const candidate = excelStore.results?.exams?.[eid] || null;
-      if (candidate && (isExamPublished(candidate) || (viewerIsAdminResult && Array.isArray(candidate.rows) && candidate.rows.length > 0))) {
+      if (candidate && isExamInActiveClassMap(candidate, portal) && (isExamPublished(candidate) || (viewerIsAdminResult && Array.isArray(candidate.rows) && candidate.rows.length > 0))) {
         matchedExcelExam = candidate;
       }
     } else {
       matchedExcelExam = Object.values(excelStore.results?.exams || {}).find((ex) => {
-        if (!isExamPublished(ex)) return false;
+        if (!isExamPublished(ex) || !isExamInActiveClassMap(ex, portal)) return false;
+        if (resolvedReqCls && resolveAcademicClass(portal, ex.classId || ex.className || '')?.id === resolvedReqCls.id) return true;
         if (String(ex.classId) === searchClass) return true;
         const exCls = normalizeClassInput(ex.className || ex.classId || '');
         return Boolean(normCls.key && exCls.key && normCls.key === exCls.key);
@@ -3349,7 +3735,8 @@ app.all(['/result', '/result.php', '/view_result.php'], async (req, res) => {
     }
 
     if (matchedExcelExam && Array.isArray(matchedExcelExam.rows) && matchedExcelExam.rows.length > 0) {
-      selectedClassName = matchedExcelExam.className || (classMap[matchedExcelExam.classId]?.name || '');
+      matchedExcelExam = syncExamWithCurriculum(matchedExcelExam, portal);
+      selectedClassName = matchedExcelExam.className || (effectiveClassMap[matchedExcelExam.classId]?.name || '');
       selectedClassKey = String(matchedExcelExam.classId || selectedClassKey || '');
       selectedExamTitle = matchedExcelExam.title || `${matchedExcelExam.examName || 'বার্ষিক পরীক্ষা'} (${matchedExcelExam.year || '২০২৬'})`;
       const { evaluatedRows } = computeResultSheet(matchedExcelExam);
@@ -3407,13 +3794,15 @@ app.all(['/result', '/result.php', '/view_result.php'], async (req, res) => {
     }
 
     // 2) Fallback to Google Sheets CSV if not found in uploaded Excel sheets
-    const csvClassKey = Object.prototype.hasOwnProperty.call(classMap, searchClass)
+    const csvClassKey = Object.prototype.hasOwnProperty.call(effectiveClassMap, searchClass)
       ? searchClass
-      : (Object.prototype.hasOwnProperty.call(classMap, normCls.key) ? normCls.key : '');
+      : (resolvedReqCls && Object.prototype.hasOwnProperty.call(effectiveClassMap, String(resolvedReqCls.id))
+        ? String(resolvedReqCls.id)
+        : (Object.prototype.hasOwnProperty.call(effectiveClassMap, normCls.key) ? normCls.key : ''));
     if (!studentResult && csvClassKey) {
-      selectedClassName = classMap[csvClassKey].name;
+      selectedClassName = effectiveClassMap[csvClassKey].name;
       selectedExamTitle = 'বার্ষিক পরীক্ষা - একাডেমিক ট্রান্সক্রিপ্ট';
-      const gid = classMap[csvClassKey].gid;
+      const gid = effectiveClassMap[csvClassKey].gid;
       if (gid) {
         const csvUrl = `https://docs.google.com/spreadsheets/d/e/2PACX-1vSYfZ7IOoN4gbjjSgT02E1ugUQvhPmL39Ch4gJns0GGbb9OrCO4Wm9hdmbpPaEerRC5m2S0-WOJQcV4/pub?output=csv&gid=${gid}`;
 
@@ -3423,7 +3812,10 @@ app.all(['/result', '/result.php', '/view_result.php'], async (req, res) => {
             const csvText = await response.text();
             const rows = parseCsv(csvText);
             if (rows.length > 1) {
-              const syntheticExam = buildCsvSyntheticExam(csvClassKey, selectedClassName, rows);
+              const syntheticExam = syncExamWithCurriculum(
+                buildCsvSyntheticExam(csvClassKey, selectedClassName, rows),
+                portal
+              );
               const { evaluatedRows } = computeResultSheet(syntheticExam);
               const found = evaluatedRows.find((r) => normalizeRollKey(r.roll) === searchRollNorm);
               if (found) {
@@ -3486,13 +3878,14 @@ app.all(['/result', '/result.php', '/view_result.php'], async (req, res) => {
       selectedClassKey = csvClassKey;
     }
   } else if (selectedClassValue) {
+    const preResolved = resolveAcademicClass(portal, selectedClassValue.replace(/^excel:(?:exam_class_)?/i, ''));
     const preNorm = normalizeClassInput(selectedClassValue.replace(/^excel:(?:exam_class_)?/i, ''));
-    selectedClassKey = preNorm.key || '';
+    selectedClassKey = preResolved ? String(preResolved.id) : (preNorm.key || '');
   }
 
   res.render('result', {
     pageTitle: 'অনলাইন ফলাফল - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
-    classMap,
+    classMap: effectiveClassMap,
     uploadedExams,
     studentResult,
     selectedClassName,
@@ -3520,31 +3913,36 @@ app.all(['/accounting_report', '/accounting_report.php'], requireAdminPage, (req
 });
 
 app.all(['/admission', '/admission.php'], (req, res) => {
+  const portal = loadPortalStore();
   res.render('admission', {
     pageTitle: 'অনলাইন ভর্তি ফরম - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
+    classMap: getEffectiveClassMap(portal),
   });
 });
 
 app.all(['/admit', '/admit.php'], (req, res) => {
+  const portal = loadPortalStore();
   res.render('admit', {
     pageTitle: 'এডমিট কার্ড ডাউনলোড - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
-    classMap,
+    classMap: getEffectiveClassMap(portal),
     convertToBengali,
   });
 });
 
 app.all(['/id-card', '/id-card.php'], (req, res) => {
+  const portal = loadPortalStore();
   res.render('id-card', {
     pageTitle: 'শিক্ষার্থী আইডি কার্ড - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
-    classMap,
+    classMap: getEffectiveClassMap(portal),
     convertToBengali,
   });
 });
 
 app.all(['/student-search', '/student-search.php'], (req, res) => {
+  const portal = loadPortalStore();
   res.render('student-search', {
     pageTitle: 'শিক্ষার্থী তথ্য অনুসন্ধান - নলতা আহছানিয়া দারুল উলুম মাদ্রাসা',
-    classMap,
+    classMap: getEffectiveClassMap(portal),
     convertToBengali,
   });
 });
@@ -3565,6 +3963,9 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
   const portal = loadPortalStore();
   const tStore = loadTeacherPortalStore();
   const excelStore = loadExcelStore();
+  const effectiveClassMap = getEffectiveClassMap(portal);
+  const activeClasses = (portal.academicClasses || []).filter((c) => c && c.active !== false);
+  const activeSubjects = getActiveAcademicSubjects(portal);
 
   const students = getUnifiedStudents(excelStore, portal).map((s) => ({
     id: s.id || '',
@@ -3581,27 +3982,30 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
   }));
 
   const examsMap = (excelStore.results && excelStore.results.exams) || {};
-  const exams = Object.values(examsMap).map((ex) => {
-    const classAllowed = isClassAllowedForTeacher(account, ex);
-    const cols = Array.isArray(ex.columns) ? ex.columns : [];
-    const editableColumnKeys = classAllowed
-      ? cols.filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label)).map((c) => c.key)
-      : [];
-    return {
-      id: ex.id,
-      classId: ex.classId || '',
-      className: ex.className || '',
-      examName: ex.examName || '',
-      year: ex.year || '',
-      published: Boolean(ex.published),
-      columns: cols,
-      mapping: ex.mapping || {},
-      rows: Array.isArray(ex.rows) ? ex.rows : [],
-      computed: computeResultSheet(ex),
-      classAllowed,
-      editableColumnKeys,
-    };
-  });
+  const exams = Object.values(examsMap)
+    .filter((ex) => isExamInActiveClassMap(ex, portal))
+    .map((rawEx) => {
+      const ex = syncExamWithCurriculum(rawEx, portal);
+      const classAllowed = isClassAllowedForTeacher(account, ex);
+      const cols = Array.isArray(ex.columns) ? ex.columns : [];
+      const editableColumnKeys = classAllowed
+        ? cols.filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label)).map((c) => c.key)
+        : [];
+      return {
+        id: ex.id,
+        classId: ex.classId || '',
+        className: ex.className || '',
+        examName: ex.examName || '',
+        year: ex.year || '',
+        published: Boolean(ex.published),
+        columns: cols,
+        mapping: ex.mapping || {},
+        rows: Array.isArray(ex.rows) ? ex.rows : [],
+        computed: computeResultSheet(ex),
+        classAllowed,
+        editableColumnKeys,
+      };
+    });
 
   const tid = String(teacher.id);
   const lessonPlans = (tStore.lessonPlans || [])
@@ -3633,8 +4037,10 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
   res.json({
     teacher: sanitizeTeacherPublicProfile(teacher, account, tStore.teacherProfiles?.[tid] || {}),
     students,
-    classMap,
-    commonSubjects: COMMON_MADRASAH_SUBJECTS,
+    classMap: effectiveClassMap,
+    academicClasses: activeClasses,
+    academicSubjects: activeSubjects,
+    commonSubjects: activeSubjects.map((s) => s.name),
     exams,
     markSubmissions,
     notices: getNoticesForBoard(),
@@ -3679,17 +4085,21 @@ app.get('/api/teacher/class-students', requireTeacherApi, async (req, res) => {
     return res.status(400).json({ error: 'শ্রেণি নির্বাচন করুন।' });
   }
 
+  const portal = loadPortalStore();
+  const effectiveClassMap = getEffectiveClassMap(portal);
+  const resolvedCls = resolveAcademicClass(portal, rawClass);
   const norm = normalizeClassInput(rawClass);
-  const resolvedKey = Object.prototype.hasOwnProperty.call(classMap, rawClass)
-    ? rawClass
-    : (Object.prototype.hasOwnProperty.call(classMap, norm.key) ? norm.key : '');
-  const resolvedName = (resolvedKey && classMap[resolvedKey]?.name) || norm.label || rawClass;
+  const resolvedKey = resolvedCls
+    ? String(resolvedCls.id)
+    : (Object.prototype.hasOwnProperty.call(effectiveClassMap, rawClass)
+      ? rawClass
+      : (Object.prototype.hasOwnProperty.call(effectiveClassMap, norm.key) ? norm.key : ''));
+  const resolvedName = (resolvedCls && resolvedCls.name) || (resolvedKey && effectiveClassMap[resolvedKey]?.name) || norm.label || rawClass;
 
   if (!isClassAllowedForTeacher(account, { classId: resolvedKey || rawClass, className: resolvedName })) {
     return res.status(403).json({ error: 'আপনার প্রোফাইলে অনুমোদিত শ্রেণি ব্যতীত অন্য শ্রেণির তথ্য দেখা যাবে না।' });
   }
 
-  const portal = loadPortalStore();
   const excelStore = loadExcelStore();
   const localStudents = getUnifiedStudents(excelStore, portal)
     .filter((s) => {
@@ -3712,7 +4122,7 @@ app.get('/api/teacher/class-students', requireTeacherApi, async (req, res) => {
     return res.json({ ok: true, source: 'local', students: localStudents });
   }
 
-  const gid = resolvedKey && classMap[resolvedKey]?.gid;
+  const gid = resolvedKey && effectiveClassMap[resolvedKey]?.gid;
   if (!gid) {
     return res.json({ ok: true, source: 'none', students: [] });
   }
@@ -3764,21 +4174,41 @@ app.get('/api/teacher/class-students', requireTeacherApi, async (req, res) => {
 app.post('/api/teacher/mark-submissions', requireTeacherApi, verifySameOrigin, (req, res) => {
   const { teacher, account } = req.teacherSession;
   const tid = String(teacher.id);
+  const portal = loadPortalStore();
   const b = req.body || {};
   const id = b.id ? String(b.id).trim() : '';
   const examId = String(b.examId || '').trim();
   const examName = String(b.examName || 'বার্ষিক পরীক্ষা').trim();
   const year = String(b.year || '২০২৬').trim();
-  const classId = String(b.classId || '').trim();
-  const className = String(b.className || (classId && classMap[classId]?.name) || '').trim();
-  const subjectName = String(b.subjectName || '').trim();
+  const rawClassInput = String(b.classId || b.className || '').trim();
+  const resolvedClass = resolveAcademicClass(portal, rawClassInput);
+  if (!resolvedClass) {
+    return res.status(400).json({ error: 'নির্বাচিত শ্রেণিটি প্রতিষ্ঠানের শ্রেণি তালিকায় সক্রিয় নয়।' });
+  }
+  const classId = resolvedClass.id;
+  const className = resolvedClass.name;
+
+  const rawSubjectInput = String(b.subjectName || '').trim();
+  if (!rawSubjectInput) {
+    return res.status(400).json({ error: 'ড্রপডাউন থেকে বিষয় নির্বাচন করুন।' });
+  }
+  const classSubjects = getSubjectsForClass(portal, classId);
+  const subKey = normalizeCurriculumSubjectKey(rawSubjectInput);
+  const curriculumSubject = classSubjects.find(
+    (s) => (b.curriculumSubjectId && s.id === b.curriculumSubjectId) || normalizeCurriculumSubjectKey(s.name) === subKey
+  );
+  if (!curriculumSubject) {
+    return res.status(400).json({ error: `"${rawSubjectInput}" বিষয়টি "${className}" শ্রেণির নির্ধারিত পাঠ্যক্রমে নেই।` });
+  }
+
+  const subjectName = curriculumSubject.name;
+  const curriculumSubjectId = curriculumSubject.id;
+  const fullMarks = curriculumSubject.fullMarks;
   const targetColKey = String(b.targetColKey || '').trim();
   const teacherNote = String(b.teacherNote || '').trim();
-  const rawFullMarks = Number(bnToEnNumber(String(b.fullMarks ?? '100')));
-  const fullMarks = Number.isFinite(rawFullMarks) && rawFullMarks >= 5 && rawFullMarks <= 500 ? rawFullMarks : 100;
   const entries = Array.isArray(b.entries) ? b.entries : [];
 
-  if (!className || !subjectName || entries.length === 0) {
+  if (entries.length === 0) {
     return res.status(400).json({ error: 'শ্রেণি, বিষয় এবং অন্তত একজন শিক্ষার্থীর নম্বর প্রদান করুন।' });
   }
 
@@ -3859,6 +4289,7 @@ app.post('/api/teacher/mark-submissions', requireTeacherApi, verifySameOrigin, (
       classId,
       className,
       subjectName,
+      curriculumSubjectId,
       targetColKey,
       fullMarks,
       entries: cleanEntries,
@@ -3879,6 +4310,7 @@ app.post('/api/teacher/mark-submissions', requireTeacherApi, verifySameOrigin, (
       classId,
       className,
       subjectName,
+      curriculumSubjectId,
       targetColKey,
       fullMarks,
       entries: cleanEntries,
@@ -4015,11 +4447,21 @@ app.post('/api/teacher/results/update-marks', requireTeacherApi, verifySameOrigi
 app.post('/api/teacher/lesson-plans', requireTeacherApi, verifySameOrigin, (req, res) => {
   const { teacher } = req.teacherSession;
   const tid = String(teacher.id);
+  const portal = loadPortalStore();
   const b = req.body || {};
-  const className = String(b.className || '').trim();
-  const subject = String(b.subject || '').trim();
+  const resolvedCls = resolveAcademicClass(portal, String(b.className || '').trim());
+  if (!resolvedCls) {
+    return res.status(400).json({ error: 'ড্রপডাউন থেকে সক্রিয় শ্রেণি নির্বাচন করুন।' });
+  }
+  const classSubs = getSubjectsForClass(portal, resolvedCls.id);
+  const matchedSub = classSubs.find((s) => normalizeCurriculumSubjectKey(s.name) === normalizeCurriculumSubjectKey(b.subject || ''));
+  if (!matchedSub) {
+    return res.status(400).json({ error: 'নির্বাচিত শ্রেণির নির্ধারিত পাঠ্যক্রম থেকে বিষয় নির্বাচন করুন।' });
+  }
+  const className = resolvedCls.name;
+  const subject = matchedSub.name;
   const topic = String(b.topic || '').trim();
-  if (!className || !subject || !topic) {
+  if (!topic) {
     return res.status(400).json({ error: 'শ্রেণি, বিষয় এবং পাঠের শিরোনাম আবশ্যক।' });
   }
 
@@ -4104,19 +4546,37 @@ app.delete('/api/teacher/lesson-plans/:id', requireTeacherApi, verifySameOrigin,
 // Teacher Class Reminders
 app.post('/api/teacher/reminders', requireTeacherApi, verifySameOrigin, (req, res) => {
   const tid = String(req.teacherSession.teacher.id);
+  const portal = loadPortalStore();
   const b = req.body || {};
   const title = String(b.title || '').trim();
   const remindDate = String(b.remindDate || '').trim();
   if (!title || !remindDate) {
     return res.status(400).json({ error: 'রিমাইন্ডার শিরোনাম ও তারিখ দিন।' });
   }
+  let className = '';
+  let subject = '';
+  if (String(b.className || '').trim()) {
+    const resolvedCls = resolveAcademicClass(portal, String(b.className || '').trim());
+    if (!resolvedCls) {
+      return res.status(400).json({ error: 'ড্রপডাউন থেকে সক্রিয় শ্রেণি নির্বাচন করুন।' });
+    }
+    className = resolvedCls.name;
+  }
+  if (String(b.subject || '').trim()) {
+    const subsPool = className ? getSubjectsForClass(portal, '', className) : getActiveAcademicSubjects(portal);
+    const matchedSub = subsPool.find((s) => normalizeCurriculumSubjectKey(s.name) === normalizeCurriculumSubjectKey(b.subject));
+    if (!matchedSub) {
+      return res.status(400).json({ error: 'পাঠ্যক্রমের তালিকা থেকে বিষয় নির্বাচন করুন।' });
+    }
+    subject = matchedSub.name;
+  }
   const tStore = loadTeacherPortalStore();
   tStore.reminders.unshift({
     id: `rem_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
     teacherId: tid,
     title,
-    className: String(b.className || '').trim(),
-    subject: String(b.subject || '').trim(),
+    className,
+    subject,
     remindDate,
     remindTime: String(b.remindTime || '09:00').trim(),
     note: String(b.note || '').trim(),
@@ -4161,11 +4621,21 @@ app.delete('/api/teacher/reminders/:id', requireTeacherApi, verifySameOrigin, (r
 // Teacher Subject-wise Syllabus Entries
 app.post('/api/teacher/syllabus', requireTeacherApi, verifySameOrigin, (req, res) => {
   const tid = String(req.teacherSession.teacher.id);
+  const portal = loadPortalStore();
   const b = req.body || {};
-  const className = String(b.className || '').trim();
-  const subject = String(b.subject || '').trim();
+  const resolvedCls = resolveAcademicClass(portal, String(b.className || '').trim());
+  if (!resolvedCls) {
+    return res.status(400).json({ error: 'ড্রপডাউন থেকে সক্রিয় শ্রেণি নির্বাচন করুন।' });
+  }
+  const classSubs = getSubjectsForClass(portal, resolvedCls.id);
+  const matchedSub = classSubs.find((s) => normalizeCurriculumSubjectKey(s.name) === normalizeCurriculumSubjectKey(b.subject || ''));
+  if (!matchedSub) {
+    return res.status(400).json({ error: 'নির্বাচিত শ্রেণির নির্ধারিত পাঠ্যক্রম থেকে বিষয় নির্বাচন করুন।' });
+  }
+  const className = resolvedCls.name;
+  const subject = matchedSub.name;
   const chapters = String(b.chapters || '').trim();
-  if (!className || !subject || !chapters) {
+  if (!chapters) {
     return res.status(400).json({ error: 'শ্রেণি, বিষয় এবং অধ্যায়/পাঠ্যসূচি লিখুন।' });
   }
   const pctRaw = Number.parseInt(bnToEnNumber(String(b.completionPercent ?? '0')), 10);
@@ -4225,13 +4695,24 @@ app.delete('/api/teacher/syllabus/:id', requireTeacherApi, verifySameOrigin, (re
 // Teacher Question Papers & Exam Suggestions
 app.post('/api/teacher/suggestions', requireTeacherApi, verifySameOrigin, (req, res) => {
   const tid = String(req.teacherSession.teacher.id);
+  const portal = loadPortalStore();
   const b = req.body || {};
   const title = String(b.title || '').trim();
-  const className = String(b.className || '').trim();
-  const subject = String(b.subject || '').trim();
+  const resolvedCls = resolveAcademicClass(portal, String(b.className || '').trim());
+  if (!resolvedCls) {
+    return res.status(400).json({ error: 'ড্রপডাউন থেকে সক্রিয় শ্রেণি নির্বাচন করুন।' });
+  }
+  const classSubs = getSubjectsForClass(portal, resolvedCls.id);
+  const matchedSub = classSubs.find((s) => normalizeCurriculumSubjectKey(s.name) === normalizeCurriculumSubjectKey(b.subject || ''));
+  if (!matchedSub) {
+    return res.status(400).json({ error: 'নির্বাচিত শ্রেণির নির্ধারিত পাঠ্যক্রম থেকে বিষয় নির্বাচন করুন।' });
+  }
+  const className = resolvedCls.name;
+  const subject = matchedSub.name;
+  const totalMarks = convertToBengali(matchedSub.fullMarks);
   const content = String(b.content || '').trim();
   const kind = b.kind === 'question' ? 'question' : 'suggestion';
-  if (!title || !className || !subject || !content) {
+  if (!title || !content) {
     return res.status(400).json({ error: 'শিরোনাম, শ্রেণি, বিষয় এবং প্রশ্ন/সাজেশন বিবরণ লিখুন।' });
   }
   const tStore = loadTeacherPortalStore();
@@ -4248,7 +4729,7 @@ app.post('/api/teacher/suggestions', requireTeacherApi, verifySameOrigin, (req, 
       className,
       subject,
       examTerm: String(b.examTerm || 'বার্ষিক পরীক্ষা ২০২৬').trim(),
-      totalMarks: String(b.totalMarks || '১০০').trim(),
+      totalMarks,
       duration: String(b.duration || '৩ ঘণ্টা').trim(),
       content,
       updatedAt: now,
@@ -4262,7 +4743,7 @@ app.post('/api/teacher/suggestions', requireTeacherApi, verifySameOrigin, (req, 
       className,
       subject,
       examTerm: String(b.examTerm || 'বার্ষিক পরীক্ষা ২০২৬').trim(),
-      totalMarks: String(b.totalMarks || '১০০').trim(),
+      totalMarks,
       duration: String(b.duration || '৩ ঘণ্টা').trim(),
       content,
       createdAt: now,

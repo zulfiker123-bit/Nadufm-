@@ -99,8 +99,10 @@
                     <input type="text" id="tDesg" required placeholder="যেমন: সহকারি শিক্ষক">
                 </div>
                 <div class="field">
-                    <label for="tSubject">বিষয় / শাখা</label>
-                    <input type="text" id="tSubject" placeholder="যেমন: আরবি / বাংলা">
+                    <label for="tSubject">বিষয় / শাখা (পাঠ্যক্রম)</label>
+                    <select id="tSubject">
+                        <option value="">বিষয় নির্বাচন করুন</option>
+                    </select>
                 </div>
                 <div class="field">
                     <label for="tIndex">ইনডেক্স নম্বর</label>
@@ -208,13 +210,13 @@
                     <input type="password" id="accPassword" placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড">
                 </div>
                 <div class="field">
-                    <label for="accSubjects">নম্বর আপডেটের অনুমোদিত বিষয়সমূহ (একাধিক বিষয় ক্লিক করুন বা কমা দিয়ে লিখুন)</label>
-                    <input type="text" id="accSubjects" placeholder="যেমন: কুরআন মাজিদ ও তাজভিদ, আরবি ১ম পত্র, বাংলা">
+                    <label for="accSubjects">নম্বর আপডেটের অনুমোদিত বিষয়সমূহ (নিচের তালিকা থেকে ক্লিক করে নির্বাচন করুন)</label>
+                    <input type="text" id="accSubjects" readonly style="background:#f1f5f9; cursor:default;" placeholder="নিচের পাঠ্যক্রম বিষয় চিপে ক্লিক করুন">
                     <div id="subjectChipList" class="chip-picker" aria-label="বিষয় নির্বাচন"></div>
                 </div>
                 <div class="field">
-                    <label for="accClasses">অনুমোদিত শ্রেণিসমূহ (সব শ্রেণির অনুমতির জন্য ফাঁকা রাখুন)</label>
-                    <input type="text" id="accClasses" placeholder="যেমন: দাখিল ৮ম, দাখিল ৯ম">
+                    <label for="accClasses">অনুমোদিত শ্রেণিসমূহ (ক্লিক করে নির্বাচন করুন; সব শ্রেণির জন্য "সব শ্রেণি")</label>
+                    <input type="text" id="accClasses" readonly style="background:#f1f5f9; cursor:default;" placeholder="সকল শ্রেণি (নির্দিষ্ট করতে চিপে ক্লিক করুন)">
                     <div id="classChipList" class="chip-picker" aria-label="শ্রেণি নির্বাচন"></div>
                 </div>
                 <div class="field">
@@ -282,9 +284,31 @@
         let leaveRequests = <%- JSON.stringify(typeof leaveRequests !== 'undefined' ? leaveRequests : []).replace(/</g, '\\u003c') %>;
         let markSubmissions = <%- JSON.stringify(typeof markSubmissions !== 'undefined' ? markSubmissions : []).replace(/</g, '\\u003c') %>;
         const classMapData = <%- JSON.stringify(typeof classMap !== 'undefined' ? classMap : {}).replace(/</g, '\\u003c') %>;
+        const academicSubjects = <%- JSON.stringify(typeof academicSubjects !== 'undefined' ? academicSubjects : []).replace(/</g, '\\u003c') %>;
         const commonSubjects = <%- JSON.stringify(typeof commonSubjects !== 'undefined' ? commonSubjects : []).replace(/</g, '\\u003c') %>;
         const initialAdminTab = <%- JSON.stringify(typeof initialTab !== 'undefined' ? initialTab : 'teachers').replace(/</g, '\\u003c') %>;
         let activeReviewSub = null;
+
+        function populateTeacherSubjectSelect(selectedVal) {
+            const sel = document.getElementById('tSubject');
+            if (!sel) return;
+            const list = (Array.isArray(academicSubjects) && academicSubjects.length)
+                ? academicSubjects.filter(s => s && s.active !== false).map(s => s.name)
+                : (Array.isArray(commonSubjects) ? commonSubjects : []);
+            const opts = ['<option value="">বিষয় নির্বাচন করুন</option>'];
+            list.forEach(name => {
+                opts.push(`<option value="${esc(name)}">${esc(name)}</option>`);
+            });
+            const want = String(selectedVal || '').trim();
+            if (want && !list.some(n => n.toLowerCase() === want.toLowerCase())) {
+                opts.push(`<option value="${esc(want)}">${esc(want)} (পূর্বের)</option>`);
+            }
+            sel.innerHTML = opts.join('');
+            if (want) {
+                const match = Array.from(sel.options).find(o => o.value.toLowerCase() === want.toLowerCase());
+                if (match) sel.value = match.value;
+            }
+        }
 
         function bnNum(v) {
             const d = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
@@ -373,11 +397,13 @@
             if (!box || !inp) return;
             const selected = parseCommaTokens(inp.value);
             const selectedLower = new Set(selected.map(s => s.toLowerCase()));
-            const pool = Array.from(new Set([].concat(commonSubjects || [], selected)));
-            box.innerHTML = pool.map(sub => {
-                const isAct = selectedLower.has(String(sub).toLowerCase());
-                return `<button type="button" class="chip-btn${isAct ? ' active' : ''}" data-chip-sub="${esc(sub)}">${esc(sub)}</button>`;
-            }).join('');
+            const pool = Array.from(new Set(commonSubjects || []));
+            box.innerHTML = pool.length
+                ? pool.map(sub => {
+                    const isAct = selectedLower.has(String(sub).toLowerCase());
+                    return `<button type="button" class="chip-btn${isAct ? ' active' : ''}" data-chip-sub="${esc(sub)}">${esc(sub)}</button>`;
+                }).join('')
+                : '<span style="font-size:0.8rem; color:#64748b;">পাঠ্যক্রমে কোনো সক্রিয় বিষয় নেই</span>';
         }
 
         function renderClassChips() {
@@ -386,8 +412,7 @@
             if (!box || !inp) return;
             const selected = parseCommaTokens(inp.value);
             const selectedLower = new Set(selected.map(s => s.toLowerCase()));
-            const classNames = Object.values(classMapData || {}).map(c => c && c.name).filter(Boolean);
-            const pool = Array.from(new Set([].concat(classNames, selected)));
+            const pool = Array.from(new Set(Object.values(classMapData || {}).map(c => c && c.name).filter(Boolean)));
             const allResetBtn = `<button type="button" class="chip-btn${selected.length === 0 ? ' active' : ''}" data-chip-cls-all="1">সব শ্রেণি (উন্মুক্ত)</button>`;
             box.innerHTML = allResetBtn + pool.map(cls => {
                 const isAct = selectedLower.has(String(cls).toLowerCase());
@@ -426,9 +451,6 @@
             inp.value = list.join(', ');
             renderClassChips();
         });
-
-        document.getElementById('accSubjects').addEventListener('input', renderSubjectChips);
-        document.getElementById('accClasses').addEventListener('input', renderClassChips);
 
         function openAccountModal(teacherId) {
             const t = teachers.find(x => String(x.id) === String(teacherId));
@@ -822,7 +844,7 @@
             document.getElementById('teacherId').value = t.id;
             document.getElementById('tName').value = t.name || '';
             document.getElementById('tDesg').value = t.designation || '';
-            document.getElementById('tSubject').value = t.subject || '';
+            populateTeacherSubjectSelect(t.subject || '');
             document.getElementById('tIndex').value = t.index_no || '';
             document.getElementById('tMpo').value = t.mpo_date || '';
             document.getElementById('tMobile').value = t.mobile || '';
@@ -836,6 +858,7 @@
         function resetForm() {
             document.getElementById('teacherForm').reset();
             document.getElementById('teacherId').value = '';
+            populateTeacherSubjectSelect('');
             document.getElementById('formHeading').textContent = 'নতুন শিক্ষক / কর্মচারী যুক্ত করুন';
             document.getElementById('saveBtn').textContent = 'সংরক্ষণ করুন';
             document.getElementById('cancelEditBtn').style.display = 'none';
@@ -967,6 +990,7 @@
             }
         });
 
+        populateTeacherSubjectSelect('');
         renderTable();
         renderReviewTable();
         renderAdminLeaves();

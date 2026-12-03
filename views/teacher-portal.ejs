@@ -528,8 +528,6 @@
             </header>
 
             <div class="tp-content">
-                <datalist id="teacherSubjectsDatalist"></datalist>
-                <datalist id="teacherClassesDatalist"></datalist>
 
                 <!-- 1. OVERVIEW & PROFILE -->
                 <section id="panel-overview" class="tp-panel">
@@ -773,11 +771,11 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="lpClass">শ্রেণি</label>
-                                        <input type="text" id="lpClass" list="teacherClassesDatalist" class="input" required placeholder="যেমন: দাখিল ৮ম">
+                                        <select id="lpClass" class="select" required onchange="onTeacherClassSelectChange('lpClass','lpSubject','',false,false)"></select>
                                     </div>
                                     <div class="field">
                                         <label for="lpSubject">বিষয়</label>
-                                        <input type="text" id="lpSubject" list="teacherSubjectsDatalist" class="input" required placeholder="যেমন: আরবি ১ম">
+                                        <select id="lpSubject" class="select" required></select>
                                     </div>
                                 </div>
                                 <div class="field">
@@ -904,15 +902,15 @@
                                 </div>
                                 <div class="field" style="margin:0;">
                                     <label for="evalClassSelect">শ্রেণি (অটো রোল/নাম)</label>
-                                    <select id="evalClassSelect" class="select" onchange="loadAutoEvaluationRows()"></select>
+                                    <select id="evalClassSelect" class="select" onchange="onEvalClassChange()"></select>
                                 </div>
                                 <div class="field" style="margin:0;">
                                     <label for="evalSubjectSelect">আপনার বিষয়</label>
                                     <select id="evalSubjectSelect" class="select" onchange="loadAutoEvaluationRows()"></select>
                                 </div>
                                 <div class="field" style="margin:0;">
-                                    <label for="evalFullMarks">পূর্ণমান</label>
-                                    <input type="number" id="evalFullMarks" class="input" min="5" max="500" value="100" oninput="refreshEvalLiveGrades()">
+                                    <label for="evalFullMarks">পূর্ণমান (পাঠ্যক্রম)</label>
+                                    <input type="number" id="evalFullMarks" class="input" min="5" max="500" value="100" readonly style="background:#f1f5f9; cursor:default;">
                                 </div>
                             </div>
 
@@ -996,11 +994,11 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="remClass">শ্রেণি</label>
-                                        <input type="text" id="remClass" class="input" placeholder="শ্রেণি">
+                                        <select id="remClass" class="select" onchange="onTeacherClassSelectChange('remClass','remSubject','',true,false)"></select>
                                     </div>
                                     <div class="field">
                                         <label for="remSubject">বিষয়</label>
-                                        <input type="text" id="remSubject" class="input" placeholder="বিষয়">
+                                        <select id="remSubject" class="select"></select>
                                     </div>
                                 </div>
                                 <div class="form-row-2">
@@ -1045,11 +1043,11 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="sylClass">শ্রেণি</label>
-                                        <input type="text" id="sylClass" list="teacherClassesDatalist" class="input" required placeholder="যেমন: দাখিল ৯ম">
+                                        <select id="sylClass" class="select" required onchange="onTeacherClassSelectChange('sylClass','sylSubject','',false,false)"></select>
                                     </div>
                                     <div class="field">
                                         <label for="sylSubject">বিষয়</label>
-                                        <input type="text" id="sylSubject" list="teacherSubjectsDatalist" class="input" required placeholder="বিষয়ের নাম">
+                                        <select id="sylSubject" class="select" required></select>
                                     </div>
                                 </div>
                                 <div class="form-row-2">
@@ -1124,17 +1122,17 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="sugClass">শ্রেণি</label>
-                                        <input type="text" id="sugClass" list="teacherClassesDatalist" class="input" required placeholder="শ্রেণি">
+                                        <select id="sugClass" class="select" required onchange="onTeacherClassSelectChange('sugClass','sugSubject','',false,false,'sugMarks')"></select>
                                     </div>
                                     <div class="field">
                                         <label for="sugSubject">বিষয়</label>
-                                        <input type="text" id="sugSubject" list="teacherSubjectsDatalist" class="input" required placeholder="বিষয়">
+                                        <select id="sugSubject" class="select" required onchange="syncSuggestionSubjectMarks()"></select>
                                     </div>
                                 </div>
                                 <div class="form-row-2">
                                     <div class="field">
-                                        <label for="sugMarks">পূর্ণমান</label>
-                                        <input type="text" id="sugMarks" class="input" value="১০০">
+                                        <label for="sugMarks">পূর্ণমান (পাঠ্যক্রম)</label>
+                                        <input type="text" id="sugMarks" class="input" value="১০০" readonly style="background:#f1f5f9; cursor:default;">
                                     </div>
                                     <div class="field">
                                         <label for="sugDuration">সময়</label>
@@ -1277,6 +1275,8 @@
             teacher: <%- JSON.stringify(teacherProfile || {}) %>,
             students: [],
             classMap: {},
+            academicClasses: [],
+            academicSubjects: [],
             commonSubjects: [],
             exams: [],
             markSubmissions: [],
@@ -1370,7 +1370,7 @@
         }
 
         function renderAll() {
-            populateDatalists();
+            populateAllCurriculumDropdowns();
             renderOverview();
             renderLessons();
             renderRoutines();
@@ -1388,16 +1388,151 @@
             renderNotes();
         }
 
-        function populateDatalists() {
-            var subs = (STATE.teacher && Array.isArray(STATE.teacher.assignedSubjects)) ? STATE.teacher.assignedSubjects : [];
-            var allSubs = Array.from(new Set(subs.concat(STATE.commonSubjects || [])));
-            var subDl = document.getElementById('teacherSubjectsDatalist');
-            if (subDl) subDl.innerHTML = allSubs.map(function (s) { return '<option value="' + esc(s) + '"></option>'; }).join('');
+        function normSubKeyTP(str) {
+            return enDigits(String(str || ''))
+                .normalize('NFC')
+                .toLowerCase()
+                .replace(/য়/g, 'য়')
+                .replace(/ী/g, 'ি')
+                .replace(/ূ/g, 'ু')
+                .replace(/[-–—_:.,/]+/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
 
-            var classes = Object.values(STATE.classMap || {}).map(function (c) { return c.name; }).filter(Boolean);
-            (STATE.students || []).forEach(function (s) { if (s.className && classes.indexOf(s.className) === -1) classes.push(s.className); });
-            var clsDl = document.getElementById('teacherClassesDatalist');
-            if (clsDl) clsDl.innerHTML = classes.map(function (c) { return '<option value="' + esc(c) + '"></option>'; }).join('');
+        function normClsKeyTP(str) {
+            return enDigits(String(str || ''))
+                .normalize('NFC')
+                .replace(/শ্রেণি|শ্রেণী/g, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .toLowerCase();
+        }
+
+        function resolveCurriculumClassIdTP(classIdOrName) {
+            var raw = String(classIdOrName || '').trim();
+            if (!raw) return '';
+            if (STATE.classMap && Object.prototype.hasOwnProperty.call(STATE.classMap, raw)) return raw;
+            var target = normClsKeyTP(raw);
+            var entries = Object.entries(STATE.classMap || {});
+            for (var i = 0; i < entries.length; i++) {
+                var cid = entries[i][0];
+                var info = entries[i][1];
+                if (normClsKeyTP(info && info.name) === target) return cid;
+            }
+            return '';
+        }
+
+        function getCurriculumSubjectsForClassTP(classIdOrName, restrictToAssigned) {
+            var list = Array.isArray(STATE.academicSubjects)
+                ? STATE.academicSubjects.filter(function (s) { return s && s.active !== false; })
+                : [];
+            var cid = resolveCurriculumClassIdTP(classIdOrName);
+            var mapped = list
+                .filter(function (s) {
+                    return !cid || !Array.isArray(s.classIds) || !s.classIds.length || s.classIds.indexOf(cid) !== -1;
+                })
+                .map(function (s) {
+                    var baseFm = Number(s.fullMarks) > 0 ? Number(s.fullMarks) : 100;
+                    var ov = (cid && s.classFullMarks && Number(s.classFullMarks[cid]) > 0) ? Number(s.classFullMarks[cid]) : 0;
+                    var fullMarks = ov > 0 ? ov : baseFm;
+                    return Object.assign({}, s, { fullMarks: fullMarks });
+                })
+                .sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
+
+            if (!restrictToAssigned) return mapped;
+            var assigned = (STATE.teacher && Array.isArray(STATE.teacher.assignedSubjects)) ? STATE.teacher.assignedSubjects : [];
+            if (!assigned.length) return [];
+            var assignedNorms = assigned.map(normSubKeyTP).filter(Boolean);
+            return mapped.filter(function (s) {
+                var sNorm = normSubKeyTP(s.name);
+                return assignedNorms.some(function (an) {
+                    return an === sNorm || sNorm.includes(an) || an.includes(sNorm);
+                });
+            });
+        }
+
+        function populateClassSelectTP(selectId, preferredVal, allowEmpty, restrictToAssigned) {
+            var sel = document.getElementById(selectId);
+            if (!sel) return;
+            var allClasses = getAvailableClassListForTeacher(Boolean(restrictToAssigned));
+            var prev = preferredVal !== undefined ? String(preferredVal || '') : String(sel.value || '');
+            var html = allowEmpty ? '<option value="">-- শ্রেণি (ঐচ্ছিক) --</option>' : '';
+            html += allClasses.map(function (c) {
+                return '<option value="' + esc(c.className) + '" data-cid="' + esc(c.classId) + '">' + esc(c.className) + '</option>';
+            }).join('');
+            sel.innerHTML = html;
+            if (prev) {
+                var targetNorm = normClsKeyTP(prev);
+                var found = allClasses.find(function (c) {
+                    return c.className === prev || c.classId === prev || normClsKeyTP(c.className) === targetNorm;
+                });
+                if (found) sel.value = found.className;
+            }
+            if (!allowEmpty && !sel.value && allClasses.length) {
+                sel.value = allClasses[0].className;
+            }
+        }
+
+        function cascadeSubjectSelectTP(classSelectId, subjectSelectId, preferredSubject, allowEmpty, restrictToAssigned, marksInputId) {
+            var clsSel = document.getElementById(classSelectId);
+            var subSel = document.getElementById(subjectSelectId);
+            if (!subSel) return;
+            var classVal = clsSel ? clsSel.value : '';
+            var subjects = getCurriculumSubjectsForClassTP(classVal, Boolean(restrictToAssigned));
+            var prev = preferredSubject !== undefined ? String(preferredSubject || '') : String(subSel.value || '');
+            var html = allowEmpty ? '<option value="">-- বিষয় (ঐচ্ছিক) --</option>' : '';
+            if (!subjects.length && !allowEmpty) {
+                html += '<option value="">এই শ্রেণিতে বিষয় নেই</option>';
+            } else {
+                html += subjects.map(function (s) {
+                    return '<option value="' + esc(s.name) + '" data-fm="' + esc(s.fullMarks) + '" data-sub-id="' + esc(s.id) + '">' + esc(s.name) + ' (পূর্ণমান: ' + bnNum(s.fullMarks) + ')</option>';
+                }).join('');
+            }
+            subSel.innerHTML = html;
+            if (prev) {
+                var pNorm = normSubKeyTP(prev);
+                var matched = subjects.find(function (s) {
+                    return s.name === prev || normSubKeyTP(s.name) === pNorm;
+                });
+                if (matched) subSel.value = matched.name;
+            }
+            if (!allowEmpty && !subSel.value && subjects.length) {
+                subSel.value = subjects[0].name;
+            }
+            if (marksInputId) {
+                var mInp = document.getElementById(marksInputId);
+                var selOpt = subSel.options[subSel.selectedIndex];
+                var fmVal = selOpt ? Number(selOpt.getAttribute('data-fm')) : 0;
+                if (mInp && fmVal > 0) mInp.value = bnNum(fmVal);
+            }
+        }
+
+        function onTeacherClassSelectChange(classSelectId, subjectSelectId, preferredSubject, allowEmpty, restrictToAssigned, marksInputId) {
+            cascadeSubjectSelectTP(classSelectId, subjectSelectId, preferredSubject, allowEmpty, restrictToAssigned, marksInputId);
+        }
+
+        function syncSuggestionSubjectMarks() {
+            var subSel = document.getElementById('sugSubject');
+            var mInp = document.getElementById('sugMarks');
+            if (!subSel || !mInp) return;
+            var opt = subSel.options[subSel.selectedIndex];
+            var fm = opt ? Number(opt.getAttribute('data-fm')) : 0;
+            if (fm > 0) mInp.value = bnNum(fm);
+        }
+
+        function populateAllCurriculumDropdowns() {
+            populateClassSelectTP('lpClass', undefined, false, false);
+            cascadeSubjectSelectTP('lpClass', 'lpSubject', undefined, false, false);
+
+            populateClassSelectTP('remClass', undefined, true, false);
+            cascadeSubjectSelectTP('remClass', 'remSubject', undefined, true, false);
+
+            populateClassSelectTP('sylClass', undefined, false, false);
+            cascadeSubjectSelectTP('sylClass', 'sylSubject', undefined, false, false);
+
+            populateClassSelectTP('sugClass', undefined, false, false);
+            cascadeSubjectSelectTP('sugClass', 'sugSubject', undefined, false, false, 'sugMarks');
         }
 
         function renderOverview() {
@@ -1531,8 +1666,8 @@
             var lp = (STATE.lessonPlans || []).find(function (x) { return x.id === id; });
             if (!lp) return;
             document.getElementById('lpId').value = lp.id;
-            document.getElementById('lpClass').value = lp.className || '';
-            document.getElementById('lpSubject').value = lp.subject || '';
+            populateClassSelectTP('lpClass', lp.className || '', false, false);
+            cascadeSubjectSelectTP('lpClass', 'lpSubject', lp.subject || '', false, false);
             document.getElementById('lpTopic').value = lp.topic || '';
             document.getElementById('lpDate').value = lp.targetDate || '';
             document.getElementById('lpStatus').value = lp.status || 'planned';
@@ -1545,6 +1680,8 @@
         function resetLessonForm() {
             document.getElementById('lessonForm').reset();
             document.getElementById('lpId').value = '';
+            populateClassSelectTP('lpClass', '', false, false);
+            cascadeSubjectSelectTP('lpClass', 'lpSubject', '', false, false);
             document.getElementById('lpFormTitle').textContent = 'পাঠ পরিকল্পনা যুক্ত করুন';
             document.getElementById('lpResetBtn').hidden = true;
         }
@@ -1577,15 +1714,12 @@
             Object.values(STATE.classMap || {}).forEach(function (c) {
                 if (c && c.name) names.add(c.name);
             });
-            (STATE.students || []).forEach(function (s) {
-                if (s.className) names.add(s.className);
-            });
             var opts = ['<option value="">শ্রেণি নির্বাচন করুন</option>'];
             Array.from(names).forEach(function (cn) {
                 opts.push('<option value="' + esc(cn) + '">' + esc(cn) + '</option>');
             });
             sel.innerHTML = opts.join('');
-            if (prev) sel.value = prev;
+            if (prev && names.has(prev)) sel.value = prev;
         }
 
         var stuDirLoadingCls = '';
@@ -1655,54 +1789,68 @@
             return 'F';
         }
 
-        function getAvailableClassListForTeacher() {
+        function getAvailableClassListForTeacher(applyAssignedFilter) {
+            var shouldFilter = applyAssignedFilter !== false;
             var mapEntries = Object.keys(STATE.classMap || {}).map(function (k) {
                 return { classId: k, className: STATE.classMap[k].name || k };
             });
-            (STATE.exams || []).forEach(function (ex) {
-                if (ex.className && !mapEntries.some(function (c) { return c.className === ex.className || (ex.classId && c.classId === ex.classId); })) {
-                    mapEntries.push({ classId: ex.classId || '', className: ex.className });
-                }
-            });
-            (STATE.students || []).forEach(function (st) {
-                if (st.className && !mapEntries.some(function (c) { return c.className === st.className || (st.classId && c.classId === st.classId); })) {
-                    mapEntries.push({ classId: st.classId || '', className: st.className });
-                }
-            });
+            if (!shouldFilter) return mapEntries;
 
             var assigned = (STATE.teacher && Array.isArray(STATE.teacher.assignedClasses)) ? STATE.teacher.assignedClasses : [];
             if (!assigned.length) return mapEntries;
             var filtered = mapEntries.filter(function (c) {
                 return assigned.some(function (ac) {
-                    var l1 = ac.toLowerCase();
-                    var l2 = (c.className || '').toLowerCase();
-                    var l3 = (c.classId || '').toLowerCase();
-                    return l1 === l3 || (l2 && (l2.includes(l1) || l1.includes(l2)));
+                    var l1 = normClsKeyTP(ac);
+                    var l2 = normClsKeyTP(c.className || '');
+                    var l3 = String(c.classId || '').toLowerCase();
+                    return l1 === l3 || (l2 && (l2 === l1 || l2.includes(l1) || l1.includes(l2)));
                 });
             });
             return filtered.length ? filtered : mapEntries;
         }
 
-        function initEvaluationSelectors() {
+        function refreshEvalSubjectOptions(preferredSub) {
             var clsSel = document.getElementById('evalClassSelect');
             var subSel = document.getElementById('evalSubjectSelect');
-            var classes = getAvailableClassListForTeacher();
+            var fmInp = document.getElementById('evalFullMarks');
+            if (!clsSel || !subSel) return;
+            var classId = clsSel.value || '';
+            var curSubs = getCurriculumSubjectsForClassTP(classId, true);
+            var prevSub = preferredSub !== undefined ? String(preferredSub || '') : String(subSel.value || '');
+            if (!curSubs.length) {
+                subSel.innerHTML = '<option value="">বিষয় নির্ধারিত নেই</option>';
+                if (fmInp) fmInp.value = 100;
+                return;
+            }
+            subSel.innerHTML = curSubs.map(function (s) {
+                return '<option value="' + esc(s.name) + '" data-fm="' + esc(s.fullMarks) + '" data-sub-id="' + esc(s.id) + '">' + esc(s.name) + ' (পূর্ণমান: ' + bnNum(s.fullMarks) + ')</option>';
+            }).join('');
+            var matched = prevSub ? curSubs.find(function (s) {
+                return s.name === prevSub || normSubKeyTP(s.name) === normSubKeyTP(prevSub);
+            }) : null;
+            subSel.value = matched ? matched.name : curSubs[0].name;
+            var selOpt = subSel.options[subSel.selectedIndex];
+            if (fmInp && selOpt && Number(selOpt.getAttribute('data-fm')) > 0) {
+                fmInp.value = selOpt.getAttribute('data-fm');
+            }
+        }
+
+        function initEvaluationSelectors() {
+            var clsSel = document.getElementById('evalClassSelect');
+            var classes = getAvailableClassListForTeacher(true);
             var prevCls = clsSel.value;
             clsSel.innerHTML = classes.map(function (c) {
                 return '<option value="' + esc(c.classId || c.className) + '" data-name="' + esc(c.className) + '">' + esc(c.className) + '</option>';
             }).join('');
-            if (prevCls) clsSel.value = prevCls;
-
-            var subs = (STATE.teacher && Array.isArray(STATE.teacher.assignedSubjects)) ? STATE.teacher.assignedSubjects : [];
-            var prevSub = subSel.value;
-            if (!subs.length) {
-                subSel.innerHTML = '<option value="">বিষয় নির্ধারিত নেই</option>';
-            } else {
-                subSel.innerHTML = subs.map(function (s) {
-                    return '<option value="' + esc(s) + '">' + esc(s) + '</option>';
-                }).join('');
-                if (prevSub && subs.indexOf(prevSub) !== -1) subSel.value = prevSub;
+            if (prevCls && classes.some(function (c) { return c.classId === prevCls || c.className === prevCls; })) {
+                clsSel.value = prevCls;
             }
+            refreshEvalSubjectOptions();
+            loadAutoEvaluationRows();
+        }
+
+        function onEvalClassChange() {
+            refreshEvalSubjectOptions();
             loadAutoEvaluationRows();
         }
 
@@ -1740,7 +1888,12 @@
             var subjectName = document.getElementById('evalSubjectSelect').value || '';
 
             var found = findMatchingExamAndCol(classId, className, examName, year, subjectName);
-            if (found.matchCol && Number(found.matchCol.fullMarks) > 0) {
+            var subSel = document.getElementById('evalSubjectSelect');
+            var subOpt = subSel && subSel.options[subSel.selectedIndex];
+            var curFm = subOpt ? Number(subOpt.getAttribute('data-fm')) : 0;
+            if (curFm > 0) {
+                document.getElementById('evalFullMarks').value = curFm;
+            } else if (found.matchCol && Number(found.matchCol.fullMarks) > 0) {
                 document.getElementById('evalFullMarks').value = found.matchCol.fullMarks;
             }
 
@@ -1929,6 +2082,11 @@
                 return;
             }
             var found = findMatchingExamAndCol(classId, className, examName, year, subjectName);
+            var subSel = document.getElementById('evalSubjectSelect');
+            var subOpt = subSel && subSel.options[subSel.selectedIndex];
+            var curSubId = subOpt ? (subOpt.getAttribute('data-sub-id') || '') : '';
+            var curFm = subOpt ? Number(subOpt.getAttribute('data-fm')) : 0;
+            if (curFm > 0) fullMarks = curFm;
             var btn = document.getElementById('submitMarksReviewBtn');
             btn.disabled = true;
             try {
@@ -1940,6 +2098,7 @@
                     classId: classId,
                     className: className,
                     subjectName: subjectName,
+                    curriculumSubjectId: curSubId,
                     targetColKey: found.matchCol ? found.matchCol.key : '',
                     fullMarks: fullMarks,
                     teacherNote: teacherNote,
@@ -1965,9 +2124,13 @@
             document.getElementById('evalExamName').value = sub.examName || 'বার্ষিক পরীক্ষা';
             document.getElementById('evalYear').value = sub.year || '২০২৬';
             var clsSel = document.getElementById('evalClassSelect');
-            if (sub.classId) clsSel.value = sub.classId;
-            document.getElementById('evalSubjectSelect').value = sub.subjectName || '';
-            document.getElementById('evalFullMarks').value = sub.fullMarks || 100;
+            var targetCid = sub.classId || resolveCurriculumClassIdTP(sub.className || '');
+            if (targetCid) clsSel.value = targetCid;
+            refreshEvalSubjectOptions(sub.subjectName || '');
+            var subSel = document.getElementById('evalSubjectSelect');
+            var subOpt = subSel && subSel.options[subSel.selectedIndex];
+            var curFm = subOpt ? Number(subOpt.getAttribute('data-fm')) : 0;
+            document.getElementById('evalFullMarks').value = curFm > 0 ? curFm : (sub.fullMarks || 100);
             document.getElementById('evalTeacherNote').value = sub.teacherNote || '';
             STATE.evalRows = (sub.entries || []).map(function (e) { return Object.assign({}, e); });
             document.getElementById('evalCancelEditBtn').hidden = false;
@@ -2236,8 +2399,8 @@
             var s = (STATE.syllabusEntries || []).find(function (x) { return x.id === id; });
             if (!s) return;
             document.getElementById('sylId').value = s.id;
-            document.getElementById('sylClass').value = s.className || '';
-            document.getElementById('sylSubject').value = s.subject || '';
+            populateClassSelectTP('sylClass', s.className || '', false, false);
+            cascadeSubjectSelectTP('sylClass', 'sylSubject', s.subject || '', false, false);
             document.getElementById('sylTerm').value = s.examTerm || '';
             document.getElementById('sylPct').value = s.completionPercent || 0;
             document.getElementById('sylChapters').value = s.chapters || '';
@@ -2249,6 +2412,8 @@
         function resetSyllabusForm() {
             document.getElementById('syllabusForm').reset();
             document.getElementById('sylId').value = '';
+            populateClassSelectTP('sylClass', '', false, false);
+            cascadeSubjectSelectTP('sylClass', 'sylSubject', '', false, false);
             document.getElementById('sylFormTitle').textContent = 'বিষয়ভিত্তিক সিলেবাস যুক্ত করুন';
             document.getElementById('sylResetBtn').hidden = true;
         }
@@ -2307,9 +2472,11 @@
             document.getElementById('sugKind').value = sg.kind || 'suggestion';
             document.getElementById('sugTerm').value = sg.examTerm || '';
             document.getElementById('sugTitle').value = sg.title || '';
-            document.getElementById('sugClass').value = sg.className || '';
-            document.getElementById('sugSubject').value = sg.subject || '';
-            document.getElementById('sugMarks').value = sg.totalMarks || '';
+            populateClassSelectTP('sugClass', sg.className || '', false, false);
+            cascadeSubjectSelectTP('sugClass', 'sugSubject', sg.subject || '', false, false, 'sugMarks');
+            if (!document.getElementById('sugMarks').value && sg.totalMarks) {
+                document.getElementById('sugMarks').value = sg.totalMarks;
+            }
             document.getElementById('sugDuration').value = sg.duration || '';
             document.getElementById('sugContent').value = sg.content || '';
             document.getElementById('sugFormTitle').textContent = 'প্রশ্নপত্র / সাজেশন এডিট';
@@ -2319,6 +2486,8 @@
         function resetSuggestionForm() {
             document.getElementById('suggestionForm').reset();
             document.getElementById('sugId').value = '';
+            populateClassSelectTP('sugClass', '', false, false);
+            cascadeSubjectSelectTP('sugClass', 'sugSubject', '', false, false, 'sugMarks');
             document.getElementById('sugFormTitle').textContent = 'প্রশ্নপত্র বা সাজেশন তৈরি';
             document.getElementById('sugResetBtn').hidden = true;
         }
@@ -2516,6 +2685,8 @@
                 });
                 STATE.reminders = data.reminders || [];
                 e.target.reset();
+                populateClassSelectTP('remClass', '', true, false);
+                cascadeSubjectSelectTP('remClass', 'remSubject', '', true, false);
                 document.getElementById('remTime').value = '10:00';
                 renderReminders();
                 renderOverview();

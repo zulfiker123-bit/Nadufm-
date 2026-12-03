@@ -267,8 +267,10 @@ export function getEffectiveClassMap(portal) {
     .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
   const map = {};
   for (const c of sorted) {
+    const cname = String(c.name);
     map[String(c.id)] = {
-      name: String(c.name),
+      name: cname,
+      label: /(?:শ্রেণি|শ্রেণী|বর্ষ)$/.test(cname) ? cname : `${cname} শ্রেণি`,
       gid: String(c.gid || ''),
       order: Number(c.order) || 999,
     };

@@ -2950,12 +2950,16 @@
         };
     }
 
+    function getFirstClassIdClient() {
+        return Object.keys(state.classMap || {})[0] || '';
+    }
+
     const _initCtx = getInitialExamContext();
     let selectedAdminYear = _initCtx.year;
     let selectedAdminExamName = _initCtx.examName;
     let selectedAdminClassId = String(
         (state.results?.exams?.[state.results?.activeExamId]?.classId)
-        || '6'
+        || getFirstClassIdClient()
     );
     let selectedAdminSubject = '__all__';
     function getCurriculumSubjectsForClass(classIdOrName) {
@@ -2981,7 +2985,7 @@
                     : Math.min(fullMarks, basePass);
                 return { ...s, fullMarks, passMarks };
             })
-            .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+            .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
     }
 
     function buildMissingCurriculumSubjectOptions(exam) {
@@ -3045,7 +3049,7 @@
             state.results.activeExamId = matchedInCtx.id;
             return matchedInCtx;
         }
-        return ensureClassExamRecord('6');
+        return ensureClassExamRecord(getFirstClassIdClient());
     }
 
     const SCIENCE_SUBJECT_RE_CLIENT = /পদার্থ|রসায়ন|রসায়ন|জীব\s*বিজ্ঞান|জীববিজ্ঞান|উচ্চতর\s*গণিত|physics|chemistry|biology|higher\s*math/i;
@@ -3596,7 +3600,7 @@
         if (target === 'results') {
             const exam = getActiveExam();
             fd.append('examId', exam.id);
-            fd.append('classId', exam.classId ?? '6');
+            fd.append('classId', exam.classId ?? getFirstClassIdClient());
             fd.append('className', exam.className || '');
             fd.append('examName', exam.examName || 'বার্ষিক পরীক্ষা');
             fd.append('year', exam.year || '২০২৬');
@@ -4000,12 +4004,13 @@
     }
 
     function ensureClassExamRecord(classId) {
-        const cid = String(classId || '6').trim();
+        const firstCid = getFirstClassIdClient();
+        const cid = String(classId || firstCid).trim();
         const year = String(selectedAdminYear || '২০২৬').trim() || '২০২৬';
         const examName = String(selectedAdminExamName || 'বার্ষিক পরীক্ষা').trim() || 'বার্ষিক পরীক্ষা';
         let ex = getExamForClass(cid, year, examName);
         if (ex) return ex;
-        const className = String(state.classMap?.[cid]?.name || 'ষষ্ঠ').trim();
+        const className = String(state.classMap?.[cid]?.name || state.classMap?.[firstCid]?.name || '').trim();
         if (!state.results.exams) state.results.exams = {};
         const baseId = `exam_class_${cid}`;
         const examId = !state.results.exams[baseId] ? baseId : `exam_${cid}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
@@ -4048,7 +4053,7 @@
         const bar = document.getElementById('classSheetTabsBar');
         if (!bar) return;
         const active = getActiveExam();
-        const activeCid = String(active?.classId || selectedAdminClassId || '6');
+        const activeCid = String(active?.classId || selectedAdminClassId || getFirstClassIdClient());
         const entries = Object.entries(state.classMap || {});
         bar.innerHTML = entries.map(([cid, info]) => {
             const ex = getExamForClass(cid);
@@ -4111,7 +4116,7 @@
             && normExamMetaClient(ex.examName, 'বার্ষিক পরীক্ষা') === eKey
         ));
         const curActive = state.results?.exams?.[state.results?.activeExamId];
-        const fallbackCid = (selectedAdminClassId && selectedAdminClassId !== 'auto') ? selectedAdminClassId : (curActive?.classId || '6');
+        const fallbackCid = (selectedAdminClassId && selectedAdminClassId !== 'auto') ? selectedAdminClassId : (curActive?.classId || getFirstClassIdClient());
         const targetCid = preferredClassId || fallbackCid;
         const chosen = matching.find((ex) => String(ex.classId || '') === String(targetCid) && (ex.rows || []).length > 0)
             || matching.find((ex) => Array.isArray(ex.rows) && ex.rows.length > 0)
@@ -4165,14 +4170,14 @@
 
         const year = String(selectedAdminYear || '২০২৬').trim() || '২০২৬';
         const examName = String(selectedAdminExamName || 'বার্ষিক পরীক্ষা').trim() || 'বার্ষিক পরীক্ষা';
-        const cid = String(selectedAdminClassId || document.getElementById('examClassSelect')?.value || '6').trim();
+        const cid = String(selectedAdminClassId || document.getElementById('examClassSelect')?.value || getFirstClassIdClient()).trim();
         const subCfg = getUnifiedSubjectConfig();
 
         if (subCfg.mode === 'single' && !subCfg.name) {
             if (inp) inp.value = '';
-            setUploadStatus('results', 'অনুগ্রহ করে বিষয়ের নাম লিখুন।', 'error');
-            showToast('বিষয়ের নাম লিখুন।', true);
-            document.getElementById('customSubjectNameInput')?.focus();
+            setUploadStatus('results', 'অনুগ্রহ করে বিষয় মোড ড্রপডাউন থেকে বিষয় নির্বাচন করুন।', 'error');
+            showToast('বিষয় নির্বাচন করুন।', true);
+            document.getElementById('examSubjectSelect')?.focus();
             return;
         }
 
@@ -4180,7 +4185,7 @@
         const examId = existing?.id || '';
         const className = cid === 'auto'
             ? 'সকল শ্রেণি'
-            : String(existing?.className || state.classMap?.[cid]?.name || 'ষষ্ঠ').trim();
+            : String(existing?.className || state.classMap?.[cid]?.name || state.classMap?.[getFirstClassIdClient()]?.name || '').trim();
         const autoPubChecked = Boolean(document.getElementById('autoPublishOnUpload')?.checked);
         const shouldPublish = autoPubChecked ? true : (existing && (existing.rows || []).length > 0 ? existing.published !== false : false);
 
@@ -4497,7 +4502,7 @@
     function updateUnifiedUploadTargetLabel() {
         const titleEl = document.getElementById('unifiedUploadTargetTitle');
         const subEl = document.getElementById('unifiedUploadTargetSub');
-        const cid = String(selectedAdminClassId || document.getElementById('examClassSelect')?.value || '6');
+        const cid = String(selectedAdminClassId || document.getElementById('examClassSelect')?.value || getFirstClassIdClient());
         const clsText = cid === 'auto'
             ? 'সব শ্রেণি (Excel-এর শ্রেণি কলাম অনুযায়ী)'
             : formatClassLabelClient(state.classMap?.[cid]?.name, cid);
@@ -4581,7 +4586,7 @@
             }).join('');
             clsSel.innerHTML = clsOpts + '<option value="auto">সব শ্রেণি (Excel-এ শ্রেণি কলাম অনুযায়ী অটো ভাগ)</option>';
             const validOpt = selectedAdminClassId === 'auto' || Boolean(state.classMap?.[selectedAdminClassId]);
-            if (!validOpt) selectedAdminClassId = String(active?.classId || '6');
+            if (!validOpt) selectedAdminClassId = String(active?.classId || getFirstClassIdClient());
             clsSel.value = selectedAdminClassId;
         }
 
@@ -4637,7 +4642,7 @@
     function onExamClassSelectChange() {
         const clsSel = document.getElementById('examClassSelect');
         if (!clsSel) return;
-        selectedAdminClassId = clsSel.value || '6';
+        selectedAdminClassId = clsSel.value || getFirstClassIdClient();
         if (selectedAdminClassId !== 'auto') {
             const ex = ensureClassExamRecord(selectedAdminClassId);
             state.results.activeExamId = ex.id;
@@ -4803,165 +4808,6 @@
         if (!clean) return '';
         const fm = Number(fullMarks) > 0 ? Number(fullMarks) : 100;
         return `${clean} (${fm})${isOptional ? ' (4th)' : ''}`;
-    }
-
-    let pendingThFocusTarget = null;
-
-    function trackResultHeadPointer(event) {
-        const el = event.target && event.target.closest ? event.target.closest('[data-th-col][data-th-field]') : null;
-        if (el && el.dataset) {
-            pendingThFocusTarget = { colIdx: el.dataset.thCol, field: el.dataset.thField };
-        } else {
-            pendingThFocusTarget = null;
-        }
-    }
-
-    function getActiveTableHeadFocus() {
-        if (pendingThFocusTarget) {
-            return pendingThFocusTarget;
-        }
-        const activeEl = document.activeElement;
-        if (activeEl && activeEl.dataset && activeEl.dataset.thCol !== undefined && activeEl.dataset.thField) {
-            return { colIdx: activeEl.dataset.thCol, field: activeEl.dataset.thField };
-        }
-        return null;
-    }
-
-    function syncResultColumnUpdate(nextFocus) {
-        const focusToRestore = pendingThFocusTarget || nextFocus;
-        pendingThFocusTarget = null;
-        markDirty('results', true);
-        renderClassResultUploadGrid();
-        renderResultSubjectsAndMapping();
-        renderResultsTableAndStats();
-        if (focusToRestore) {
-            const target = document.querySelector(`#resultsTableContainer [data-th-col="${focusToRestore.colIdx}"][data-th-field="${focusToRestore.field}"]`);
-            if (target) target.focus();
-        }
-    }
-
-    function applyColLabelMut(col, rawVal) {
-        if (!col) return false;
-        const trimmed = String(rawVal ?? '').trim();
-        if (!trimmed) return false;
-        if (!col.isSubject) {
-            col.label = trimmed;
-        } else {
-            const fmMatch = enNum(trimmed).match(/\((\d+(?:\.\d+)?)\)/);
-            if (fmMatch) {
-                const parsedFm = parseFloat(fmMatch[1]);
-                if (parsedFm >= 5 && parsedFm <= 500) col.fullMarks = parsedFm;
-            }
-            if (/\(\s*(?:4th|৪র্থ|ঐচ্ছিক|optional|opt|অতিরিক্ত|extra)\s*\)/i.test(trimmed)) {
-                col.isOptional = true;
-            }
-            const baseTitle = trimmed.replace(/\s*\([^)]*\)/g, '').trim() || cleanSubTitle(col.label) || trimmed;
-            col.fullMarks = Number(col.fullMarks) > 0 ? Number(col.fullMarks) : 100;
-            col.label = formatSubjectColLabelClient(baseTitle, col.fullMarks, col.isOptional);
-        }
-        return true;
-    }
-
-    function applyColFmMut(col, val) {
-        if (!col) return;
-        const parsed = parseFloat(enNum(String(val ?? '')));
-        const fm = (!Number.isNaN(parsed) && parsed >= 5 && parsed <= 500) ? parsed : 100;
-        col.fullMarks = fm;
-        if (col.isSubject) {
-            const baseTitle = String(col.label || '').replace(/\s*\([^)]*\)/g, '').trim() || cleanSubTitle(col.label) || col.label;
-            col.label = formatSubjectColLabelClient(baseTitle, fm, col.isOptional);
-        }
-    }
-
-    function preserveThChipClick(e) {
-        const ae = document.activeElement;
-        if (ae && ae.dataset && ae.dataset.thCol !== undefined && ae.dataset.thField) {
-            e.preventDefault();
-        }
-    }
-
-    function flushPendingThInput() {
-        const ae = document.activeElement;
-        if (!ae || !ae.dataset || ae.dataset.thCol === undefined || !ae.dataset.thField) return;
-        const exam = getActiveExam();
-        const cIdx = Number(ae.dataset.thCol);
-        const col = exam?.columns?.[cIdx];
-        if (!col) return;
-        if (ae.dataset.thField === 'label') {
-            applyColLabelMut(col, ae.value);
-        } else if (ae.dataset.thField === 'fm') {
-            applyColFmMut(col, ae.value);
-        }
-        ae.dataset.flushed = '1';
-    }
-
-    function updateResultColLabel(idx, rawVal, el) {
-        if (el && el.dataset && el.dataset.flushed === '1') {
-            delete el.dataset.flushed;
-            return;
-        }
-        const exam = getActiveExam();
-        const col = exam.columns[idx];
-        if (!col) return;
-        const nextFocus = getActiveTableHeadFocus();
-        if (!applyColLabelMut(col, rawVal)) {
-            renderResultSubjectsAndMapping();
-            renderResultsTableAndStats();
-            return;
-        }
-        syncResultColumnUpdate(nextFocus);
-    }
-
-    function updateResultColFM(idx, val, el) {
-        if (el && el.dataset && el.dataset.flushed === '1') {
-            delete el.dataset.flushed;
-            return;
-        }
-        const exam = getActiveExam();
-        const col = exam.columns[idx];
-        if (!col) return;
-        const nextFocus = getActiveTableHeadFocus();
-        applyColFmMut(col, val);
-        syncResultColumnUpdate(nextFocus);
-    }
-
-    function toggleResultColOptional(idx, checked) {
-        flushPendingThInput();
-        const exam = getActiveExam();
-        const col = exam.columns[idx];
-        if (!col) return;
-        const nextFocus = getActiveTableHeadFocus();
-        col.isOptional = Boolean(checked);
-        if (col.isSubject) {
-            const baseTitle = String(col.label || '').replace(/\s*\([^)]*\)/g, '').trim() || cleanSubTitle(col.label) || col.label;
-            col.label = formatSubjectColLabelClient(baseTitle, col.fullMarks, col.isOptional);
-        }
-        syncResultColumnUpdate(nextFocus);
-    }
-
-    function toggleResultColSubject(idx) {
-        flushPendingThInput();
-        const exam = getActiveExam();
-        const col = exam.columns[idx];
-        if (!col) return;
-        col.isSubject = !col.isSubject;
-        if (col.isSubject) {
-            const matchFm = enNum(String(col.label || '')).match(/\((\d+(?:\.\d+)?)\)/);
-            const fallbackFm = matchFm ? parseFloat(matchFm[1]) : 100;
-            col.fullMarks = Number(col.fullMarks) > 0 ? Number(col.fullMarks) : (fallbackFm >= 5 && fallbackFm <= 500 ? fallbackFm : 100);
-            const baseTitle = String(col.label || '').replace(/\s*\([^)]*\)/g, '').trim() || col.label;
-            col.label = formatSubjectColLabelClient(baseTitle, col.fullMarks, col.isOptional);
-            if (exam.mapping) {
-                Object.keys(exam.mapping).forEach((mk) => {
-                    if (exam.mapping[mk] === col.key) exam.mapping[mk] = '';
-                });
-            }
-        } else {
-            col.fullMarks = 0;
-            col.isOptional = false;
-            col.label = cleanSubTitle(col.label) || col.label;
-        }
-        syncResultColumnUpdate(null);
     }
 
     function updateResultMapping(fieldKey, colKey) {
@@ -5372,7 +5218,7 @@
         const sel = document.getElementById('resultsTableClassSelect');
         if (!sel) return;
         const active = getActiveExam();
-        const activeCid = String(active?.classId || '6');
+        const activeCid = String(active?.classId || getFirstClassIdClient());
         const entries = Object.entries(state.classMap || {});
         sel.innerHTML = entries.map(([cid, info]) => {
             const ex = getExamForClass(cid);
@@ -5836,13 +5682,13 @@
                                     <th class="${stickyCls}">
                                         <div class="th-col-edit">
                                             <div style="display:flex; align-items:center; justify-content:space-between; gap:4px; width:100%;">
-                                                <span style="font-weight:700; color:#0f172a; font-size:0.82rem;">${esc(cleanSubTitle(c.label))}</span>
+                                                <span style="font-weight:700; color:#ffffff; font-size:0.82rem;">${esc(cleanSubTitle(c.label))}</span>
                                                 <button type="button" class="th-chip-btn" onclick="removeResultSubjectCol(${exam.columns.indexOf(c)})" title="বিষয়টি সরান" aria-label="${esc(cleanSubTitle(c.label))} সরান" style="padding:0 5px;">&times;</button>
                                             </div>
-                                            <div class="th-sub-controls" style="font-size:0.73rem; color:#475569; gap:6px;">
+                                            <div class="th-sub-controls" style="font-size:0.73rem; color:rgba(255,255,255,0.88); gap:6px;">
                                                 <span>পূর্ণমান: ${bnNum(Number(c.fullMarks) || 100)}</span>
                                                 ${c.passMarks ? `<span>· পাশ: ${bnNum(c.passMarks)}</span>` : ''}
-                                                ${c.isOptional ? `<span style="color:#15803d; font-weight:700;">· ৪র্থ</span>` : ''}
+                                                ${c.isOptional ? `<span style="color:#fde047; font-weight:700;">· ৪র্থ</span>` : ''}
                                             </div>
                                         </div>
                                     </th>
@@ -7132,7 +6978,7 @@
         const fRoll = document.getElementById('fRoll').value || '০১';
         const fFather = document.getElementById('fFather').value || 'মোঃ আব্দুর রহমান';
         const fMother = document.getElementById('fMother').value || 'মোছাঃ আমেনা বেগম';
-        const fClass = document.getElementById('fClass').value || 'ষষ্ঠ';
+        const fClass = document.getElementById('fClass').value || (Object.values(state.classMap || {})[0]?.name || '');
         const fSession = document.getElementById('fSession').value || '২০২৫-২০২৬';
         const fDob = document.getElementById('fDob').value || '২০১০-০৫-১২';
         const fReg = document.getElementById('fReg').value || '—';
