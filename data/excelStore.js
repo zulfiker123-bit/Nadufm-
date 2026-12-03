@@ -13,6 +13,7 @@ import {
   shouldAutoCombinePapers,
   pickOptionalSubjectIndex,
 } from './seed.js';
+import { getEffectiveClassMap, getSubjectsForClass } from './portalStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -643,6 +644,99 @@ export function detectResultColumns(columns) {
 
 export function cleanSubjectTitle(label) {
   return String(label || '').replace(/\s*\([^)]*\)/g, '').replace(/\+/g, '').trim();
+}
+
+export function syncExamWithCurriculum(exam, portalStore) {
+  if (!exam || typeof exam !== 'object') return exam;
+  if (!portalStore || typeof portalStore !== 'object') return exam;
+
+  const activeClassMap = getEffectiveClassMap(portalStore);
+  const classId = String(exam.classId || '').trim();
+  const resolvedClassName = (classId && activeClassMap[classId]?.name)
+    ? activeClassMap[classId].name
+    : String(exam.className || '').trim();
+
+  const cfgSubs = getSubjectsForClass(portalStore, classId, resolvedClassName);
+  const allAcademicSubs = Array.isArray(portalStore.academicSubjects) ? portalStore.academicSubjects : [];
+  const allSubById = new Map(allAcademicSubs.map((s) => [String(s.id || ''), s]));
+  const allSubByNorm = new Map(
+    allAcademicSubs.map((s) => [cleanSubjectTitle(s.name).toLowerCase(), s])
+  );
+
+  const cfgById = new Map(cfgSubs.map((s) => [String(s.id || ''), s]));
+  const cfgByNorm = new Map(
+    cfgSubs.map((s) => [cleanSubjectTitle(s.name).toLowerCase(), s])
+  );
+
+  const origCols = Array.isArray(exam.columns) ? exam.columns : [];
+  const nonSubjectCols = origCols.filter((c) => c && !c.isSubject);
+  const origSubjectCols = origCols.filter((c) => c && c.isSubject);
+  const rows = Array.isArray(exam.rows) ? exam.rows : [];
+
+  const seenCfgIds = new Set();
+  const syncedSubjectCols = [];
+
+  for (const col of origSubjectCols) {
+    const colSubId = String(col.subjectId || '').trim();
+    const colNorm = cleanSubjectTitle(col.label).toLowerCase();
+
+    const matchedCfg = (colSubId && cfgById.get(colSubId)) || cfgByNorm.get(colNorm) || null;
+    if (matchedCfg) {
+      seenCfgIds.add(String(matchedCfg.id));
+      const fm = Number(matchedCfg.fullMarks) >= 5 ? Number(matchedCfg.fullMarks) : (Number(col.fullMarks) || 100);
+      const pm = Number(matchedCfg.passMarks) >= 1 ? Number(matchedCfg.passMarks) : Math.ceil((fm * 33) / 100);
+      const isOpt = Boolean(matchedCfg.isOptional);
+      syncedSubjectCols.push({
+        ...col,
+        subjectId: matchedCfg.id,
+        label: `${matchedCfg.name} (${fm})${isOpt ? ' (4th)' : ''}`,
+        isSubject: true,
+        fullMarks: fm,
+        passMarks: pm,
+        isOptional: isOpt,
+      });
+      continue;
+    }
+
+    const knownDisabledSub = (colSubId && allSubById.get(colSubId)) || allSubByNorm.get(colNorm) || null;
+    const hasMarksInRows = rows.some((r) => r && String(r[col.key] ?? '').trim() !== '');
+    if (knownDisabledSub && !hasMarksInRows) {
+      continue;
+    }
+
+    syncedSubjectCols.push(col);
+  }
+
+  const existingKeys = new Set([...nonSubjectCols, ...syncedSubjectCols].map((c) => c.key));
+  for (const sub of cfgSubs) {
+    if (seenCfgIds.has(String(sub.id))) continue;
+    const normSlug = cleanSubjectTitle(sub.name)
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, '_')
+      .replace(/^_+|_+$/g, '') || sub.id;
+    let key = `sub_${normSlug}`;
+    if (existingKeys.has(key)) {
+      key = `sub_${normSlug}_${sub.id}`;
+    }
+    existingKeys.add(key);
+    const fm = Number(sub.fullMarks) >= 5 ? Number(sub.fullMarks) : 100;
+    const pm = Number(sub.passMarks) >= 1 ? Number(sub.passMarks) : Math.ceil((fm * 33) / 100);
+    const isOpt = Boolean(sub.isOptional);
+    syncedSubjectCols.push({
+      key,
+      subjectId: sub.id,
+      label: `${sub.name} (${fm})${isOpt ? ' (4th)' : ''}`,
+      isSubject: true,
+      fullMarks: fm,
+      passMarks: pm,
+      isOptional: isOpt,
+    });
+  }
+
+  return {
+    ...exam,
+    className: resolvedClassName,
+    columns: [...nonSubjectCols, ...syncedSubjectCols],
+  };
 }
 
 const SCIENCE_SUBJECT_RE = /পদার্থ|রসায়ন|রসায়ন|জীব\s*বিজ্ঞান|জীববিজ্ঞান|উচ্চতর\s*গণিত|physics|chemistry|biology|higher\s*math/i;
