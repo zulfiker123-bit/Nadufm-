@@ -588,5 +588,472 @@
       "boys": 62,
       "girls": 48
     }
+  ],
+  "governingBody": {
+    "institutionName": "নলতা আহ্ছানিয়া দারুল উলূম ফাযিল মাদ্রাসা, সাতক্ষীরা।",
+    "tenure": "২৫.০৪.২০২৫ হতে ২৪.০৪.২০২৮ খ্রি: পর্যন্ত (০৩ বছর)।",
+    "members": [
+      {
+        "id": "gb_1",
+        "name": "আলহাজ্ব মোঃ রফিকুল ইসলাম",
+        "designation": "সভাপতি (ভাইস চ্যান্সেলর মহোদয় কর্তৃক মনোনীত)"
+      },
+      {
+        "id": "gb_2",
+        "name": "জনাব মোঃ নজরুল ইসলাম",
+        "designation": "সহ-সভাপতি"
+      },
+      {
+        "id": "gb_3",
+        "name": "জনাব মোঃ নজরুল ইসলাম",
+        "designation": "বিদ্যোৎসাহী প্রতিনিধি (ভাইস চ্যান্সেলর মহোদয় কর্তৃক মনোনীত)"
+      },
+      {
+        "id": "gb_4",
+        "name": "আলহাজ্ব এ, এফ, এম শামছুল হক",
+        "designation": "বিদ্যোৎসাহী প্রতিনিধি (বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড কর্তৃক মনোনীত)"
+      },
+      {
+        "id": "gb_5",
+        "name": "আলহাজ্ব মোঃ ইউনুস",
+        "designation": "বিদ্যোৎসাহী প্রতিনিধি (ডি.জি. কর্তৃক মনোনীত)"
+      },
+      {
+        "id": "gb_6",
+        "name": "জনাব মোঃ রমজান আলী",
+        "designation": "সদস্য (অভিভাবক প্রতিনিধি)"
+      },
+      {
+        "id": "gb_7",
+        "name": "জনাব মোঃ হাবিবুর রহমান",
+        "designation": "সদস্য (অভিভাবক প্রতিনিধি)"
+      },
+      {
+        "id": "gb_8",
+        "name": "জনাব মোঃ আব্দুর রাজ্জাক",
+        "designation": "সদস্য (অভিভাবক প্রতিনিধি)"
+      },
+      {
+        "id": "gb_9",
+        "name": "আলহাজ মো: সাইদুর রহমান",
+        "designation": "প্রতিষ্ঠাতা সদস্য"
+      },
+      {
+        "id": "gb_10",
+        "name": "আলহাজ্ব মো: আব্দুর রাজ্জাক",
+        "designation": "দাতা সদস্য"
+      },
+      {
+        "id": "gb_11",
+        "name": "জনাব মো: ইলিয়াস হোসেন",
+        "designation": "সদস্য (শিক্ষক প্রতিনিধি)"
+      },
+      {
+        "id": "gb_12",
+        "name": "জনাব শুভ্র রেজা",
+        "designation": "সদস্য (শিক্ষক প্রতিনিধি)"
+      },
+      {
+        "id": "gb_13",
+        "name": "জনাব মোঃ মারুফ হোসেন",
+        "designation": "সদস্য (শিক্ষক প্রতিনিধি)"
+      },
+      {
+        "id": "gb_14",
+        "name": "জনাব ডাঃ মোঃ হাবিবুর রহমান",
+        "designation": "সদস্য (চিকিৎসক)"
+      },
+      {
+        "id": "gb_15",
+        "name": "অধ্যক্ষ, নলতা আহছানিয়া দারুল উলূম ফাযিল মাদরাসা",
+        "designation": "সদস্য সচিব (পদাধিকারবলে)"
+      }
+    ]
+  },
+  "galleryIntervalSec": 12,
+  "gallery": [
+    {
+      "id": "gal_1",
+      "imageUrl": "/header.jpg",
+      "caption": "নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা"
+    },
+    {
+      "id": "gal_2",
+      "imageUrl": "/g1.jpg",
+      "caption": "মাদ্রাসা একাডেমিক ভবন ও প্রাঙ্গণ"
+    }
+  ],
+  "academicClasses": [
+    {
+      "id": "1",
+      "name": "প্রথম",
+      "gid": "1997005098",
+      "active": true,
+      "order": 1
+    },
+    {
+      "id": "2",
+      "name": "দ্বিতীয়",
+      "gid": "1134761251",
+      "active": true,
+      "order": 2
+    },
+    {
+      "id": "3",
+      "name": "তৃতীয়",
+      "gid": "1588251736",
+      "active": true,
+      "order": 3
+    },
+    {
+      "id": "4",
+      "name": "চতুর্থ",
+      "gid": "1148542445",
+      "active": true,
+      "order": 4
+    },
+    {
+      "id": "5",
+      "name": "পঞ্চম",
+      "gid": "2018051935",
+      "active": true,
+      "order": 5
+    },
+    {
+      "id": "6",
+      "name": "ষষ্ঠ",
+      "gid": "909549955",
+      "active": true,
+      "order": 6
+    },
+    {
+      "id": "7",
+      "name": "সপ্তম",
+      "gid": "409341475",
+      "active": true,
+      "order": 7
+    },
+    {
+      "id": "8",
+      "name": "অষ্টম",
+      "gid": "795045010",
+      "active": true,
+      "order": 8
+    },
+    {
+      "id": "9",
+      "name": "নবম",
+      "gid": "462582001",
+      "active": true,
+      "order": 9
+    },
+    {
+      "id": "10",
+      "name": "দশম",
+      "gid": "350912957",
+      "active": true,
+      "order": 10
+    },
+    {
+      "id": "11",
+      "name": "আলিম ১ম বর্ষ",
+      "gid": "1289051084",
+      "active": true,
+      "order": 11
+    },
+    {
+      "id": "12",
+      "name": "আলিম ২য় বর্ষ",
+      "gid": "153134693",
+      "active": true,
+      "order": 12
+    },
+    {
+      "id": "fazil_1",
+      "name": "ফাজিল ১ম বর্ষ",
+      "gid": "",
+      "active": true,
+      "order": 13
+    },
+    {
+      "id": "fazil_2",
+      "name": "ফাজিল ২য় বর্ষ",
+      "gid": "",
+      "active": true,
+      "order": 14
+    },
+    {
+      "id": "fazil_3",
+      "name": "ফাজিল ৩য় বর্ষ",
+      "gid": "",
+      "active": true,
+      "order": 15
+    }
+  ],
+  "academicSubjects": [
+    {
+      "id": "sub_2",
+      "name": "হাদিস শরিফ",
+      "code": "102",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 2
+    },
+    {
+      "id": "sub_3",
+      "name": "আকাইদ ও ফিকহ",
+      "code": "103",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 3
+    },
+    {
+      "id": "sub_4",
+      "name": "আরবি ১ম পত্র",
+      "code": "104",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 4
+    },
+    {
+      "id": "sub_5",
+      "name": "আরবি ২য় পত্র",
+      "code": "105",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 5
+    },
+    {
+      "id": "sub_6",
+      "name": "বাংলা ১ম পত্র",
+      "code": "106",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 6
+    },
+    {
+      "id": "sub_7",
+      "name": "বাংলা ২য় পত্র",
+      "code": "107",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 7
+    },
+    {
+      "id": "sub_8",
+      "name": "বাংলা",
+      "code": "108",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 8
+    },
+    {
+      "id": "sub_9",
+      "name": "ইংরেজি ১ম পত্র",
+      "code": "109",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 9
+    },
+    {
+      "id": "sub_10",
+      "name": "ইংরেজি ২য় পত্র",
+      "code": "110",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 10
+    },
+    {
+      "id": "sub_11",
+      "name": "ইংরেজি",
+      "code": "111",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 11
+    },
+    {
+      "id": "sub_12",
+      "name": "গণিত",
+      "code": "112",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 12
+    },
+    {
+      "id": "sub_13",
+      "name": "সাধারণ বিজ্ঞান",
+      "code": "113",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 13
+    },
+    {
+      "id": "sub_14",
+      "name": "ইসলামের ইতিহাস",
+      "code": "114",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 14
+    },
+    {
+      "id": "sub_15",
+      "name": "বাংলাদেশ ও বিশ্বপরিচয়",
+      "code": "115",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 15
+    },
+    {
+      "id": "sub_16",
+      "name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+      "code": "116",
+      "fullMarks": 50,
+      "passMarks": 17,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 16
+    },
+    {
+      "id": "sub_17",
+      "name": "কৃষিশিক্ষা",
+      "code": "117",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": true,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 17
+    },
+    {
+      "id": "sub_18",
+      "name": "গার্হস্থ্য অর্থনীতি",
+      "code": "118",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": true,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 18
+    },
+    {
+      "id": "sub_19",
+      "name": "পদার্থবিজ্ঞান",
+      "code": "119",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 19
+    },
+    {
+      "id": "sub_20",
+      "name": "রসায়ন",
+      "code": "120",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 20
+    },
+    {
+      "id": "sub_21",
+      "name": "জীববিজ্ঞান",
+      "code": "121",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 21
+    },
+    {
+      "id": "sub_22",
+      "name": "উচ্চতর গণিত",
+      "code": "122",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": true,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 22
+    },
+    {
+      "id": "sub_1",
+      "name": "কুরআন মাজিদ ও তাজবিদ",
+      "code": "",
+      "fullMarks": 100,
+      "passMarks": 33,
+      "isOptional": false,
+      "classIds": [],
+      "classFullMarks": {},
+      "active": true,
+      "order": 23
+    }
   ]
 }

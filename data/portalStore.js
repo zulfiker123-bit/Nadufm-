@@ -1,238 +1,135 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { initialNotices, allTeachersAndStaff, classMap as seedClassMap, bnToEnNumber, stripSubjectDecorations } from './seed.js';
+import { initialNotices, allTeachersAndStaff, classMap, bnToEnNumber } from './seed.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const STORE_PATH = path.join(__dirname, 'portal-store.json');
 
-export const DEFAULT_ACADEMIC_CLASSES = Object.entries(seedClassMap).map(([id, info], idx) => ({
-  id: String(id),
-  name: String(info?.name || '').trim(),
-  gid: String(info?.gid || '').trim(),
-  sortOrder: idx + 1,
-  active: true,
-}));
-
-export const DEFAULT_ACADEMIC_SUBJECTS = [
-  { id: 'sub_quran_pri', name: 'কুরআন মাজিদ', code: '101', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 1, active: true, classIds: ['1', '2', '3', '4', '5', '11', '12'], classFullMarks: {} },
-  { id: 'sub_quran_tajwid', name: 'কুরআন মাজিদ ও তাজবিদ', code: '101', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 2, active: true, classIds: ['6', '7', '8', '9', '10'], classFullMarks: {} },
-  { id: 'sub_hadith', name: 'হাদিস শরিফ', code: '102', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 3, active: true, classIds: ['9', '10', '11', '12'], classFullMarks: {} },
-  { id: 'sub_aqaid_fiqh', name: 'আকাইদ ও ফিকহ', code: '103', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 4, active: true, classIds: ['3', '4', '5', '6', '7', '8', '9', '10'], classFullMarks: {} },
-  { id: 'sub_fiqh_1', name: 'আল-ফিকহ ১ম পত্র', code: '203', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 5, active: true, classIds: ['11', '12'], classFullMarks: {} },
-  { id: 'sub_fiqh_2', name: 'আল-ফিকহ ২য় পত্র', code: '204', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 6, active: true, classIds: ['11', '12'], classFullMarks: {} },
-  { id: 'sub_arabic', name: 'আরবি', code: '104', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 7, active: true, classIds: ['1', '2', '3', '4', '5', 'fazil_1', 'fazil_2', 'fazil_3'], classFullMarks: {} },
-  { id: 'sub_arabic_1', name: 'আরবি ১ম পত্র', code: '104', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 8, active: true, classIds: ['6', '7', '8', '9', '10', '11', '12'], classFullMarks: {} },
-  { id: 'sub_arabic_2', name: 'আরবি ২য় পত্র', code: '105', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 9, active: true, classIds: ['6', '7', '8', '9', '10', '11', '12'], classFullMarks: {} },
-  { id: 'sub_bangla', name: 'বাংলা', code: '106', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 10, active: true, classIds: ['1', '2', '3', '4', '5', 'fazil_1', 'fazil_2', 'fazil_3'], classFullMarks: {} },
-  { id: 'sub_bangla_1', name: 'বাংলা ১ম পত্র', code: '106', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 11, active: true, classIds: ['6', '7', '8', '9', '10', '11', '12'], classFullMarks: {} },
-  { id: 'sub_bangla_2', name: 'বাংলা ২য় পত্র', code: '107', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 12, active: true, classIds: ['6', '7', '8', '9', '10', '11', '12'], classFullMarks: {} },
-  { id: 'sub_english', name: 'ইংরেজি', code: '108', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 13, active: true, classIds: ['1', '2', '3', '4', '5', 'fazil_1', 'fazil_2', 'fazil_3'], classFullMarks: {} },
-  { id: 'sub_english_1', name: 'ইংরেজি ১ম পত্র', code: '108', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 14, active: true, classIds: ['6', '7', '8', '9', '10', '11', '12'], classFullMarks: {} },
-  { id: 'sub_english_2', name: 'ইংরেজি ২য় পত্র', code: '109', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 15, active: true, classIds: ['6', '7', '8', '9', '10', '11', '12'], classFullMarks: {} },
-  { id: 'sub_math', name: 'গণিত', code: '110', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 16, active: true, classIds: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], classFullMarks: {} },
-  { id: 'sub_science', name: 'সাধারণ বিজ্ঞান', code: '111', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 17, active: true, classIds: ['6', '7', '8'], classFullMarks: {} },
-  { id: 'sub_bgs', name: 'বাংলাদেশ ও বিশ্বপরিচয়', code: '112', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 18, active: true, classIds: ['6', '7', '8'], classFullMarks: {} },
-  { id: 'sub_ict', name: 'তথ্য ও যোগাযোগ প্রযুক্তি', code: '140', fullMarks: 50, passMarks: 17, isOptional: false, sortOrder: 19, active: true, classIds: ['6', '7', '8', '9', '10', '11', '12'], classFullMarks: { '11': 100, '12': 100 } },
-  { id: 'sub_history', name: 'ইসলামের ইতিহাস', code: '113', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 20, active: true, classIds: ['9', '10', '11', '12', 'fazil_1', 'fazil_2', 'fazil_3'], classFullMarks: {} },
-  { id: 'sub_physics', name: 'পদার্থবিজ্ঞান', code: '130', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 21, active: true, classIds: ['9', '10', '11', '12'], classFullMarks: {} },
-  { id: 'sub_chemistry', name: 'রসায়ন', code: '131', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 22, active: true, classIds: ['9', '10', '11', '12'], classFullMarks: {} },
-  { id: 'sub_biology', name: 'জীববিজ্ঞান', code: '132', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 23, active: true, classIds: ['9', '10', '11', '12'], classFullMarks: {} },
-  { id: 'sub_higher_math', name: 'উচ্চতর গণিত', code: '133', fullMarks: 100, passMarks: 33, isOptional: true, sortOrder: 24, active: true, classIds: ['9', '10', '11', '12'], classFullMarks: {} },
-  { id: 'sub_agri', name: 'কৃষিশিক্ষা', code: '114', fullMarks: 100, passMarks: 33, isOptional: true, sortOrder: 25, active: true, classIds: ['6', '7', '8', '9', '10'], classFullMarks: { '6': 100, '7': 100, '8': 100 } },
-  { id: 'sub_economics', name: 'অর্থনীতি', code: '211', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 26, active: true, classIds: ['11', '12'], classFullMarks: {} },
-  { id: 'sub_civics', name: 'পৌরনীতি', code: '212', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 27, active: true, classIds: ['11', '12'], classFullMarks: {} },
-  { id: 'sub_tafsir_fazil', name: 'উলুমুল কুরআন ও তাফসির', code: '301', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 28, active: true, classIds: ['fazil_1', 'fazil_2', 'fazil_3'], classFullMarks: {} },
-  { id: 'sub_hadith_fazil', name: 'উলুমুল হাদিস ও ফিকহ', code: '302', fullMarks: 100, passMarks: 33, isOptional: false, sortOrder: 29, active: true, classIds: ['fazil_1', 'fazil_2', 'fazil_3'], classFullMarks: {} },
+const DEFAULT_ACADEMIC_SUBJECTS_SEED = [
+  { id: 'sub_quran', name: 'কুরআন মাজিদ ও তাজবিদ', code: '101', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_hadith', name: 'হাদিস শরিফ', code: '102', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_aqaid', name: 'আকাইদ ও ফিকহ', code: '103', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_arabic_1', name: 'আরবি ১ম পত্র', code: '104', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_arabic_2', name: 'আরবি ২য় পত্র', code: '105', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_bangla_1', name: 'বাংলা ১ম পত্র', code: '106', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_bangla_2', name: 'বাংলা ২য় পত্র', code: '107', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_english_1', name: 'ইংরেজি ১ম পত্র', code: '108', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_english_2', name: 'ইংরেজি ২য় পত্র', code: '109', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_math', name: 'গণিত', code: '110', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_science', name: 'সাধারণ বিজ্ঞান', code: '111', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_bgs', name: 'বাংলাদেশ ও বিশ্বপরিচয়', code: '112', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_islam_hist', name: 'ইসলামের ইতিহাস', code: '113', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_ict', name: 'তথ্য ও যোগাযোগ প্রযুক্তি', code: '114', fullMarks: 50, passMarks: 17, isOptional: false },
+  { id: 'sub_physics', name: 'পদার্থবিজ্ঞান', code: '115', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_chemistry', name: 'রসায়ন', code: '116', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_biology', name: 'জীববিজ্ঞান', code: '117', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_agri', name: 'কৃষিশিক্ষা', code: '118', fullMarks: 100, passMarks: 33, isOptional: true },
+  { id: 'sub_home', name: 'গার্হস্থ্য অর্থনীতি', code: '119', fullMarks: 100, passMarks: 33, isOptional: true },
+  { id: 'sub_higher_math', name: 'উচ্চতর গণিত', code: '120', fullMarks: 100, passMarks: 33, isOptional: true },
+  { id: 'sub_economics', name: 'অর্থনীতি', code: '121', fullMarks: 100, passMarks: 33, isOptional: false },
+  { id: 'sub_civics', name: 'পৌরনীতি', code: '122', fullMarks: 100, passMarks: 33, isOptional: false },
 ];
 
-export function normalizeCurriculumSubjectKey(raw) {
-  return bnToEnNumber(stripSubjectDecorations(String(raw || '')))
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(/য়/g, 'য়')
-    .replace(/ী/g, 'ি')
-    .replace(/ূ/g, 'ু')
-    .replace(/[-–—_:.,/]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+export function createDefaultAcademicClasses() {
+  return Object.entries(classMap).map(([id, info], idx) => ({
+    id: String(id),
+    name: String(info?.name || id),
+    gid: String(info?.gid || ''),
+    order: idx + 1,
+    active: true,
+  }));
 }
 
-export function sanitizeAcademicClassItem(raw, fallbackIdx = 0) {
-  const idRaw = String(raw?.id || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
-  const id = idRaw || `cls_${Date.now()}_${fallbackIdx + 1}`;
-  const name = String(raw?.name || '').trim();
-  const gid = String(raw?.gid || '').trim();
-  const sortNum = Number(raw?.sortOrder);
-  const sortOrder = Number.isFinite(sortNum) && sortNum > 0 ? Math.round(sortNum) : fallbackIdx + 1;
-  return {
-    id,
-    name: name || id,
-    gid,
-    sortOrder,
-    active: raw?.active !== false,
-  };
+export function createDefaultAcademicSubjects() {
+  return DEFAULT_ACADEMIC_SUBJECTS_SEED.map((s, idx) => ({
+    id: s.id,
+    name: s.name,
+    code: s.code,
+    fullMarks: s.fullMarks,
+    passMarks: s.passMarks,
+    isOptional: Boolean(s.isOptional),
+    classIds: [],
+    classFullMarks: {},
+    active: true,
+    order: idx + 1,
+  }));
 }
 
-export function sanitizeAcademicSubjectItem(raw, fallbackIdx = 0) {
-  const idRaw = String(raw?.id || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
-  const id = idRaw || `sub_${Date.now()}_${fallbackIdx + 1}`;
-  const name = String(raw?.name || '').trim();
-  const code = String(raw?.code || '').trim();
-  const fmNum = Number(bnToEnNumber(String(raw?.fullMarks ?? '100')));
-  const fullMarks = Number.isFinite(fmNum) && fmNum > 0 ? Math.round(fmNum * 100) / 100 : 100;
-  const pmRaw = Number(bnToEnNumber(String(raw?.passMarks ?? '')));
-  const passMarks = Number.isFinite(pmRaw) && pmRaw > 0
-    ? Math.min(fullMarks, Math.round(pmRaw * 100) / 100)
-    : Math.max(1, Math.round((fullMarks * 33) / 100));
-  const sortNum = Number(raw?.sortOrder);
-  const sortOrder = Number.isFinite(sortNum) && sortNum > 0 ? Math.round(sortNum) : fallbackIdx + 1;
-  const classIds = Array.isArray(raw?.classIds)
-    ? Array.from(new Set(raw.classIds.map((c) => String(c || '').trim()).filter(Boolean)))
-    : [];
-  const rawOverrides = raw?.classFullMarks && typeof raw.classFullMarks === 'object' ? raw.classFullMarks : {};
-  const classFullMarks = {};
-  for (const [cid, val] of Object.entries(rawOverrides)) {
-    const cleanCid = String(cid || '').trim();
-    const num = Number(bnToEnNumber(String(val ?? '')));
-    if (cleanCid && Number.isFinite(num) && num > 0) {
-      classFullMarks[cleanCid] = Math.round(num * 100) / 100;
+function normalizeAcademicClassesList(rawList) {
+  if (!Array.isArray(rawList) || rawList.length === 0) {
+    return createDefaultAcademicClasses();
+  }
+  const seen = new Set();
+  const list = [];
+  rawList.forEach((item, idx) => {
+    if (!item || typeof item !== 'object') return;
+    const id = String(item.id || '').trim();
+    const name = String(item.name || '').trim();
+    if (!id || !name || seen.has(id)) return;
+    seen.add(id);
+    const orderNum = Number(item.order);
+    list.push({
+      id,
+      name,
+      gid: String(item.gid || '').trim(),
+      order: Number.isFinite(orderNum) && orderNum > 0 ? orderNum : idx + 1,
+      active: item.active !== false,
+    });
+  });
+  return (list.length ? list : createDefaultAcademicClasses())
+    .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+}
+
+function normalizeAcademicSubjectsList(rawList) {
+  if (!Array.isArray(rawList) || rawList.length === 0) {
+    return createDefaultAcademicSubjects();
+  }
+  const seen = new Set();
+  const list = [];
+  rawList.forEach((item, idx) => {
+    if (!item || typeof item !== 'object') return;
+    const name = String(item.name || '').trim();
+    if (!name) return;
+    let id = String(item.id || '').trim();
+    if (!id || seen.has(id)) {
+      id = `sub_${idx + 1}`;
     }
-  }
-  return {
-    id,
-    name: name || id,
-    code,
-    fullMarks,
-    passMarks,
-    isOptional: Boolean(raw?.isOptional),
-    sortOrder,
-    active: raw?.active !== false,
-    classIds,
-    classFullMarks,
-  };
-}
-
-export function getAllAcademicClasses(portalStore) {
-  const list = Array.isArray(portalStore?.academicClasses) && portalStore.academicClasses.length > 0
-    ? portalStore.academicClasses
-    : DEFAULT_ACADEMIC_CLASSES;
-  return list
-    .map((c, idx) => sanitizeAcademicClassItem(c, idx))
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-}
-
-export function getActiveAcademicClasses(portalStore) {
-  return getAllAcademicClasses(portalStore).filter((c) => c.active !== false);
-}
-
-export function getEffectiveClassMap(portalStore) {
-  const map = {};
-  for (const cls of getActiveAcademicClasses(portalStore)) {
-    map[cls.id] = {
-      name: cls.name,
-      gid: cls.gid || '',
-      sortOrder: cls.sortOrder,
-    };
-  }
-  return map;
-}
-
-export function resolveAcademicClass(portalStore, classIdOrName, { includeInactive = false } = {}) {
-  const raw = String(classIdOrName ?? '').trim();
-  if (!raw) return null;
-  const list = includeInactive ? getAllAcademicClasses(portalStore) : getActiveAcademicClasses(portalStore);
-  const directId = list.find((c) => c.id === raw);
-  if (directId) return directId;
-
-  const cleaned = bnToEnNumber(
-    raw
-      .replace(/শ্রেণি|শ্রেণী|class/gi, '')
-      .replace(/[()]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-  ).toLowerCase();
-
-  for (const c of list) {
-    const cname = bnToEnNumber(
-      String(c.name || '')
-        .replace(/শ্রেণি|শ্রেণী|class/gi, '')
-        .replace(/[()]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-    ).toLowerCase();
-    if (c.id.toLowerCase() === cleaned || cname === cleaned) {
-      return c;
+    seen.add(id);
+    const fmRaw = Number(bnToEnNumber(String(item.fullMarks ?? '100')));
+    const fullMarks = Number.isFinite(fmRaw) && fmRaw >= 5 && fmRaw <= 500 ? Math.round(fmRaw) : 100;
+    const pmRaw = Number(bnToEnNumber(String(item.passMarks ?? Math.ceil((fullMarks * 33) / 100))));
+    const passMarks = Number.isFinite(pmRaw) && pmRaw >= 1 && pmRaw <= fullMarks
+      ? Math.round(pmRaw)
+      : Math.ceil((fullMarks * 33) / 100);
+    const classIds = Array.isArray(item.classIds)
+      ? Array.from(new Set(item.classIds.map((c) => String(c || '').trim()).filter(Boolean)))
+      : [];
+    const rawCfm = item.classFullMarks && typeof item.classFullMarks === 'object' ? item.classFullMarks : {};
+    const classFullMarks = {};
+    for (const [cid, val] of Object.entries(rawCfm)) {
+      const n = Number(bnToEnNumber(String(val)));
+      if (Number.isFinite(n) && n >= 5 && n <= 500) {
+        classFullMarks[String(cid).trim()] = Math.round(n);
+      }
     }
-  }
-  return null;
-}
-
-export function getAllAcademicSubjects(portalStore) {
-  const list = Array.isArray(portalStore?.academicSubjects)
-    ? portalStore.academicSubjects
-    : DEFAULT_ACADEMIC_SUBJECTS;
-  return list
-    .map((s, idx) => sanitizeAcademicSubjectItem(s, idx))
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-}
-
-export function getActiveAcademicSubjects(portalStore) {
-  return getAllAcademicSubjects(portalStore).filter((s) => s.active !== false);
-}
-
-export function getEffectiveSubjectMarksForClass(subject, classId = '') {
-  const baseFm = Number(subject?.fullMarks) > 0 ? Number(subject.fullMarks) : 100;
-  const cid = String(classId || '').trim();
-  const overrideFm = cid && Number(subject?.classFullMarks?.[cid]) > 0
-    ? Number(subject.classFullMarks[cid])
-    : 0;
-  const fullMarks = overrideFm > 0 ? overrideFm : baseFm;
-  const basePass = Number(subject?.passMarks) > 0 ? Number(subject.passMarks) : Math.max(1, Math.round((baseFm * 33) / 100));
-  const passMarks = overrideFm > 0 && baseFm > 0
-    ? Math.max(1, Math.min(fullMarks, Math.round((basePass / baseFm) * fullMarks)))
-    : Math.min(fullMarks, basePass);
-  return { fullMarks, passMarks };
-}
-
-export function getSubjectsForClass(portalStore, classIdOrName = '') {
-  const activeSubjects = getActiveAcademicSubjects(portalStore);
-  const resolvedCls = classIdOrName ? resolveAcademicClass(portalStore, classIdOrName) : null;
-  const cid = resolvedCls ? resolvedCls.id : String(classIdOrName || '').trim();
-
-  if (classIdOrName && !resolvedCls) {
-    // Unknown or inactive class has no active curriculum subjects if classes exist
-    return [];
-  }
-
-  return activeSubjects
-    .filter((sub) => !cid || !sub.classIds.length || sub.classIds.includes(cid))
-    .map((sub) => {
-      const { fullMarks, passMarks } = getEffectiveSubjectMarksForClass(sub, cid);
-      return {
-        ...sub,
-        fullMarks,
-        passMarks,
-      };
-    })
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-}
-
-export function findCurriculumSubject(portalStore, rawNameOrId, classIdOrName = '') {
-  const targetRaw = String(rawNameOrId || '').trim();
-  if (!targetRaw) return null;
-  const pool = classIdOrName
-    ? getSubjectsForClass(portalStore, classIdOrName)
-    : getActiveAcademicSubjects(portalStore);
-
-  const byId = pool.find((s) => s.id === targetRaw);
-  if (byId) return byId;
-
-  const targetNorm = normalizeCurriculumSubjectKey(targetRaw);
-  if (!targetNorm) return null;
-
-  return pool.find((s) => normalizeCurriculumSubjectKey(s.name) === targetNorm) || null;
+    const orderNum = Number(item.order);
+    list.push({
+      id,
+      name,
+      code: String(item.code || '').trim().slice(0, 30),
+      fullMarks,
+      passMarks,
+      isOptional: Boolean(item.isOptional),
+      classIds,
+      classFullMarks,
+      active: item.active !== false,
+      order: Number.isFinite(orderNum) && orderNum > 0 ? orderNum : idx + 1,
+    });
+  });
+  return (list.length ? list : createDefaultAcademicSubjects())
+    .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
 }
 
 function createDefaultPortalStore() {
@@ -250,39 +147,33 @@ function createDefaultPortalStore() {
       showInCarousel: true,
     })),
     admissions: [],
-    academicClasses: DEFAULT_ACADEMIC_CLASSES.map((c) => ({ ...c })),
-    academicSubjects: DEFAULT_ACADEMIC_SUBJECTS.map((s) => ({
-      ...s,
-      classIds: [...s.classIds],
-      classFullMarks: { ...s.classFullMarks },
-    })),
     routines: [
-      { id: 'r_1', className: 'প্রথম', day: 'রবিবার - বৃহস্পতিবার', time: '১০:০০ - ১০:৪৫', subject: 'কুরআন মাজিদ', teacher: 'মাও: গোলাম রব্বানী', room: 'ভবন-১' },
-      { id: 'r_2', className: 'ষষ্ঠ', day: 'রবিবার - বৃহস্পতিবার', time: '১০:৪৫ - ১১:৩০', subject: 'আরবি ১ম পত্র', teacher: 'মাও: রফিকুল ইসলাম', room: 'কক্ষ-১০৪' },
-      { id: 'r_3', className: 'আলিম ১ম বর্ষ', day: 'রবিবার - বৃহস্পতিবার', time: '১১:৩০ - ১২:১৫', subject: 'বাংলা ১ম পত্র', teacher: 'শিরিনা আক্তার', room: 'কক্ষ-২০২' },
-      { id: 'r_4', className: 'ফাজিল ১ম বর্ষ', day: 'রবিবার - বৃহস্পতিবার', time: '১২:১৫ - ০১:০০', subject: 'উলুমুল হাদিস ও ফিকহ', teacher: 'অধ্যক্ষ মোহাম্মদ রমিজ উদ্দীন', room: 'ফাজিল হল' },
+      { id: 'r_1', className: 'ইবতেদায়ী (১ম - ৫ম)', day: 'রবিবার - বৃহস্পতিবার', time: '১০:০০ - ১০:৪৫', subject: 'কুরআন মাজিদ ও তাজবিদ', teacher: 'মাও: গোলাম রব্বানী', room: 'ভবন-১' },
+      { id: 'r_2', className: 'দাখিল (৬ষ্ঠ - ১০ম)', day: 'রবিবার - বৃহস্পতিবার', time: '১০:৪৫ - ১১:৩০', subject: 'আরবি ১ম ও ২য় পত্র', teacher: 'মাও: রফিকুল ইসলাম', room: 'কক্ষ-১০৪' },
+      { id: 'r_3', className: 'আলিম (১ম ও ২য় বর্ষ)', day: 'রবিবার - বৃহস্পতিবার', time: '১১:৩০ - ১২:১৫', subject: 'বাংলা ও ইংরেজি', teacher: 'শিরিনা আক্তার / শুভ্র রেজা', room: 'কক্ষ-২০২' },
+      { id: 'r_4', className: 'ফাজিল (স্নাতক)', day: 'রবিবার - বৃহস্পতিবার', time: '১২:১৫ - ০১:০০', subject: 'আল-ফিকহ ও উসুলুল ফিকহ', teacher: 'অধ্যক্ষ মোহাম্মদ রমিজ উদ্দীন', room: 'ফাজিল হল' },
     ],
     syllabus: [
-      { id: 's_1', className: 'পঞ্চম', examTerm: 'বার্ষিক পরীক্ষা ২০২৬', subject: 'কুরআন মাজিদ, আরবি, বাংলা, ইংরেজি, গণিত', topics: 'বোর্ড নির্ধারিত সম্পূর্ণ পাঠ্যবই (১ম থেকে শেষ অধ্যায়)', note: 'মৌখিক ও লিখিত মূল্যায়ন' },
-      { id: 's_2', className: 'দশম', examTerm: 'বার্ষিক / নির্বাচনী ২০২৬', subject: 'কুরআন মাজিদ ও তাজবিদ, হাদিস শরিফ, আকাইদ ও ফিকহ, আরবি ১ম পত্র, বাংলা ১ম পত্র, ইংরেজি ১ম পত্র, গণিত', topics: 'বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড (BMEB) ও NCTB নির্ধারিত সিলেবাস', note: 'সৃজনশীল ও বহুনির্বাচনি' },
-      { id: 's_3', className: 'আলিম ১ম বর্ষ', examTerm: 'বোর্ড ও বিশ্ববিদ্যালয় ২০২৬', subject: 'সকল আবশ্যিক ও ঐচ্ছিক বিষয়', topics: 'BMEB এবং ইসলামি আরবি বিশ্ববিদ্যালয় (IAU) অনুমোদিত পাঠ্যক্রম', note: 'ব্যবহারিক ও ইনকোর্সসহ' },
+      { id: 's_1', className: 'ইবতেদায়ী (১ম - ৫ম)', examTerm: 'বার্ষিক পরীক্ষা ২০২৬', subject: 'কুরআন, আরবি, বাংলা, ইংরেজি, গণিত', topics: 'বোর্ড নির্ধারিত সম্পূর্ণ পাঠ্যবই (১ম থেকে শেষ অধ্যায়)', note: 'মৌখিক ও লিখিত মূল্যায়ন' },
+      { id: 's_2', className: 'দাখিল (ষষ্ঠ - দশম)', examTerm: 'বার্ষিক / নির্বাচনী ২০২৬', subject: 'কুরআন, হাদিস, আকাইদ, আরবি, বাংলা, ইংরেজি, গণিত, বিজ্ঞান', topics: 'বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড (BMEB) ও NCTB নির্ধারিত সিলেবাস', note: 'সৃজনশীল ও বহুনির্বাচনি' },
+      { id: 's_3', className: 'আলিম ও ফাজিল', examTerm: 'বোর্ড ও বিশ্ববিদ্যালয় ২০২৬', subject: 'সকল আবশ্যিক ও ঐচ্ছিক বিষয়', topics: 'BMED এবং ইসলামি আরবি বিশ্ববিদ্যালয় (IAU) অনুমোদিত পাঠ্যক্রম', note: 'ব্যবহারিক ও ইনকোর্সসহ' },
     ],
     fees: [
-      { id: 'f_1', className: 'প্রথম', feeTitle: 'মাসিক বেতন ও সেশন ফি', amount: '৩০০', period: 'মাসিক', note: 'অফিস কক্ষ / নির্ধারিত রশিদে পরিশোধযোগ্য' },
-      { id: 'f_2', className: 'ষষ্ঠ', feeTitle: 'মাসিক টিউশন ফি', amount: '৪০০', period: 'মাসিক', note: 'মাসের ১০ তারিখের মধ্যে পরিশোধযোগ্য' },
-      { id: 'f_3', className: 'নবম', feeTitle: 'টিউশন ও পরীক্ষা ফি', amount: '৫০০', period: 'মাসিক', note: 'বোর্ড রেজিস্ট্রেশন ও ফরম ফিলাপ পৃথক' },
-      { id: 'f_4', className: 'আলিম ১ম বর্ষ', feeTitle: 'টিউশন ও সেশন ফি', amount: '৬০০', period: 'মাসিক', note: 'উপবৃত্তিপ্রাপ্ত শিক্ষার্থীদের নিয়ম অনুযায়ী ছাড় প্রযোজ্য' },
+      { id: 'f_1', className: 'ইবতেদায়ী (১ম - ৫ম)', feeTitle: 'মাসিক বেতন ও সেশন ফি', amount: '৩০০', period: 'মাসিক', note: 'অফিস কক্ষ / নির্ধারিত রশিদে পরিশোধযোগ্য' },
+      { id: 'f_2', className: 'দাখিল (৬ষ্ঠ - ৮ম)', feeTitle: 'মাসিক টিউশন ফি', amount: '৪০০', period: 'মাসিক', note: 'মাসের ১০ তারিখের মধ্যে পরিশোধযোগ্য' },
+      { id: 'f_3', className: 'দাখিল (৯ম - ১০ম)', feeTitle: 'টিউশন ও পরীক্ষা ফি', amount: '৫০০', period: 'মাসিক', note: 'বোর্ড রেজিস্ট্রেশন ও ফরম ফিলাপ পৃথক' },
+      { id: 'f_4', className: 'আলিম ও ফাজিল', feeTitle: 'টিউশন ও সেশন ফি', amount: '৬০০', period: 'মাসিক', note: 'উপবৃত্তিপ্রাপ্ত শিক্ষার্থীদের নিয়ম অনুযায়ী ছাড় প্রযোজ্য' },
     ],
     registrations: [
-      { id: 'reg_1', className: 'নবম', examYear: '২০২৬', deadline: 'চলমান (অফিস নোটিশ অনুযায়ী)', feeAmount: 'বোর্ড নির্ধারিত ফি', instructions: 'জন্ম নিবন্ধন, পূর্ববর্তী পাসের নম্বরপত্র ও ২ কপি পাসপোর্ট ছবি অফিস কক্ষে জমা দিন।' },
+      { id: 'reg_1', className: 'দাখিল (অষ্টম ও নবম শ্রেণি)', examYear: '২০২৬', deadline: 'চলমান (অফিস নোটিশ অনুযায়ী)', feeAmount: 'বোর্ড নির্ধারিত ফি', instructions: 'জন্ম নিবন্ধন, পূর্ববর্তী পাসের নম্বরপত্র ও ২ কপি পাসপোর্ট ছবি অফিস কক্ষে জমা দিন।' },
       { id: 'reg_2', className: 'আলিম ১ম বর্ষ', examYear: '২০২৬-২০২৭', deadline: 'চলমান', feeAmount: 'বোর্ড নির্ধারিত ফি', instructions: 'দাখিল মূল নম্বরপত্র, প্রশংসাপত্র ও অনলাইন e-SIF ফরম জমা দিতে হবে।' },
     ],
     studentStats: [
-      { id: 'st_1', className: 'প্রথম', boys: 45, girls: 40 },
-      { id: 'st_2', className: 'ষষ্ঠ', boys: 68, girls: 62 },
-      { id: 'st_3', className: 'নবম', boys: 52, girls: 48 },
-      { id: 'st_4', className: 'আলিম ১ম বর্ষ', boys: 44, girls: 36 },
-      { id: 'st_5', className: 'ফাজিল ১ম বর্ষ', boys: 32, girls: 28 },
+      { id: 'st_1', className: 'ইবতেদায়ী (১ম - ৫ম)', boys: 145, girls: 130 },
+      { id: 'st_2', className: 'দাখিল (৬ষ্ঠ - ৮ম)', boys: 168, girls: 152 },
+      { id: 'st_3', className: 'দাখিল (৯ম - ১০ম)', boys: 112, girls: 98 },
+      { id: 'st_4', className: 'আলিম (১ম ও ২য় বর্ষ)', boys: 84, girls: 76 },
+      { id: 'st_5', className: 'ফাজিল (স্নাতক)', boys: 62, girls: 48 },
     ],
     governingBody: {
       institutionName: 'নলতা আহ্ছানিয়া দারুল উলূম ফাযিল মাদ্রাসা, সাতক্ষীরা।',
@@ -310,6 +201,8 @@ function createDefaultPortalStore() {
       { id: 'gal_1', imageUrl: '/header.jpg', caption: 'নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা' },
       { id: 'gal_2', imageUrl: '/g1.jpg', caption: 'মাদ্রাসা একাডেমিক ভবন ও প্রাঙ্গণ' },
     ],
+    academicClasses: createDefaultAcademicClasses(),
+    academicSubjects: createDefaultAcademicSubjects(),
   };
 }
 
@@ -339,18 +232,10 @@ export function loadPortalStore() {
     const galleryIntervalSec = Number.isFinite(parsedInterval) && parsedInterval >= 10 && parsedInterval <= 20
       ? parsedInterval
       : defaults.galleryIntervalSec;
-    const academicClasses = Array.isArray(parsed.academicClasses) && parsed.academicClasses.length > 0
-      ? parsed.academicClasses.map((c, i) => sanitizeAcademicClassItem(c, i))
-      : defaults.academicClasses;
-    const academicSubjects = Array.isArray(parsed.academicSubjects)
-      ? parsed.academicSubjects.map((s, i) => sanitizeAcademicSubjectItem(s, i))
-      : defaults.academicSubjects;
     return {
       notices: Array.isArray(parsed.notices) ? parsed.notices : defaults.notices,
       teachers: Array.isArray(parsed.teachers) ? parsed.teachers : defaults.teachers,
       admissions: Array.isArray(parsed.admissions) ? parsed.admissions : defaults.admissions,
-      academicClasses,
-      academicSubjects,
       routines: Array.isArray(parsed.routines) ? parsed.routines : defaults.routines,
       syllabus: Array.isArray(parsed.syllabus) ? parsed.syllabus : defaults.syllabus,
       fees: Array.isArray(parsed.fees) ? parsed.fees : defaults.fees,
@@ -359,6 +244,8 @@ export function loadPortalStore() {
       governingBody,
       galleryIntervalSec,
       gallery: Array.isArray(parsed.gallery) && parsed.gallery.length > 0 ? parsed.gallery : defaults.gallery,
+      academicClasses: normalizeAcademicClassesList(parsed.academicClasses),
+      academicSubjects: normalizeAcademicSubjectsList(parsed.academicSubjects),
     };
   } catch (err) {
     console.warn('Could not read portal store, resetting defaults:', err.message);
@@ -368,4 +255,85 @@ export function loadPortalStore() {
 
 export function savePortalStore(data) {
   fs.writeFileSync(STORE_PATH, JSON.stringify(data, null, 2), 'utf8');
+}
+
+export function getEffectiveClassMap(portal) {
+  const classes = Array.isArray(portal?.academicClasses) && portal.academicClasses.length > 0
+    ? portal.academicClasses
+    : createDefaultAcademicClasses();
+  const sorted = classes
+    .filter((c) => c && c.active !== false && String(c.id || '').trim() && String(c.name || '').trim())
+    .slice()
+    .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+  const map = {};
+  for (const c of sorted) {
+    map[String(c.id)] = {
+      name: String(c.name),
+      gid: String(c.gid || ''),
+      order: Number(c.order) || 999,
+    };
+  }
+  return map;
+}
+
+export function getActiveAcademicSubjects(portal) {
+  const subjects = Array.isArray(portal?.academicSubjects) && portal.academicSubjects.length > 0
+    ? portal.academicSubjects
+    : createDefaultAcademicSubjects();
+  return subjects
+    .filter((s) => s && s.active !== false && String(s.name || '').trim())
+    .slice()
+    .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+}
+
+function normClassNameToken(raw) {
+  return bnToEnNumber(String(raw || ''))
+    .normalize('NFC')
+    .replace(/য়/g, 'য়')
+    .replace(/শ্রেণি|শ্রেণী/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+export function getSubjectsForClass(portal, classId, className = '') {
+  const classes = Array.isArray(portal?.academicClasses) && portal.academicClasses.length > 0
+    ? portal.academicClasses
+    : createDefaultAcademicClasses();
+  let cid = String(classId || '').trim();
+  if (!cid || !classes.some((c) => String(c.id) === cid)) {
+    const targetName = normClassNameToken(className || classId);
+    if (targetName) {
+      const matchedClass = classes.find((c) => {
+        const cn = normClassNameToken(c.name);
+        return cn === targetName || normClassNameToken(c.id) === targetName;
+      });
+      if (matchedClass) cid = String(matchedClass.id);
+    }
+  }
+
+  const activeSubjects = getActiveAcademicSubjects(portal);
+  return activeSubjects
+    .filter((s) => {
+      const cids = Array.isArray(s.classIds) ? s.classIds.map((x) => String(x || '').trim()).filter(Boolean) : [];
+      if (!cid || cid === 'auto' || cids.length === 0) return true;
+      return cids.includes(cid);
+    })
+    .map((s) => {
+      const overrideFm = (cid && s.classFullMarks && Number(s.classFullMarks[cid]) >= 5)
+        ? Math.round(Number(s.classFullMarks[cid]))
+        : null;
+      const baseFm = Number(s.fullMarks) >= 5 ? Math.round(Number(s.fullMarks)) : 100;
+      const fullMarks = overrideFm || baseFm;
+      const passMarks = overrideFm
+        ? Math.max(1, Math.min(fullMarks, Math.ceil((fullMarks * 33) / 100)))
+        : (Number(s.passMarks) >= 1 && Number(s.passMarks) <= fullMarks
+            ? Math.round(Number(s.passMarks))
+            : Math.ceil((fullMarks * 33) / 100));
+      return {
+        ...s,
+        fullMarks,
+        passMarks,
+      };
+    });
 }
