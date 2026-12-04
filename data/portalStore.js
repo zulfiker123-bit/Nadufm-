@@ -1,11 +1,89 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { initialNotices, allTeachersAndStaff, classMap as staticClassMap, bnToEnNumber } from './seed.js';
+import { initialNotices, allTeachersAndStaff, classMap as staticClassMap, bnToEnNumber, convertToBengali } from './seed.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const STORE_PATH = path.join(__dirname, 'portal-store.json');
+
+export function createDefaultAcademicYears() {
+  const curEn = new Date().getFullYear();
+  const baseKeys = new Set(['2026', '2027']);
+  if (curEn >= 2024 && curEn <= 2099) {
+    baseKeys.add(String(curEn));
+    baseKeys.add(String(curEn + 1));
+  }
+  const currentKey = curEn >= 2026 && curEn <= 2099 ? String(curEn) : '2026';
+  return Array.from(baseKeys)
+    .sort((a, b) => Number(b) - Number(a))
+    .map((key) => ({
+      key,
+      label: convertToBengali(key),
+      active: true,
+      isCurrent: key === currentKey,
+    }));
+}
+
+export function normalizeCurriculumYear(raw) {
+  const rawStr = typeof raw === 'object' && raw !== null
+    ? (raw.key || raw.label || raw.year || '')
+    : (raw ?? '');
+  const digitsMatch = bnToEnNumber(String(rawStr).trim()).match(/(?:19|20)\d{2}/);
+  if (!digitsMatch) return null;
+  const key = digitsMatch[0];
+  const num = Number.parseInt(key, 10);
+  if (Number.isNaN(num) || num < 1990 || num > 2099) return null;
+  return {
+    key,
+    label: convertToBengali(key),
+    active: typeof raw === 'object' && raw !== null ? raw.active !== false : true,
+    isCurrent: typeof raw === 'object' && raw !== null ? Boolean(raw.isCurrent) : false,
+  };
+}
+
+export function getActiveAcademicYears(portal) {
+  const list = Array.isArray(portal?.academicYears) && portal.academicYears.length > 0
+    ? portal.academicYears
+    : createDefaultAcademicYears();
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    const norm = normalizeCurriculumYear(item);
+    if (!norm || norm.active === false || seen.has(norm.key)) continue;
+    seen.add(norm.key);
+    out.push(norm);
+  }
+  if (out.length === 0) return createDefaultAcademicYears();
+  return out.sort((a, b) => Number(b.key) - Number(a.key));
+}
+
+export function getCurrentAcademicYear(portal) {
+  const active = getActiveAcademicYears(portal);
+  return active.find((y) => y.isCurrent) || active.find((y) => y.key === '2026') || active[0];
+}
+
+export function ensureAcademicYearInPortal(portal, rawYear) {
+  if (!portal || typeof portal !== 'object') return false;
+  const norm = normalizeCurriculumYear(rawYear);
+  if (!norm) return false;
+  const list = Array.isArray(portal.academicYears) && portal.academicYears.length > 0
+    ? portal.academicYears.map((y) => normalizeCurriculumYear(y)).filter(Boolean)
+    : createDefaultAcademicYears();
+  const existingIdx = list.findIndex((y) => y.key === norm.key);
+  if (existingIdx !== -1) {
+    if (list[existingIdx].active === false) {
+      list[existingIdx] = { ...list[existingIdx], active: true };
+      portal.academicYears = list.sort((a, b) => Number(b.key) - Number(a.key));
+      return true;
+    }
+    portal.academicYears = list.sort((a, b) => Number(b.key) - Number(a.key));
+    return false;
+  }
+  list.push({ key: norm.key, label: norm.label, active: true, isCurrent: false });
+  portal.academicYears = list.sort((a, b) => Number(b.key) - Number(a.key));
+  return true;
+}
 
 export function createDefaultAcademicClasses() {
   return Object.entries(staticClassMap).map(([id, info], idx) => ({
@@ -269,6 +347,7 @@ function createDefaultPortalStore() {
     ],
     academicClasses: createDefaultAcademicClasses(),
     academicSubjects: createDefaultAcademicSubjects(),
+    academicYears: createDefaultAcademicYears(),
   };
 }
 
@@ -316,6 +395,9 @@ export function loadPortalStore() {
       academicSubjects: Array.isArray(parsed.academicSubjects)
         ? parsed.academicSubjects.map((s, idx) => normalizeCurriculumSubject(s, idx))
         : defaults.academicSubjects,
+      academicYears: Array.isArray(parsed.academicYears) && parsed.academicYears.length > 0
+        ? parsed.academicYears.map((y) => normalizeCurriculumYear(y)).filter(Boolean).sort((a, b) => Number(b.key) - Number(a.key))
+        : defaults.academicYears,
     };
   } catch (err) {
     console.warn('Could not read portal store, resetting defaults:', err.message);

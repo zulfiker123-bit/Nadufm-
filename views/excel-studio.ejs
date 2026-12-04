@@ -2910,6 +2910,7 @@
                 classMap: state.classMap,
                 academicClasses: state.academicClasses,
                 academicSubjects: state.academicSubjects,
+                academicYears: state.academicYears,
             });
         }
     }
@@ -2922,6 +2923,7 @@
         if (newState.classMap) state.classMap = newState.classMap;
         if (Array.isArray(newState.academicClasses)) state.academicClasses = newState.academicClasses;
         if (Array.isArray(newState.academicSubjects)) state.academicSubjects = newState.academicSubjects;
+        if (Array.isArray(newState.academicYears)) state.academicYears = newState.academicYears;
         if (Array.isArray(newState.backups)) state.backups = newState.backups;
         markDirty('students', false);
         markDirty('results', false);
@@ -4544,8 +4546,19 @@
         // 1. Year select
         const yearSel = document.getElementById('examYearSelect');
         const yearInp = document.getElementById('examYearInput');
+        const centralYears = Array.isArray(state.academicYears)
+            ? state.academicYears
+                .filter((y) => y && y.active !== false)
+                .map((y) => String(y.label || bnNum(y.key || '')).trim())
+                .filter(Boolean)
+            : [];
         const storedYears = Object.values(state.results?.exams || {}).map((e) => String(e.year || '').trim()).filter(Boolean);
-        const yearOptions = Array.from(new Set([...DEFAULT_EXAM_YEARS, ...storedYears]));
+        const yearOptMap = new Map();
+        [...centralYears, ...DEFAULT_EXAM_YEARS, ...storedYears].forEach((y) => {
+            const k = normExamMetaClient(y);
+            if (k && !yearOptMap.has(k)) yearOptMap.set(k, y);
+        });
+        const yearOptions = Array.from(yearOptMap.values()).sort((a, b) => (parseInt(enNum(b), 10) || 0) - (parseInt(enNum(a), 10) || 0));
         if (yearSel) {
             const matchedYear = yearOptions.find((y) => normExamMetaClient(y) === normExamMetaClient(selectedAdminYear));
             yearSel.innerHTML = yearOptions.map((y) => `<option value="${esc(y)}">${esc(y)}</option>`).join('')
@@ -7581,6 +7594,7 @@
                     if (snap.classMap) state.classMap = snap.classMap;
                     if (Array.isArray(snap.academicClasses)) state.academicClasses = snap.academicClasses;
                     if (Array.isArray(snap.academicSubjects)) state.academicSubjects = snap.academicSubjects;
+                    if (Array.isArray(snap.academicYears)) state.academicYears = snap.academicYears;
                     renderAll();
                 }
             }

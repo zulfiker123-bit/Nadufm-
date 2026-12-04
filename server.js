@@ -35,8 +35,12 @@ import {
   savePortalStore,
   normalizeCurriculumClass,
   normalizeCurriculumSubject,
+  normalizeCurriculumYear,
   getActiveAcademicClasses,
   getActiveAcademicSubjects,
+  getActiveAcademicYears,
+  getCurrentAcademicYear,
+  ensureAcademicYearInPortal,
   buildDynamicClassMap,
   getAcademicSubjectsForClass,
   resolveCurriculumSubjectMatch,
@@ -700,20 +704,29 @@ function getUploadedExamsSummary(store, { includeDrafts = false, activeClassMap 
     });
 }
 
-function getAvailableExamYears(store, activeClassMap = null, uploadedExams = null) {
-  const list = Array.isArray(uploadedExams) ? uploadedExams : getUploadedExamsSummary(store, { activeClassMap });
+function getAvailableExamYears(store, activeClassMap = null, uploadedExams = null, portal = null) {
+  const portalStore = portal || loadPortalStore();
+  const list = Array.isArray(uploadedExams) ? uploadedExams : getUploadedExamsSummary(store, { activeClassMap, portal: portalStore });
   const yearsMap = new Map();
+  for (const yr of getActiveAcademicYears(portalStore)) {
+    if (!yr || !yr.key || yearsMap.has(yr.key)) continue;
+    yearsMap.set(yr.key, {
+      key: yr.key,
+      label: yr.label || convertToBengali(yr.key),
+      isCurrent: Boolean(yr.isCurrent),
+    });
+  }
   for (const ex of list) {
     const rawY = String(ex.year || '').trim();
     const yKey = normalizeYearKey(rawY);
     if (!yKey) continue;
     if (!yearsMap.has(yKey)) {
-      yearsMap.set(yKey, { key: yKey, label: convertToBengali(yKey) });
+      yearsMap.set(yKey, { key: yKey, label: convertToBengali(yKey), isCurrent: false });
     }
   }
   const hasCsvFallback = activeClassMap && Object.values(activeClassMap).some((c) => Boolean(c && c.gid));
   if ((hasCsvFallback || yearsMap.size === 0) && !yearsMap.has('2026')) {
-    yearsMap.set('2026', { key: '2026', label: '২০২৬' });
+    yearsMap.set('2026', { key: '2026', label: '২০২৬', isCurrent: yearsMap.size === 0 });
   }
   return Array.from(yearsMap.values()).sort((a, b) => (parseInt(b.key, 10) || 0) - (parseInt(a.key, 10) || 0));
 }
@@ -742,6 +755,8 @@ function serializeExcelState(store, portal = null) {
     classMap: dynClassMap,
     academicClasses: activeClasses,
     academicSubjects: activeSubjects,
+    academicYears: Array.isArray(portalStore.academicYears) ? portalStore.academicYears : [],
+    activeAcademicYears: getActiveAcademicYears(portalStore),
     backups: listBackups(),
   };
 }
@@ -814,7 +829,7 @@ app.get('/api/offline/bootstrap', (req, res) => {
   const activeClasses = getActiveAcademicClasses(portal);
   const activeSubjects = getActiveAcademicSubjects(portal);
   const uploadedExams = getUploadedExamsSummary(excelStore, { activeClassMap, portal });
-  const availableYears = getAvailableExamYears(excelStore, activeClassMap, uploadedExams);
+  const availableYears = getAvailableExamYears(excelStore, activeClassMap, uploadedExams, portal);
   const students = getUnifiedStudents(excelStore, portal);
   const classesAndRolls = getClassesAndRolls(excelStore, portal, '');
 
@@ -889,6 +904,9 @@ app.get('/api/offline/bootstrap', (req, res) => {
     classMap: activeClassMap,
     academicClasses: activeClasses,
     academicSubjects: activeSubjects,
+    academicYears: portal.academicYears || [],
+    activeAcademicYears: getActiveAcademicYears(portal),
+    currentAcademicYear: getCurrentAcademicYear(portal),
     classesAndRolls,
     students,
     uploadedExams,
@@ -1094,7 +1112,7 @@ app.get(['/merit-list', '/merit-list.php'], async (req, res) => {
   const portal = loadPortalStore();
   const activeClassMap = buildDynamicClassMap(portal);
   const allUploadedExams = getUploadedExamsSummary(excelStore, { activeClassMap, portal });
-  const availableYears = getAvailableExamYears(excelStore, activeClassMap, allUploadedExams);
+  const availableYears = getAvailableExamYears(excelStore, activeClassMap, allUploadedExams, portal);
   const uploadedExams = selectedYear
     ? allUploadedExams.filter((ex) => normalizeYearKey(ex.year) === selectedYear)
     : allUploadedExams;
@@ -1371,8 +1389,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'curriculum',
       category: 'academic',
-      label: 'বিষয় ও শ্রেণি ব্যবস্থাপনা',
-      meta: `${convertToBengali(activeClassesCount)}টি শ্রেণি · ${convertToBengali(activeSubjectsCount)}টি বিষয় ও পূর্ণমান`,
+      label: 'বিষয়, শ্রেণি ও সাল ব্যবস্থাপনা',
+      meta: `${convertToBengali(activeClassesCount)}টি শ্রেণি · ${convertToBengali(activeSubjectsCount)}টি বিষয় · ${convertToBengali(getActiveAcademicYears(portal).length)}টি সাল`,
       icon: 'book-open',
       tone: 'ic-green',
       src: '/admin-curriculum.php?embed=1',
@@ -1508,10 +1526,13 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
 
 app.get(['/admin-curriculum', '/admin-curriculum.php'], requireAdminPage, (req, res) => {
   const portal = loadPortalStore();
+  const reqTab = String(req.query.tab || '').trim();
+  const initialTab = ['classes', 'years'].includes(reqTab) ? reqTab : 'subjects';
   res.render('admin-curriculum', {
     academicClasses: portal.academicClasses || [],
     academicSubjects: portal.academicSubjects || [],
-    initialTab: req.query.tab === 'classes' ? 'classes' : 'subjects',
+    academicYears: portal.academicYears || [],
+    initialTab,
   });
 });
 
@@ -1522,6 +1543,8 @@ app.get('/api/admin/curriculum', requireAdminApi, (req, res) => {
     ok: true,
     academicClasses: portal.academicClasses || [],
     academicSubjects: portal.academicSubjects || [],
+    academicYears: portal.academicYears || [],
+    activeAcademicYears: getActiveAcademicYears(portal),
     classMap: buildDynamicClassMap(portal),
   });
 });
@@ -1683,6 +1706,95 @@ app.delete('/api/admin/curriculum/subjects/:id', requireAdminApi, verifySameOrig
     ok: true,
     academicSubjects: portal.academicSubjects,
     academicClasses: portal.academicClasses,
+  });
+});
+
+app.post('/api/admin/curriculum/years', requireAdminApi, verifySameOrigin, (req, res) => {
+  const portal = loadPortalStore();
+  const body = req.body || {};
+  const rawInput = String(body.key || body.year || body.label || '').trim();
+  const digits = bnToEnNumber(rawInput).match(/\d{4}/)?.[0] || '';
+  const numYear = Number.parseInt(digits, 10);
+  if (!digits || Number.isNaN(numYear) || numYear < 1990 || numYear > 2099) {
+    return res.status(400).json({ error: 'সঠিক ৪ অঙ্কের শিক্ষাবর্ষ/সাল দিন (১৯৯০ থেকে ২০৯৯ এর মধ্যে, যেমন: ২০২৭)।' });
+  }
+
+  let list = Array.isArray(portal.academicYears)
+    ? portal.academicYears.map((y) => normalizeCurriculumYear(y)).filter(Boolean)
+    : [];
+  const existingIdx = list.findIndex((y) => y.key === digits);
+  const existingItem = existingIdx !== -1 ? list[existingIdx] : null;
+  const nextIsCurrent = body.isCurrent !== undefined ? Boolean(body.isCurrent) : Boolean(existingItem?.isCurrent);
+  const nextActive = nextIsCurrent ? true : (body.active !== undefined ? Boolean(body.active) : true);
+
+  const nextItem = normalizeCurriculumYear({
+    key: digits,
+    label: convertToBengali(digits),
+    active: nextActive,
+    isCurrent: nextIsCurrent,
+  });
+
+  if (existingIdx !== -1) {
+    list[existingIdx] = nextItem;
+  } else {
+    list.push(nextItem);
+  }
+
+  if (nextIsCurrent) {
+    list = list.map((y) => (y.key === digits ? { ...y, active: true, isCurrent: true } : { ...y, isCurrent: false }));
+  }
+
+  const activeList = list.filter((y) => y.active !== false);
+  if (activeList.length === 0) {
+    return res.status(400).json({ error: 'কমপক্ষে একটি সক্রিয় শিক্ষাবর্ষ/সাল চালু থাকতে হবে।' });
+  }
+
+  list.sort((a, b) => Number(b.key) - Number(a.key));
+  if (!list.some((y) => y.active !== false && y.isCurrent)) {
+    const firstActive = list.find((y) => y.active !== false);
+    if (firstActive) firstActive.isCurrent = true;
+  }
+
+  portal.academicYears = list;
+  savePortalStore(portal);
+
+  res.json({
+    ok: true,
+    message: existingIdx !== -1
+      ? `${convertToBengali(digits)} সাল সফলভাবে আপডেট হয়েছে।`
+      : `${convertToBengali(digits)} সাল সফলভাবে যুক্ত হয়েছে।`,
+    academicYears: portal.academicYears,
+    activeAcademicYears: getActiveAcademicYears(portal),
+    academicClasses: portal.academicClasses,
+    academicSubjects: portal.academicSubjects,
+  });
+});
+
+app.delete('/api/admin/curriculum/years/:key', requireAdminApi, verifySameOrigin, (req, res) => {
+  const digits = bnToEnNumber(String(req.params.key || '').trim()).match(/\d{4}/)?.[0] || '';
+  if (!digits) {
+    return res.status(400).json({ error: 'সঠিক সাল নির্বাচন করুন।' });
+  }
+  const portal = loadPortalStore();
+  let list = Array.isArray(portal.academicYears)
+    ? portal.academicYears.map((y) => normalizeCurriculumYear(y)).filter(Boolean)
+    : [];
+  const nextList = list.filter((y) => y.key !== digits);
+  if (nextList.filter((y) => y.active !== false).length === 0) {
+    return res.status(400).json({ error: 'সর্বশেষ সক্রিয় সাল মুছে ফেলা যাবে না।' });
+  }
+  nextList.sort((a, b) => Number(b.key) - Number(a.key));
+  if (!nextList.some((y) => y.active !== false && y.isCurrent)) {
+    const firstActive = nextList.find((y) => y.active !== false);
+    if (firstActive) firstActive.isCurrent = true;
+  }
+  portal.academicYears = nextList;
+  savePortalStore(portal);
+  res.json({
+    ok: true,
+    message: `${convertToBengali(digits)} সাল মুছে ফেলা হয়েছে।`,
+    academicYears: portal.academicYears,
+    activeAcademicYears: getActiveAcademicYears(portal),
   });
 });
 
@@ -2205,7 +2317,7 @@ app.post('/api/portal/admissions', (req, res) => {
     mother_en: String(b.mother_en || '').trim(),
     mobile: String(b.mobile || '').trim(),
     address: addrParts.length ? addrParts.join(', ') : fallbackAddr,
-    session: String(b.session || '২০২৬').trim(),
+    session: String(b.session || getCurrentAcademicYear(portal).label || '২০২৬').trim().slice(0, 30),
     prev_school: String(b.prev_school || '').trim(),
     prev_reg: String(b.prev_reg || '').trim(),
     photo: String(b.base64 || b.photo || ''),
@@ -2657,6 +2769,7 @@ app.post('/api/excel/upload', requireAdminApi, verifySameOrigin, (req, res) => {
           summaryParts.push(`${formatClassLabel(info.className, grp.classId, activeClassMap)} (${convertToBengali(info.count)} জন)`);
         }
         if (firstExamId) store.results.activeExamId = firstExamId;
+        if (ensureAcademicYearInPortal(portal, requestedYear)) savePortalStore(portal);
         saveExcelStore(store);
         return res.json({
           message: `${convertToBengali(grouped.size)}টি শ্রেণির ফলাফল সফলভাবে আপলোড হয়েছে: ${summaryParts.join(', ')}।`,
@@ -2667,6 +2780,7 @@ app.post('/api/excel/upload', requireAdminApi, verifySameOrigin, (req, res) => {
       const requestedClassName = String(req.body.className || (activeClassMap[requestedClassId]?.name || activeClasses[0]?.name || 'ষষ্ঠ')).trim();
       const info = upsertExamRows(requestedClassId, requestedClassName, parsed.rows, String(req.body.examId || '').trim());
       store.results.activeExamId = info.examId;
+      if (ensureAcademicYearInPortal(portal, requestedYear)) savePortalStore(portal);
       saveExcelStore(store);
       return res.json({
         message: subjectMode === 'single'
@@ -2752,6 +2866,7 @@ app.post('/api/excel/results/create', requireAdminApi, verifySameOrigin, (req, r
     updatedAt: new Date().toISOString(),
   };
   store.results.activeExamId = examId;
+  if (ensureAcademicYearInPortal(portal, year)) savePortalStore(portal);
   saveExcelStore(store);
   res.json({ message: 'নতুন রেজাল্ট শিট তৈরি হয়েছে।', examId, state: serializeExcelState(store, portal) });
 });
@@ -2794,6 +2909,7 @@ app.post('/api/excel/results/save', requireAdminApi, verifySameOrigin, (req, res
     updatedAt: now,
   };
   store.results.activeExamId = exam.id;
+  if (ensureAcademicYearInPortal(portal, exam.year || existing.year)) savePortalStore(portal);
   saveExcelStore(store);
   res.json({
     message: 'রেজাল্ট শিট, GPA ও মেধা তালিকা সংরক্ষণ করা হয়েছে।',
@@ -3380,7 +3496,7 @@ app.all(['/result', '/result.php', '/view_result.php'], async (req, res) => {
   const portal = loadPortalStore();
   const activeClassMap = buildDynamicClassMap(portal);
   const allUploadedExams = getUploadedExamsSummary(excelStore, { activeClassMap, portal });
-  const availableYears = getAvailableExamYears(excelStore, activeClassMap, allUploadedExams);
+  const availableYears = getAvailableExamYears(excelStore, activeClassMap, allUploadedExams, portal);
   let studentResult = null;
   let selectedClassName = '';
   let selectedClassValue = String(req.query.class || '');
@@ -3641,6 +3757,8 @@ app.all(['/admission', '/admission.php'], (req, res) => {
   res.render('admission', {
     pageTitle: 'অনলাইন ভর্তি ফরম - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
     academicClasses: getActiveAcademicClasses(portal),
+    academicYears: getActiveAcademicYears(portal),
+    currentAcademicYear: getCurrentAcademicYear(portal),
   });
 });
 
@@ -3732,7 +3850,10 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     .filter((ex) => !ex.classId || Object.keys(activeClassMap).length === 0 || Object.prototype.hasOwnProperty.call(activeClassMap, String(ex.classId)))
     .map((ex) => serializeTeacherExam(ex, activeClassMap, portal));
 
-  const yearKeySet = new Set(['2026', '2025', '2024']);
+  const yearKeySet = new Set(['2027', '2026', '2025']);
+  for (const yr of getActiveAcademicYears(portal)) {
+    if (yr && yr.key) yearKeySet.add(yr.key);
+  }
   const curEnYear = new Date().getFullYear();
   if (curEnYear >= 2020 && curEnYear <= 2099) yearKeySet.add(String(curEnYear));
   for (const ex of exams) {
@@ -3918,6 +4039,7 @@ app.post('/api/teacher/results/prepare-sheet', requireTeacherApi, verifySameOrig
 
   exam.updatedAt = new Date().toISOString();
   store.results.exams[exam.id] = exam;
+  if (ensureAcademicYearInPortal(portal, yearKey)) savePortalStore(portal);
   saveExcelStore(store);
 
   const cols = Array.isArray(exam.columns) ? exam.columns : [];
@@ -3925,10 +4047,16 @@ app.post('/api/teacher/results/prepare-sheet', requireTeacherApi, verifySameOrig
     .filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label))
     .map((c) => c.key);
 
+  const nextAvailableYears = getActiveAcademicYears(portal).map((y) => ({
+    key: y.key,
+    label: y.label || convertToBengali(y.key),
+  }));
+
   res.json({
     ok: true,
     created,
     addedStudents,
+    availableExamYears: nextAvailableYears,
     message: created
       ? `${matchedClass.name} (${yearBn} - ${examName}) নম্বর শিট তৈরি হয়েছে (${convertToBengali(addedStudents)} জন শিক্ষার্থী)।`
       : addedStudents > 0

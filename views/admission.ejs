@@ -199,6 +199,21 @@
                                 <% }); %>
                             </select>
                         </div>
+                        <div class="input-box"><label>শিক্ষাবর্ষ / সাল *</label>
+                            <select name="session" id="admissionSessionSelect" required>
+                                <%
+                                    const _admYears = (typeof academicYears !== 'undefined' && Array.isArray(academicYears) && academicYears.length)
+                                        ? academicYears
+                                        : [{ key: '2027', label: '২০২৭' }, { key: '2026', label: '২০২৬', isCurrent: true }];
+                                    const _admDefYear = (typeof currentAcademicYear !== 'undefined' && currentAcademicYear && currentAcademicYear.label)
+                                        ? currentAcademicYear.label
+                                        : '২০২৬';
+                                %>
+                                <% _admYears.forEach(function(yr) { %>
+                                    <option value="<%= yr.label %>" <%= (yr.label === _admDefYear || yr.isCurrent) ? 'selected' : '' %>><%= yr.label %> সাল</option>
+                                <% }); %>
+                            </select>
+                        </div>
                         <div class="input-box"><label>শিক্ষার্থীর নাম (বাংলা) *</label><input type="text" name="name_bn" required></div>
                         <div class="input-box"><label>Student Name (English) *</label><input type="text" name="name_en" required></div>
                         <div class="input-box"><label>শিক্ষার্থীর ছবি *</label><input type="file" id="photoFile" accept="image/*" required></div>
@@ -288,6 +303,7 @@
                 <div class="field"><span class="label">Student Name (EN):</span><span class="dotted-line" id="v-name-en"></span></div>
                 <div class="row">
                     <div class="col field"><span class="label">শ্রেণি:</span><span class="dotted-line" id="v-class"></span></div>
+                    <div class="col field"><span class="label">শিক্ষাবর্ষ:</span><span class="dotted-line" id="v-session"></span></div>
                     <div class="col field"><span class="label">লিঙ্গ:</span><span class="dotted-line" id="v-gender"></span></div>
                     <div class="col field"><span class="label">রক্তের গ্রুপ:</span><span class="dotted-line" id="v-blood"></span></div>
                 </div>
@@ -359,6 +375,7 @@
                 document.getElementById('v-name-bn').innerText = obj.name_bn || '';
                 document.getElementById('v-name-en').innerText = obj.name_en || '';
                 document.getElementById('v-class').innerText = obj.student_class || '';
+                document.getElementById('v-session').innerText = obj.session || '';
                 document.getElementById('v-gender').innerText = obj.gender || '';
                 document.getElementById('v-blood').innerText = obj.blood_group || '';
                 document.getElementById('v-dob').innerText = obj.dob || '';
@@ -453,15 +470,28 @@
     }
 
     async function refreshAdmissionClasses() {
-        const sel = document.getElementById('admissionClassSelect');
-        if (!sel || !window.NadufmOffline) return;
+        if (!window.NadufmOffline) return;
         const snap = await window.NadufmOffline.getSnapshot('bootstrap');
-        if (!snap || !Array.isArray(snap.academicClasses)) return;
-        const activeCls = snap.academicClasses.filter(c => c && c.active !== false);
-        const prev = sel.value;
-        sel.innerHTML = '<option value="">-- শ্রেণি নির্বাচন করুন --</option>'
-            + activeCls.map(c => `<option value="${String(c.name).replace(/"/g, '&quot;')}">${String(c.name).replace(/</g, '&lt;')}</option>`).join('');
-        if (prev && activeCls.some(c => c.name === prev)) sel.value = prev;
+        if (!snap) return;
+        const sel = document.getElementById('admissionClassSelect');
+        if (sel && Array.isArray(snap.academicClasses)) {
+            const activeCls = snap.academicClasses.filter(c => c && c.active !== false);
+            const prev = sel.value;
+            sel.innerHTML = '<option value="">-- শ্রেণি নির্বাচন করুন --</option>'
+                + activeCls.map(c => `<option value="${String(c.name).replace(/"/g, '&quot;')}">${String(c.name).replace(/</g, '&lt;')}</option>`).join('');
+            if (prev && activeCls.some(c => c.name === prev)) sel.value = prev;
+        }
+        const sessSel = document.getElementById('admissionSessionSelect');
+        const activeYrs = Array.isArray(snap.activeAcademicYears) && snap.activeAcademicYears.length
+            ? snap.activeAcademicYears
+            : (Array.isArray(snap.academicYears) ? snap.academicYears.filter(y => y && y.active !== false) : []);
+        if (sessSel && activeYrs.length) {
+            const prevY = sessSel.value;
+            const curLabel = (snap.currentAcademicYear && snap.currentAcademicYear.label) || activeYrs[0].label;
+            sessSel.innerHTML = activeYrs.map(y => `<option value="${String(y.label).replace(/"/g, '&quot;')}">${String(y.label).replace(/</g, '&lt;')} সাল</option>`).join('');
+            if (prevY && activeYrs.some(y => y.label === prevY)) sessSel.value = prevY;
+            else if (curLabel) sessSel.value = curLabel;
+        }
     }
 
     window.addEventListener('nadufm:sync-status', function (ev) {

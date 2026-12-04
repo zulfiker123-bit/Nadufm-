@@ -731,6 +731,10 @@
                             <div class="field">
                                 <label for="resultYearFilter">সাল (শিক্ষাবর্ষ)</label>
                                 <select id="resultYearFilter" class="select" onchange="onResultFilterChange('year')"></select>
+                                <div id="newResultYearBox" style="margin-top:6px; display:none; gap:6px; align-items:center;">
+                                    <input type="text" id="customResultYearInput" class="input" style="height:34px; font-size:0.86rem;" placeholder="যেমন: ২০২৭ বা ২০২৮" inputmode="numeric">
+                                    <button type="button" class="btn btn-sm btn-primary" onclick="addCustomResultYear()">যুক্ত</button>
+                                </div>
                             </div>
                             <div class="field">
                                 <label for="resultClassFilter">শ্রেণি</label>
@@ -1577,8 +1581,10 @@
             }
             yearSel.innerHTML = years.map(function (y) {
                 return '<option value="' + esc(y.key) + '">' + esc(y.label) + '</option>';
-            }).join('');
+            }).join('') + (t.hasAllMarksAccess ? '<option value="__NEW_YEAR__">+ পরবর্তী / নতুন সাল লিখুন...</option>' : '');
             yearSel.value = STATE.selectedYearKey;
+            var customYearBox = document.getElementById('newResultYearBox');
+            if (customYearBox) customYearBox.style.display = 'none';
 
             if (!STATE.selectedClassId || !allowedClasses.some(function (c) { return String(c.id) === String(STATE.selectedClassId); })) {
                 var matchingEx = (STATE.exams || []).find(function (e) {
@@ -1653,7 +1659,21 @@
 
         function onResultFilterChange(source) {
             if (source === 'year') {
-                STATE.selectedYearKey = document.getElementById('resultYearFilter').value;
+                var pickedYear = document.getElementById('resultYearFilter').value;
+                var customYearBox = document.getElementById('newResultYearBox');
+                if (pickedYear === '__NEW_YEAR__') {
+                    if (customYearBox) customYearBox.style.display = 'flex';
+                    var yrInp = document.getElementById('customResultYearInput');
+                    if (yrInp) {
+                        var yearsList = getResultYearList();
+                        var maxYr = yearsList.reduce(function (m, item) { return Math.max(m, Number(item.key) || 2026); }, 2026);
+                        yrInp.value = bnNum(String(Math.min(2099, maxYr + 1)));
+                        yrInp.focus();
+                    }
+                    return;
+                }
+                if (customYearBox) customYearBox.style.display = 'none';
+                STATE.selectedYearKey = pickedYear;
                 STATE.selectedExamId = '';
             } else if (source === 'class') {
                 STATE.selectedClassId = document.getElementById('resultClassFilter').value;
@@ -1665,6 +1685,29 @@
             }
             renderExamOptions();
             renderResultSection();
+        }
+
+        function addCustomResultYear() {
+            var yrInp = document.getElementById('customResultYearInput');
+            var raw = enNumStr(yrInp ? yrInp.value.trim() : '');
+            var matched = raw.match(/\d{4}/);
+            var yKey = matched ? matched[0] : '';
+            var numY = parseInt(yKey, 10);
+            if (!yKey || Number.isNaN(numY) || numY < 1990 || numY > 2099) {
+                showToast('সঠিক ৪ অঙ্কের সাল লিখুন (যেমন: ২০২৭ বা ২০২৮)।', true);
+                return;
+            }
+            STATE.availableExamYears = Array.isArray(STATE.availableExamYears) ? STATE.availableExamYears : [];
+            if (!STATE.availableExamYears.some(function (y) { return String(y.key) === yKey; })) {
+                STATE.availableExamYears.push({ key: yKey, label: bnNum(yKey) });
+            }
+            STATE.selectedYearKey = yKey;
+            STATE.selectedExamId = '';
+            var customYearBox = document.getElementById('newResultYearBox');
+            if (customYearBox) customYearBox.style.display = 'none';
+            renderExamOptions();
+            renderResultSection();
+            showToast(bnNum(yKey) + ' সাল নির্বাচিত হয়েছে। নিচ থেকে নম্বর শিট চালু করুন।');
         }
 
         function switchResultTab(tab) {
@@ -1728,6 +1771,9 @@
                     examId: (syncOnly && activeExam) ? activeExam.id : '',
                     syncStudents: true,
                 });
+                if (Array.isArray(data.availableExamYears)) {
+                    STATE.availableExamYears = data.availableExamYears;
+                }
                 if (data.exam) {
                     var idx = STATE.exams.findIndex(function (x) { return x.id === data.exam.id; });
                     if (idx !== -1) STATE.exams[idx] = data.exam;

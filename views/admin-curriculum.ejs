@@ -82,12 +82,13 @@
 <body>
     <div class="cur-head">
         <div>
-            <h1 class="cur-title">প্রতিষ্ঠানের শ্রেণি, বিষয় ও পূর্ণমান ব্যবস্থাপনা</h1>
-            <p class="cur-sub">এখানে নির্ধারিত সক্রিয় শ্রেণি, বিষয় ও পূর্ণমান স্বয়ংক্রিয়ভাবে রেজাল্ট, মেধাতালিকা, মূল্যায়ন নম্বর এন্ট্রি ও এডমিট/আইডি কার্ডে ব্যবহৃত হবে।</p>
+            <h1 class="cur-title">প্রতিষ্ঠানের শ্রেণি, বিষয় ও শিক্ষাবর্ষ ব্যবস্থাপনা</h1>
+            <p class="cur-sub">এখানে নির্ধারিত সক্রিয় শ্রেণি, বিষয় ও শিক্ষাবর্ষ (সাল) স্বয়ংক্রিয়ভাবে রেজাল্ট, মেধাতালিকা, শিক্ষক পোর্টাল, ভর্তি ও মূল্যায়ন মেনুতে দেখাবে।</p>
         </div>
         <div class="cur-tabs" role="tablist">
             <button type="button" class="cur-tab active" data-ctab="subjects" onclick="switchCurTab('subjects')">বিষয় ও পূর্ণমান (<span id="subTabCount">০</span>)</button>
             <button type="button" class="cur-tab" data-ctab="classes" onclick="switchCurTab('classes')">শ্রেণি তালিকা (<span id="clsTabCount">০</span>)</button>
+            <button type="button" class="cur-tab" data-ctab="years" onclick="switchCurTab('years')">শিক্ষাবর্ষ / সাল (<span id="yearTabCount">০</span>)</button>
         </div>
     </div>
 
@@ -223,15 +224,65 @@
         </div>
     </div>
 
+    <!-- TAB 3: ACADEMIC YEARS -->
+    <div id="paneYears" class="wrap" hidden>
+        <div class="card">
+            <h2>নতুন শিক্ষাবর্ষ / সাল যোগ করুন</h2>
+            <div style="margin-bottom:14px; padding:12px; border-radius:10px; background:#f0fdf4; border:1px solid #bbf7d0;">
+                <p style="font-size:0.86rem; color:#14532d; margin-bottom:8px; font-weight:600;">এক ক্লিকেই পরবর্তী বছর (যেমন: <span id="nextAutoYearLabel">২০২৮</span>) চালু করুন অথবা নিচে নির্দিষ্ট সাল লিখুন:</p>
+                <button type="button" class="btn btn-primary" onclick="addNextAcademicYear()" id="quickNextYearBtn">পরবর্তী সাল (<span id="nextAutoYearBtnTxt">২০২৮</span>) যুক্ত করুন</button>
+            </div>
+            <form id="yearForm">
+                <div class="field">
+                    <label for="yearKeyInput">শিক্ষাবর্ষ / সাল (৪ অঙ্কের সাল, বাংলা বা ইংরেজি)</label>
+                    <input type="text" id="yearKeyInput" required placeholder="যেমন: ২০২৭ বা 2028" inputmode="numeric">
+                </div>
+                <div class="field" style="display:grid; gap:8px;">
+                    <label class="check-row"><input type="checkbox" id="yearActive" checked> সক্রিয় রাখুন (রেজাল্ট, মেধাতালিকা, ভর্তি ও পোর্টালে দেখাবে)</label>
+                    <label class="check-row"><input type="checkbox" id="yearIsCurrent"> বর্তমান / চলমান শিক্ষাবর্ষ হিসেবে নির্ধারণ করুন</label>
+                </div>
+                <button type="submit" class="btn btn-primary">সাল সংরক্ষণ করুন</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="toolbar">
+                <h2 style="margin:0; border:none; padding:0;">প্রতিষ্ঠানের শিক্ষাবর্ষ তালিকা (<span id="yearCount">০</span>)</h2>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>শিক্ষাবর্ষ / সাল</th>
+                            <th>ধরন</th>
+                            <th>অবস্থা</th>
+                            <th style="text-align:right;">অ্যাকশন</th>
+                        </tr>
+                    </thead>
+                    <tbody id="yearsBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
     <script>
         let academicClasses = <%- JSON.stringify(academicClasses || []).replace(/</g, '\\u003c') %>;
         let academicSubjects = <%- JSON.stringify(academicSubjects || []).replace(/</g, '\\u003c') %>;
+        let academicYears = <%- JSON.stringify(academicYears || []).replace(/</g, '\\u003c') %>;
         const initialCurTab = <%- JSON.stringify(initialTab || 'subjects').replace(/</g, '\\u003c') %>;
         let passEditedManually = false;
 
         function bnNum(v) {
             const d = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
             return String(v ?? '').replace(/[0-9]/g, ch => d[Number(ch)]);
+        }
+
+        function enNum(v) {
+            const bn = '০১২৩৪৫৬৭৮৯';
+            return String(v ?? '').replace(/[০-৯]/g, ch => {
+                const idx = bn.indexOf(ch);
+                return idx !== -1 ? String(idx) : ch;
+            });
         }
 
         function esc(s) {
@@ -247,10 +298,11 @@
         }
 
         function switchCurTab(tab) {
-            const t = tab === 'classes' ? 'classes' : 'subjects';
+            const t = ['classes', 'years'].includes(tab) ? tab : 'subjects';
             document.querySelectorAll('.cur-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-ctab') === t));
             document.getElementById('paneSubjects').hidden = t !== 'subjects';
             document.getElementById('paneClasses').hidden = t !== 'classes';
+            document.getElementById('paneYears').hidden = t !== 'years';
         }
 
         function syncDefaultPassMarks() {
@@ -405,6 +457,7 @@
         async function notifyCurriculumSynced(data) {
             if (data && Array.isArray(data.academicClasses)) academicClasses = data.academicClasses;
             if (data && Array.isArray(data.academicSubjects)) academicSubjects = data.academicSubjects;
+            if (data && Array.isArray(data.academicYears)) academicYears = data.academicYears;
             try {
                 if (window.NadufmOffline && typeof window.NadufmOffline.syncFromServer === 'function') {
                     await window.NadufmOffline.syncFromServer(true);
@@ -610,11 +663,123 @@
             }
         }
 
+        function sortedYears() {
+            return (academicYears || []).slice().sort((a, b) => Number(b.key || 0) - Number(a.key || 0));
+        }
+
+        function getNextAutoYearKey() {
+            const list = sortedYears();
+            const maxExisting = list.reduce((mx, y) => Math.max(mx, Number(y.key) || 0), 2026);
+            return String(Math.min(2099, maxExisting + 1));
+        }
+
+        function renderYearsTable() {
+            const list = sortedYears();
+            const activeList = list.filter(y => y.active !== false);
+            document.getElementById('yearTabCount').textContent = bnNum(activeList.length);
+            document.getElementById('yearCount').textContent = bnNum(list.length);
+
+            const nextKey = getNextAutoYearKey();
+            const nextLbl = bnNum(nextKey);
+            const nextLblEl = document.getElementById('nextAutoYearLabel');
+            const nextBtnEl = document.getElementById('nextAutoYearBtnTxt');
+            if (nextLblEl) nextLblEl.textContent = nextLbl;
+            if (nextBtnEl) nextBtnEl.textContent = nextLbl;
+
+            const tbody = document.getElementById('yearsBody');
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:24px; color:#64748b;">কোনো শিক্ষাবর্ষ যুক্ত করা হয়নি।</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(y => `
+                <tr>
+                    <td>
+                        <div style="font-weight:700; font-size:1rem;">${esc(y.label || bnNum(y.key))} সাল</div>
+                        <div class="meta-line">কোড: ${esc(y.key)}</div>
+                    </td>
+                    <td>
+                        ${y.isCurrent
+                            ? '<span class="state-txt state-on">বর্তমান শিক্ষাবর্ষ ✓</span>'
+                            : '<span class="meta-line">সাধারণ শিক্ষাবর্ষ</span>'}
+                    </td>
+                    <td>
+                        <span class="state-txt ${y.active !== false ? 'state-on' : 'state-off'}">${y.active !== false ? 'সক্রিয়' : 'নিষ্ক্রিয়'}</span>
+                    </td>
+                    <td>
+                        <div class="act-group">
+                            ${!y.isCurrent ? `<button type="button" class="act-btn act-edit" onclick="setYearCurrent('${esc(y.key)}')">বর্তমান করুন</button>` : ''}
+                            <button type="button" class="act-btn act-toggle" onclick="toggleYearActive('${esc(y.key)}')">${y.active !== false ? 'বন্ধ করুন' : 'চালু করুন'}</button>
+                            <button type="button" class="act-btn act-del" onclick="deleteYear('${esc(y.key)}')">ডিলিট</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function saveAcademicYear(payload) {
+            const res = await fetch('/api/admin/curriculum/years', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showStatus(data.error || 'শিক্ষাবর্ষ সংরক্ষণ করা যায়নি।', true);
+                return null;
+            }
+            await notifyCurriculumSynced(data);
+            renderYearsTable();
+            showStatus(data.message || 'শিক্ষাবর্ষ সফলভাবে সংরক্ষিত হয়েছে।');
+            return data;
+        }
+
+        async function addNextAcademicYear() {
+            const nextKey = getNextAutoYearKey();
+            await saveAcademicYear({ key: nextKey, active: true, isCurrent: false });
+        }
+
+        document.getElementById('yearForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const raw = enNum(document.getElementById('yearKeyInput').value.trim());
+            const okData = await saveAcademicYear({
+                key: raw,
+                active: document.getElementById('yearActive').checked,
+                isCurrent: document.getElementById('yearIsCurrent').checked,
+            });
+            if (okData) {
+                document.getElementById('yearForm').reset();
+                document.getElementById('yearActive').checked = true;
+            }
+        });
+
+        async function setYearCurrent(key) {
+            await saveAcademicYear({ key, active: true, isCurrent: true });
+        }
+
+        async function toggleYearActive(key) {
+            const y = (academicYears || []).find(x => String(x.key) === String(key));
+            if (!y) return;
+            await saveAcademicYear({ key: y.key, active: y.active === false, isCurrent: y.active === false ? Boolean(y.isCurrent) : false });
+        }
+
+        async function deleteYear(key) {
+            const res = await fetch('/api/admin/curriculum/years/' + encodeURIComponent(key), { method: 'DELETE' });
+            const data = await res.json();
+            if (!res.ok) {
+                showStatus(data.error || 'সাল মুছে ফেলা যায়নি।', true);
+                return;
+            }
+            await notifyCurriculumSynced(data);
+            renderYearsTable();
+            showStatus(data.message || 'শিক্ষাবর্ষ মুছে ফেলা হয়েছে।');
+        }
+
         document.getElementById('subOrder').value = (academicSubjects || []).length + 1;
         document.getElementById('clsOrder').value = (academicClasses || []).length + 1;
         renderClassSelectorsAndAssignBox([], {});
         renderSubjectsTable();
         renderClassesTable();
+        renderYearsTable();
         switchCurTab(initialCurTab);
     </script>
     <script src="/offline-sync.js"></script>
