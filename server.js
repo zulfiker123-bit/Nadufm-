@@ -508,7 +508,7 @@ app.post(['/teacher-login', '/teacher-login.php'], verifySameOrigin, (req, res) 
     if (teacher && account && account.isActive === false) {
       errMsg = 'আপনার শিক্ষক অ্যাকাউন্টটি সাময়িকভাবে নিষ্ক্রিয় আছে। অ্যাডমিনের সাথে যোগাযোগ করুন।';
     } else if (teacher && (!account || !account.passwordHash)) {
-      errMsg = 'এই ইনডেক্সের জন্য এখনো পাসওয়ার্ড সেট করা হয়নি। "প্রথমবার পাসওয়ার্ড সেট করুন" ট্যাব ব্যবহার করুন অথবা অ্যাডমিনের সহায়তা নিন।';
+      errMsg = 'এই ইনডেক্সের জন্য এখনো পাসওয়ার্ড সেট করা হয়নি। অনুগ্রহ করে অ্যাডমিন প্যানেল থেকে পাসওয়ার্ড সেট করে নিন।';
     }
     if (wantsJson) return res.status(401).json({ ok: false, error: errMsg });
     return res.status(401).render('teacher-login', {
@@ -535,81 +535,9 @@ app.post(['/teacher-login', '/teacher-login.php'], verifySameOrigin, (req, res) 
 });
 
 app.post('/api/teacher/claim-password', verifySameOrigin, (req, res) => {
-  const clientKey = String(req.ip || 'unknown');
-  const now = Date.now();
-  const attemptInfo = teacherLoginAttempts.get(clientKey);
-  if (attemptInfo && now < attemptInfo.resetAt && attemptInfo.count >= MAX_LOGIN_ATTEMPTS) {
-    return res.status(429).json({ error: 'অতিরিক্ত চেষ্টার কারণে সাময়িকভাবে ব্লক করা হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।' });
-  }
-
-  const indexNo = String(req.body?.indexNo || '').trim();
-  const mobileInput = normalizeMobileDigits(req.body?.mobile || '');
-  const newPassword = String(req.body?.newPassword || '');
-  const nextUrl = getSafeTeacherNextUrl(req.body?.next);
-
-  if (!indexNo || !mobileInput || !newPassword) {
-    return res.status(400).json({ error: 'ইনডেক্স নম্বর, নিবন্ধিত মোবাইল নম্বর এবং নতুন পাসওয়ার্ড দিন।' });
-  }
-  if (newPassword.length < 6 || newPassword.length > 100) {
-    return res.status(400).json({ error: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' });
-  }
-
-  const teacher = findTeacherByIndex(indexNo);
-  if (!teacher) {
-    const nextCount = (!attemptInfo || now >= attemptInfo.resetAt) ? 1 : attemptInfo.count + 1;
-    teacherLoginAttempts.set(clientKey, {
-      count: nextCount,
-      resetAt: (!attemptInfo || now >= attemptInfo.resetAt) ? now + LOGIN_WINDOW_MS : attemptInfo.resetAt,
-    });
-    return res.status(404).json({ error: 'এই ইনডেক্স নম্বরের কোনো শিক্ষক তালিকাভুক্ত নেই।' });
-  }
-
-  const tStore = loadTeacherPortalStore();
-  const existingAcc = tStore.accounts?.[teacher.id] || {};
-  if (existingAcc.isActive === false) {
-    return res.status(403).json({ error: 'আপনার অ্যাকাউন্টটি নিষ্ক্রিয় আছে। অ্যাডমিনের সাথে যোগাযোগ করুন।' });
-  }
-  if (existingAcc.passwordHash) {
-    return res.status(409).json({ error: 'এই ইনডেক্সের পাসওয়ার্ড ইতিমধ্যে সেট করা আছে। পাসওয়ার্ড ভুলে গেলে অ্যাডমিনের মাধ্যমে রিসেট করুন।' });
-  }
-
-  const storedDigits = normalizeMobileDigits(teacher.mobile || '');
-  if (storedDigits.length < 6) {
-    return res.status(400).json({ error: 'তালিকায় আপনার পূর্ণ মোবাইল নম্বর সংরক্ষিত নেই। অনুগ্রহ করে অ্যাডমিন প্যানেল থেকে পাসওয়ার্ড সেট করে নিন।' });
-  }
-  const mobileMatches = mobileInput.length >= 6 && (
-    storedDigits === mobileInput
-    || storedDigits.endsWith(mobileInput)
-    || mobileInput.endsWith(storedDigits)
-  );
-  if (!mobileMatches) {
-    const nextCount = (!attemptInfo || now >= attemptInfo.resetAt) ? 1 : attemptInfo.count + 1;
-    teacherLoginAttempts.set(clientKey, {
-      count: nextCount,
-      resetAt: (!attemptInfo || now >= attemptInfo.resetAt) ? now + LOGIN_WINDOW_MS : attemptInfo.resetAt,
-    });
-    return res.status(401).json({ error: 'নিবন্ধিত মোবাইল নম্বর মেলেনি। সঠিক নম্বর দিন অথবা অ্যাডমিনের সহায়তা নিন।' });
-  }
-
-  tStore.accounts[teacher.id] = {
-    ...existingAcc,
-    passwordHash: hashTeacherPassword(newPassword),
-    isActive: true,
-    casualLeaveQuota: Number(existingAcc.casualLeaveQuota) > 0 ? Number(existingAcc.casualLeaveQuota) : DEFAULT_CASUAL_LEAVE_QUOTA,
-    updatedAt: new Date().toISOString(),
-  };
-  saveTeacherPortalStore(tStore);
-  teacherLoginAttempts.delete(clientKey);
-
-  const token = crypto.randomBytes(32).toString('hex');
-  teacherSessions.set(token, {
-    teacherId: teacher.id,
-    indexNo: normalizeIndexNo(teacher.index_no),
-    createdAt: now,
-    expiresAt: now + SESSION_TTL_MS,
+  return res.status(403).json({
+    error: 'শিক্ষক পোর্টালের পাসওয়ার্ড শুধুমাত্র অ্যাডমিন প্যানেল থেকে সেট করা যাবে।',
   });
-  res.setHeader('Set-Cookie', buildTeacherCookieHeader(req, token, Math.floor(SESSION_TTL_MS / 1000)));
-  return res.json({ ok: true, redirectTo: nextUrl });
 });
 
 app.post(['/teacher-logout', '/teacher-logout.php'], verifySameOrigin, (req, res) => {

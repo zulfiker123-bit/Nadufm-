@@ -83,37 +83,8 @@
             color: rgba(255, 255, 255, 0.88);
             margin-top: 4px;
         }
-        .login-tabs {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 4px;
-            background: var(--bg-subtle);
-            border: 1px solid var(--border-hairline);
-            padding: 4px;
-            margin: 18px 22px 0;
-            border-radius: 10px;
-        }
-        .login-tab {
-            border: none;
-            background: transparent;
-            color: var(--text-secondary);
-            font-family: inherit;
-            font-size: 0.9rem;
-            font-weight: 700;
-            min-height: 40px;
-            padding: 8px 10px;
-            border-radius: 7px;
-            cursor: pointer;
-            white-space: nowrap;
-            transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
-        }
-        .login-tab.active {
-            background: #ffffff;
-            color: var(--accent-deep);
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.09);
-        }
         .login-body {
-            padding: 18px 22px 24px;
+            padding: 22px 22px 24px;
         }
         .alert-box {
             display: flex;
@@ -130,11 +101,6 @@
             background: #fef2f2;
             color: #b91c1c;
             border: 1px solid #fecaca;
-        }
-        .alert-info {
-            background: #f0fdf4;
-            color: #166534;
-            border: 1px solid #bbf7d0;
         }
         .field { margin-bottom: 13px; }
         .field label {
@@ -243,11 +209,6 @@
             <p>নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা</p>
         </div>
 
-        <div class="login-tabs" role="tablist" aria-label="লগইন পদ্ধতি">
-            <button type="button" class="login-tab active" data-tab="signin" onclick="switchAuthTab('signin')">লগইন করুন</button>
-            <button type="button" class="login-tab" data-tab="claim" onclick="switchAuthTab('claim')">প্রথমবার পাসওয়ার্ড সেট</button>
-        </div>
-
         <div class="login-body">
             <div id="clientAlert" class="alert-box alert-error" role="alert" <%= error ? '' : 'hidden' %>>
                 <%- iconSvg('alert-circle', 'app-svg-icon', 18) %>
@@ -297,80 +258,17 @@
                 </form>
             </section>
 
-            <!-- First-Time Password Claim Form -->
-            <section id="tabPanelClaim" class="panel" hidden>
-                <div class="alert-box alert-info">
-                    <%- iconSvg('shield-user', 'app-svg-icon', 18) %>
-                    <span>প্রথমবার লগইনের জন্য আপনার ইনডেক্স নম্বর ও তালিকায় থাকা মোবাইল নম্বর যাচাই করে নতুন পাসওয়ার্ড তৈরি করুন।</span>
-                </div>
-                <form id="teacherClaimForm" autocomplete="off">
-                    <div class="field">
-                        <label for="claimIndexNo">শিক্ষক ইনডেক্স নম্বর</label>
-                        <input
-                            type="text"
-                            id="claimIndexNo"
-                            class="input-box"
-                            placeholder="যেমন: M0041854"
-                            required
-                        >
-                    </div>
-                    <div class="field">
-                        <label for="claimMobile">নিবন্ধিত মোবাইল নম্বর</label>
-                        <input
-                            type="tel"
-                            id="claimMobile"
-                            class="input-box"
-                            placeholder="017XXXXXXXX"
-                            required
-                        >
-                    </div>
-                    <div class="field">
-                        <label for="claimPassword">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
-                        <div class="pw-wrap">
-                            <input type="password" id="claimPassword" placeholder="নতুন পাসওয়ার্ড দিন" required minlength="6">
-                            <button type="button" class="pw-toggle" onclick="togglePwField('claimPassword', this)" aria-label="পাসওয়ার্ড দেখুন বা লুকান">
-                                <span class="eye-open"><%- iconSvg('eye', 'app-svg-icon', 18) %></span>
-                                <span class="eye-closed" hidden><%- iconSvg('eye-off', 'app-svg-icon', 18) %></span>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="field">
-                        <label for="claimPasswordConfirm">পাসওয়ার্ড পুনরায় লিখুন</label>
-                        <div class="pw-wrap">
-                            <input type="password" id="claimPasswordConfirm" placeholder="একই পাসওয়ার্ড লিখুন" required minlength="6">
-                            <button type="button" class="pw-toggle" onclick="togglePwField('claimPasswordConfirm', this)" aria-label="পাসওয়ার্ড দেখুন বা লুকান">
-                                <span class="eye-open"><%- iconSvg('eye', 'app-svg-icon', 18) %></span>
-                                <span class="eye-closed" hidden><%- iconSvg('eye-off', 'app-svg-icon', 18) %></span>
-                            </button>
-                        </div>
-                    </div>
-                    <button type="submit" id="claimSubmitBtn" class="submit-btn">
-                        <%- iconSvg('clipboard-check', 'app-svg-icon', 18) %>
-                        <span>পাসওয়ার্ড সেট করে প্রবেশ করুন</span>
-                    </button>
-                </form>
-            </section>
-
             <div class="footer-links">
                 <a href="/index.php" class="back-link">
                     <%- iconSvg('chevron-left', 'app-svg-icon', 16) %>
                     <span>হোমপেজে ফিরে যান</span>
                 </a>
-                <a href="/teacher-list.php" class="back-link">শিক্ষক তালিকা দেখুন</a>
+                <span style="font-size:0.8rem; color:#64748b;">পাসওয়ার্ডের জন্য অ্যাডমিনের সাথে যোগাযোগ করুন</span>
             </div>
         </div>
     </main>
 
     <script>
-        function switchAuthTab(tab) {
-            document.querySelectorAll('.login-tab').forEach(function (b) {
-                b.classList.toggle('active', b.getAttribute('data-tab') === tab);
-            });
-            document.getElementById('tabPanelSignin').hidden = tab !== 'signin';
-            document.getElementById('tabPanelClaim').hidden = tab !== 'claim';
-            hideAlert();
-        }
-
         function togglePwField(inputId, btn) {
             var input = document.getElementById(inputId);
             if (!input) return;
@@ -422,45 +320,6 @@
                 window.location.href = data.redirectTo || '/teacher-portal.php';
             } catch (err) {
                 showAlert('নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।');
-                btn.disabled = false;
-            }
-        });
-
-        document.getElementById('teacherClaimForm').addEventListener('submit', async function (e) {
-            e.preventDefault();
-            hideAlert();
-            var pw = document.getElementById('claimPassword').value;
-            var pw2 = document.getElementById('claimPasswordConfirm').value;
-            if (pw.length < 6) {
-                showAlert('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
-                return;
-            }
-            if (pw !== pw2) {
-                showAlert('দুটি পাসওয়ার্ড একরকম হয়নি।');
-                return;
-            }
-            var btn = document.getElementById('claimSubmitBtn');
-            btn.disabled = true;
-            try {
-                var res = await fetch('/api/teacher/claim-password', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        indexNo: document.getElementById('claimIndexNo').value.trim(),
-                        mobile: document.getElementById('claimMobile').value.trim(),
-                        newPassword: pw,
-                        next: document.querySelector('#teacherLoginForm input[name="next"]').value || '/teacher-portal.php',
-                    }),
-                });
-                var data = await res.json();
-                if (!res.ok || !data.ok) {
-                    showAlert(data.error || 'পাসওয়ার্ড সেট করা যায়নি।');
-                    btn.disabled = false;
-                    return;
-                }
-                window.location.href = data.redirectTo || '/teacher-portal.php';
-            } catch (err) {
-                showAlert('সার্ভারে সংযোগ দেওয়া যায়নি। আবার চেষ্টা করুন।');
                 btn.disabled = false;
             }
         });
