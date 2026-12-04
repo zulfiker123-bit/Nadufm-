@@ -53,6 +53,9 @@
         .modal-bg[hidden] { display: none; }
         .modal-box { background: #fff; width: 100%; max-width: 480px; border-radius: 16px; padding: 20px; box-shadow: 0 24px 50px rgba(15,23,42,0.28); max-height: 92vh; overflow-y: auto; }
         .modal-box h3 { font-size: 1.05rem; color: #14532d; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(15,23,42,0.08); }
+        .pick-box { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; padding: 7px; border: 1px solid rgba(15,23,42,0.1); border-radius: 8px; background: #f8faf9; max-height: 112px; overflow-y: auto; }
+        .pick-chip { border: 1px solid rgba(15,23,42,0.14); background: #fff; color: #334155; border-radius: 6px; padding: 3px 8px; font-family: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+        .pick-chip.active { background: #15803d; color: #fff; border-color: #14532d; }
         @media (max-width: 920px) { .wrap { grid-template-columns: 1fr; } }
     </style>
 </head>
@@ -78,7 +81,8 @@
                 </div>
                 <div class="field">
                     <label for="tSubject">বিষয় / শাখা</label>
-                    <input type="text" id="tSubject" placeholder="যেমন: আরবি / বাংলা">
+                    <input type="text" id="tSubject" placeholder="নিচ থেকে বিষয় নির্বাচন করুন বা লিখুন" oninput="syncTeacherChipPicker('tSubject', 'tSubjectChips')">
+                    <div id="tSubjectChips" class="pick-box"></div>
                 </div>
                 <div class="field">
                     <label for="tIndex">ইনডেক্স নম্বর</label>
@@ -154,12 +158,14 @@
                     <input type="password" id="accPassword" placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড">
                 </div>
                 <div class="field">
-                    <label for="accSubjects">নম্বর আপডেটের অনুমোদিত বিষয় (কমা দিয়ে)</label>
-                    <input type="text" id="accSubjects" placeholder="যেমন: বাংলা, ইংরেজি বা আরবি">
+                    <label for="accSubjects">নম্বর আপডেটের অনুমোদিত বিষয় (ক্লিক করে নির্বাচন করুন)</label>
+                    <input type="text" id="accSubjects" placeholder="নিচের সক্রিয় বিষয় থেকে বেছে নিন" oninput="syncTeacherChipPicker('accSubjects', 'accSubjectChips')">
+                    <div id="accSubjectChips" class="pick-box"></div>
                 </div>
                 <div class="field">
                     <label for="accClasses">অনুমোদিত শ্রেণি (সব শ্রেণির জন্য ফাঁকা রাখুন)</label>
-                    <input type="text" id="accClasses" placeholder="যেমন: দাখিল ৮ম, দাখিল ৯ম">
+                    <input type="text" id="accClasses" placeholder="নিচের সক্রিয় শ্রেণি থেকে বেছে নিন" oninput="syncTeacherChipPicker('accClasses', 'accClassChips')">
+                    <div id="accClassChips" class="pick-box"></div>
                 </div>
                 <div class="field">
                     <label for="accClQuota">বাৎসরিক নৈমিত্তিক ছুটি কোটা (দিন)</label>
@@ -179,9 +185,55 @@
 
     <script src="/offline-sync.js"></script>
     <script>
-        let teachers = <%- JSON.stringify(teachers || []) %>;
-        let accountsMeta = <%- JSON.stringify(typeof accountsMeta !== 'undefined' ? accountsMeta : {}) %>;
-        let leaveRequests = <%- JSON.stringify(typeof leaveRequests !== 'undefined' ? leaveRequests : []) %>;
+        let teachers = <%- JSON.stringify(teachers || []).replace(/</g, '\\u003c') %>;
+        let accountsMeta = <%- JSON.stringify(typeof accountsMeta !== 'undefined' ? accountsMeta : {}).replace(/</g, '\\u003c') %>;
+        let leaveRequests = <%- JSON.stringify(typeof leaveRequests !== 'undefined' ? leaveRequests : []).replace(/</g, '\\u003c') %>;
+        let academicClasses = <%- JSON.stringify(typeof academicClasses !== 'undefined' ? academicClasses : []).replace(/</g, '\\u003c') %>;
+        let academicSubjects = <%- JSON.stringify(typeof academicSubjects !== 'undefined' ? academicSubjects : []).replace(/</g, '\\u003c') %>;
+
+        function getActiveSubjectNames() {
+            return (academicSubjects || [])
+                .filter(s => s && s.active !== false)
+                .slice()
+                .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999))
+                .map(s => String(s.name || '').trim())
+                .filter(Boolean);
+        }
+
+        function getActiveClassNames() {
+            return (academicClasses || [])
+                .filter(c => c && c.active !== false)
+                .slice()
+                .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999))
+                .map(c => String(c.name || '').trim())
+                .filter(Boolean);
+        }
+
+        function parseCommaValues(raw) {
+            return String(raw || '').split(/[,،/]+/).map(x => x.trim()).filter(Boolean);
+        }
+
+        function syncTeacherChipPicker(inputId, boxId) {
+            const inp = document.getElementById(inputId);
+            const box = document.getElementById(boxId);
+            if (!inp || !box) return;
+            const items = boxId === 'accClassChips' ? getActiveClassNames() : getActiveSubjectNames();
+            const curSet = new Set(parseCommaValues(inp.value).map(x => x.toLowerCase()));
+            box.innerHTML = items.length
+                ? items.map(nm => `<button type="button" class="pick-chip ${curSet.has(nm.toLowerCase()) ? 'active' : ''}" onclick="toggleTeacherChip('${esc(inputId)}','${esc(boxId)}','${esc(nm)}')">${esc(nm)}</button>`).join('')
+                : '<span style="font-size:0.78rem; color:#64748b;">কোনো সক্রিয় আইটেম নেই</span>';
+        }
+
+        function toggleTeacherChip(inputId, boxId, val) {
+            const inp = document.getElementById(inputId);
+            if (!inp) return;
+            const cur = parseCommaValues(inp.value);
+            const idx = cur.findIndex(x => x.toLowerCase() === String(val).toLowerCase());
+            if (idx >= 0) cur.splice(idx, 1);
+            else cur.push(val);
+            inp.value = cur.join(', ');
+            syncTeacherChipPicker(inputId, boxId);
+        }
 
         function bnNum(v) {
             const d = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
@@ -263,6 +315,8 @@
             document.getElementById('accPassword').value = '';
             document.getElementById('accSubjects').value = (meta.assignedSubjects || []).join(', ');
             document.getElementById('accClasses').value = (meta.assignedClasses || []).join(', ');
+            syncTeacherChipPicker('accSubjects', 'accSubjectChips');
+            syncTeacherChipPicker('accClasses', 'accClassChips');
             document.getElementById('accClQuota').value = meta.casualLeaveQuota || 20;
             document.getElementById('accIsActive').checked = meta.isActive !== false;
             document.getElementById('accountModalBg').hidden = false;
@@ -360,6 +414,7 @@
             document.getElementById('tName').value = t.name || '';
             document.getElementById('tDesg').value = t.designation || '';
             document.getElementById('tSubject').value = t.subject || '';
+            syncTeacherChipPicker('tSubject', 'tSubjectChips');
             document.getElementById('tIndex').value = t.index_no || '';
             document.getElementById('tMpo').value = t.mpo_date || '';
             document.getElementById('tMobile').value = t.mobile || '';
@@ -373,6 +428,7 @@
         function resetForm() {
             document.getElementById('teacherForm').reset();
             document.getElementById('teacherId').value = '';
+            syncTeacherChipPicker('tSubject', 'tSubjectChips');
             document.getElementById('formHeading').textContent = 'নতুন শিক্ষক / কর্মচারী যুক্ত করুন';
             document.getElementById('saveBtn').textContent = 'সংরক্ষণ করুন';
             document.getElementById('cancelEditBtn').style.display = 'none';
@@ -487,10 +543,17 @@
 
         async function hydrateOfflineTeachers() {
             if (!window.NadufmOffline) return;
+            const snap = await window.NadufmOffline.getSnapshot('bootstrap');
+            if (snap) {
+                if (Array.isArray(snap.academicClasses)) academicClasses = snap.academicClasses;
+                if (Array.isArray(snap.academicSubjects)) academicSubjects = snap.academicSubjects;
+                syncTeacherChipPicker('tSubject', 'tSubjectChips');
+                syncTeacherChipPicker('accSubjects', 'accSubjectChips');
+                syncTeacherChipPicker('accClasses', 'accClassChips');
+            }
             const queue = await window.NadufmOffline.getQueue();
             const hasPending = queue.some(q => q.url && q.url.indexOf('/api/portal/teachers') !== -1);
             if (!navigator.onLine || hasPending) {
-                const snap = await window.NadufmOffline.getSnapshot('bootstrap');
                 if (snap && Array.isArray(snap.teachers)) {
                     teachers = snap.teachers;
                     renderTable();
@@ -504,6 +567,9 @@
             }
         });
 
+        syncTeacherChipPicker('tSubject', 'tSubjectChips');
+        syncTeacherChipPicker('accSubjects', 'accSubjectChips');
+        syncTeacherChipPicker('accClasses', 'accClassChips');
         renderTable();
         renderAdminLeaves();
         hydrateOfflineTeachers();

@@ -588,11 +588,11 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="lpClass">শ্রেণি</label>
-                                        <input type="text" id="lpClass" class="input" required placeholder="যেমন: দাখিল ৮ম">
+                                        <select id="lpClass" class="select" required onchange="syncPortalSubjectSelect('lpClass', 'lpSubject')"></select>
                                     </div>
                                     <div class="field">
                                         <label for="lpSubject">বিষয়</label>
-                                        <input type="text" id="lpSubject" class="input" required placeholder="যেমন: আরবি ১ম">
+                                        <select id="lpSubject" class="select" required></select>
                                     </div>
                                 </div>
                                 <div class="field">
@@ -751,11 +751,11 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="remClass">শ্রেণি</label>
-                                        <input type="text" id="remClass" class="input" placeholder="শ্রেণি">
+                                        <select id="remClass" class="select" onchange="syncPortalSubjectSelect('remClass', 'remSubject')"></select>
                                     </div>
                                     <div class="field">
                                         <label for="remSubject">বিষয়</label>
-                                        <input type="text" id="remSubject" class="input" placeholder="বিষয়">
+                                        <select id="remSubject" class="select"></select>
                                     </div>
                                 </div>
                                 <div class="form-row-2">
@@ -800,11 +800,11 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="sylClass">শ্রেণি</label>
-                                        <input type="text" id="sylClass" class="input" required placeholder="যেমন: দাখিল ৯ম">
+                                        <select id="sylClass" class="select" required onchange="syncPortalSubjectSelect('sylClass', 'sylSubject')"></select>
                                     </div>
                                     <div class="field">
                                         <label for="sylSubject">বিষয়</label>
-                                        <input type="text" id="sylSubject" class="input" required placeholder="বিষয়ের নাম">
+                                        <select id="sylSubject" class="select" required></select>
                                     </div>
                                 </div>
                                 <div class="form-row-2">
@@ -879,11 +879,11 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="sugClass">শ্রেণি</label>
-                                        <input type="text" id="sugClass" class="input" required placeholder="শ্রেণি">
+                                        <select id="sugClass" class="select" required onchange="syncPortalSubjectSelect('sugClass', 'sugSubject', 'sugMarks')"></select>
                                     </div>
                                     <div class="field">
                                         <label for="sugSubject">বিষয়</label>
-                                        <input type="text" id="sugSubject" class="input" required placeholder="বিষয়">
+                                        <select id="sugSubject" class="select" required onchange="syncPortalSuggestionMarks()"></select>
                                     </div>
                                 </div>
                                 <div class="form-row-2">
@@ -1029,9 +1029,11 @@
 
     <script>
         var STATE = {
-            teacher: <%- JSON.stringify(teacherProfile || {}) %>,
+            teacher: <%- JSON.stringify(teacherProfile || {}).replace(/</g, '\\u003c') %>,
             students: [],
             classMap: {},
+            academicClasses: [],
+            academicSubjects: [],
             exams: [],
             notices: [],
             headlines: [],
@@ -1121,7 +1123,118 @@
             toggleMobileSidebar(false);
         }
 
+        function normPortalToken(v) {
+            return String(v || '')
+                .replace(/শ্রেণি|শ্রেণী/g, '')
+                .replace(/\([^)]*\)/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .toLowerCase();
+        }
+
+        function getTeacherAllowedClasses() {
+            var allActive = (STATE.academicClasses || [])
+                .filter(function (c) { return c && c.active !== false; })
+                .slice()
+                .sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
+            var assigned = Array.isArray(STATE.teacher && STATE.teacher.assignedClasses) ? STATE.teacher.assignedClasses : [];
+            if (!assigned.length) return allActive;
+            var filtered = allActive.filter(function (c) {
+                var cn = normPortalToken(c.name);
+                var cid = normPortalToken(c.id);
+                return assigned.some(function (a) {
+                    var at = normPortalToken(a);
+                    return at && (cn === at || cid === at || cn.indexOf(at) !== -1 || at.indexOf(cn) !== -1);
+                });
+            });
+            return filtered.length ? filtered : allActive;
+        }
+
+        function getTeacherAllowedSubjectsForClass(className) {
+            var cls = (STATE.academicClasses || []).find(function (c) {
+                return normPortalToken(c.name) === normPortalToken(className) || String(c.id) === String(className);
+            });
+            var cid = cls ? String(cls.id) : '';
+            var subs = (STATE.academicSubjects || [])
+                .filter(function (s) {
+                    if (!s || s.active === false) return false;
+                    var cids = Array.isArray(s.classIds) ? s.classIds.map(String) : [];
+                    if (!cid) return cids.length === 0;
+                    return cids.length === 0 || cids.includes(cid);
+                })
+                .slice()
+                .sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
+            var assignedSubs = Array.isArray(STATE.teacher && STATE.teacher.assignedSubjects) ? STATE.teacher.assignedSubjects : [];
+            if (assignedSubs.length) {
+                var subFiltered = subs.filter(function (s) {
+                    var sn = normPortalToken(s.name);
+                    return assignedSubs.some(function (a) {
+                        var at = normPortalToken(a);
+                        return at && (sn === at || sn.indexOf(at) !== -1 || at.indexOf(sn) !== -1);
+                    });
+                });
+                if (subFiltered.length) subs = subFiltered;
+            }
+            return subs.map(function (s) {
+                var fm = (cid && s.classFullMarks && Number(s.classFullMarks[cid]) > 0) ? Number(s.classFullMarks[cid]) : (Number(s.fullMarks) || 100);
+                return Object.assign({}, s, { resolvedFullMarks: fm });
+            });
+        }
+
+        function populatePortalClassSelect(clsId, optionalFlag) {
+            var sel = document.getElementById(clsId);
+            if (!sel) return;
+            var prev = sel.value;
+            var list = getTeacherAllowedClasses();
+            sel.innerHTML = '<option value="">' + (optionalFlag ? '-- শ্রেণি (ঐচ্ছিক) --' : '-- শ্রেণি নির্বাচন করুন --') + '</option>'
+                + list.map(function (c) { return '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>'; }).join('');
+            if (prev && list.some(function (c) { return c.name === prev; })) sel.value = prev;
+        }
+
+        function syncPortalSubjectSelect(clsId, subId, marksInputId, desiredSubject) {
+            var clsSel = document.getElementById(clsId);
+            var subSel = document.getElementById(subId);
+            if (!subSel) return;
+            var clsVal = clsSel ? clsSel.value : '';
+            var prev = desiredSubject !== undefined ? desiredSubject : subSel.value;
+            var subs = getTeacherAllowedSubjectsForClass(clsVal);
+            var placeholder = (clsId === 'remClass') ? '-- বিষয় (ঐচ্ছিক) --' : '-- বিষয় নির্বাচন করুন --';
+            subSel.innerHTML = '<option value="">' + placeholder + '</option>'
+                + subs.map(function (s) { return '<option value="' + esc(s.name) + '" data-fm="' + esc(s.resolvedFullMarks) + '">' + esc(s.name) + ' (' + bnNum(s.resolvedFullMarks) + ')</option>'; }).join('');
+            if (prev) {
+                if (!subs.some(function (s) { return s.name === prev; })) {
+                    var extra = document.createElement('option');
+                    extra.value = prev;
+                    extra.textContent = prev;
+                    subSel.appendChild(extra);
+                }
+                subSel.value = prev;
+            }
+            if (marksInputId) syncPortalSuggestionMarks();
+        }
+
+        function syncPortalSuggestionMarks() {
+            var subSel = document.getElementById('sugSubject');
+            var marksInp = document.getElementById('sugMarks');
+            if (!subSel || !marksInp) return;
+            var opt = subSel.options[subSel.selectedIndex];
+            var fm = opt && opt.getAttribute('data-fm');
+            if (fm) marksInp.value = bnNum(fm);
+        }
+
+        function populateAllCurriculumSelects() {
+            populatePortalClassSelect('lpClass', false);
+            syncPortalSubjectSelect('lpClass', 'lpSubject');
+            populatePortalClassSelect('remClass', true);
+            syncPortalSubjectSelect('remClass', 'remSubject');
+            populatePortalClassSelect('sylClass', false);
+            syncPortalSubjectSelect('sylClass', 'sylSubject');
+            populatePortalClassSelect('sugClass', false);
+            syncPortalSubjectSelect('sugClass', 'sugSubject', 'sugMarks');
+        }
+
         function renderAll() {
+            populateAllCurriculumSelects();
             renderOverview();
             renderLessons();
             renderRoutines();
@@ -1231,8 +1344,15 @@
             var lp = (STATE.lessonPlans || []).find(function (x) { return x.id === id; });
             if (!lp) return;
             document.getElementById('lpId').value = lp.id;
-            document.getElementById('lpClass').value = lp.className || '';
-            document.getElementById('lpSubject').value = lp.subject || '';
+            var lpClsSel = document.getElementById('lpClass');
+            if (lp.className && !Array.from(lpClsSel.options).some(function (o) { return o.value === lp.className; })) {
+                var opt = document.createElement('option');
+                opt.value = lp.className;
+                opt.textContent = lp.className;
+                lpClsSel.appendChild(opt);
+            }
+            lpClsSel.value = lp.className || '';
+            syncPortalSubjectSelect('lpClass', 'lpSubject', null, lp.subject || '');
             document.getElementById('lpTopic').value = lp.topic || '';
             document.getElementById('lpDate').value = lp.targetDate || '';
             document.getElementById('lpStatus').value = lp.status || 'planned';
@@ -1245,6 +1365,8 @@
         function resetLessonForm() {
             document.getElementById('lessonForm').reset();
             document.getElementById('lpId').value = '';
+            populatePortalClassSelect('lpClass', false);
+            syncPortalSubjectSelect('lpClass', 'lpSubject');
             document.getElementById('lpFormTitle').textContent = 'পাঠ পরিকল্পনা যুক্ত করুন';
             document.getElementById('lpResetBtn').hidden = true;
         }
@@ -1273,16 +1395,13 @@
         function renderStudentsFilters() {
             var sel = document.getElementById('studentClassFilter');
             var prev = sel.value;
-            var names = new Set();
-            (STATE.students || []).forEach(function (s) {
-                if (s.className) names.add(s.className);
-            });
+            var activeClasses = getTeacherAllowedClasses();
             var opts = ['<option value="">সকল শ্রেণি</option>'];
-            Array.from(names).forEach(function (cn) {
-                opts.push('<option value="' + esc(cn) + '">' + esc(cn) + '</option>');
+            activeClasses.forEach(function (c) {
+                opts.push('<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>');
             });
             sel.innerHTML = opts.join('');
-            if (prev) sel.value = prev;
+            if (prev && activeClasses.some(function (c) { return c.name === prev; })) sel.value = prev;
         }
 
         function renderStudents() {
@@ -1609,8 +1728,15 @@
             var s = (STATE.syllabusEntries || []).find(function (x) { return x.id === id; });
             if (!s) return;
             document.getElementById('sylId').value = s.id;
-            document.getElementById('sylClass').value = s.className || '';
-            document.getElementById('sylSubject').value = s.subject || '';
+            var sylClsSel = document.getElementById('sylClass');
+            if (s.className && !Array.from(sylClsSel.options).some(function (o) { return o.value === s.className; })) {
+                var opt = document.createElement('option');
+                opt.value = s.className;
+                opt.textContent = s.className;
+                sylClsSel.appendChild(opt);
+            }
+            sylClsSel.value = s.className || '';
+            syncPortalSubjectSelect('sylClass', 'sylSubject', null, s.subject || '');
             document.getElementById('sylTerm').value = s.examTerm || '';
             document.getElementById('sylPct').value = s.completionPercent || 0;
             document.getElementById('sylChapters').value = s.chapters || '';
@@ -1622,6 +1748,8 @@
         function resetSyllabusForm() {
             document.getElementById('syllabusForm').reset();
             document.getElementById('sylId').value = '';
+            populatePortalClassSelect('sylClass', false);
+            syncPortalSubjectSelect('sylClass', 'sylSubject');
             document.getElementById('sylFormTitle').textContent = 'বিষয়ভিত্তিক সিলেবাস যুক্ত করুন';
             document.getElementById('sylResetBtn').hidden = true;
         }
@@ -1680,8 +1808,15 @@
             document.getElementById('sugKind').value = sg.kind || 'suggestion';
             document.getElementById('sugTerm').value = sg.examTerm || '';
             document.getElementById('sugTitle').value = sg.title || '';
-            document.getElementById('sugClass').value = sg.className || '';
-            document.getElementById('sugSubject').value = sg.subject || '';
+            var sugClsSel = document.getElementById('sugClass');
+            if (sg.className && !Array.from(sugClsSel.options).some(function (o) { return o.value === sg.className; })) {
+                var opt = document.createElement('option');
+                opt.value = sg.className;
+                opt.textContent = sg.className;
+                sugClsSel.appendChild(opt);
+            }
+            sugClsSel.value = sg.className || '';
+            syncPortalSubjectSelect('sugClass', 'sugSubject', null, sg.subject || '');
             document.getElementById('sugMarks').value = sg.totalMarks || '';
             document.getElementById('sugDuration').value = sg.duration || '';
             document.getElementById('sugContent').value = sg.content || '';
@@ -1692,6 +1827,8 @@
         function resetSuggestionForm() {
             document.getElementById('suggestionForm').reset();
             document.getElementById('sugId').value = '';
+            populatePortalClassSelect('sugClass', false);
+            syncPortalSubjectSelect('sugClass', 'sugSubject', 'sugMarks');
             document.getElementById('sugFormTitle').textContent = 'প্রশ্নপত্র বা সাজেশন তৈরি';
             document.getElementById('sugResetBtn').hidden = true;
         }
@@ -1868,6 +2005,8 @@
                 });
                 STATE.reminders = data.reminders || [];
                 e.target.reset();
+                populatePortalClassSelect('remClass', true);
+                syncPortalSubjectSelect('remClass', 'remSubject');
                 document.getElementById('remTime').value = '10:00';
                 renderReminders();
                 renderOverview();

@@ -12,6 +12,7 @@
   var bootstrapInFlight = null;
   var channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL_NAME) : null;
 
+  var cachedClassMap = {};
   var CLASS_ALIASES = [
     { key: '0', label: 'শিশু', aliases: ['0', 'শিশু', 'nursery', 'play', 'kg', 'shishu'] },
     { key: '1', label: 'প্রথম', aliases: ['1', '১', '১ম', 'প্রথম', '1st', 'one', 'first'] },
@@ -54,8 +55,16 @@
     return s.replace(/^0+(?=\d)/, '');
   }
 
-  function normalizeClassInput(raw) {
-    var cleaned = String(raw == null ? '' : raw)
+  function normalizeClassInput(raw, overrideMap) {
+    var activeMap = (overrideMap && typeof overrideMap === 'object') ? overrideMap : cachedClassMap;
+    var rawStr = String(raw == null ? '' : raw).trim();
+    if (!rawStr) return { key: '', label: '' };
+
+    if (activeMap && Object.prototype.hasOwnProperty.call(activeMap, rawStr) && activeMap[rawStr]) {
+      return { key: rawStr, label: String(activeMap[rawStr].name || rawStr) };
+    }
+
+    var cleaned = rawStr
       .replace(/শ্রেণি|শ্রেণী|class/gi, '')
       .replace(/[()]/g, ' ')
       .replace(/\s+/g, ' ')
@@ -63,13 +72,29 @@
     var enLower = enNum(cleaned).toLowerCase();
     if (!cleaned) return { key: '', label: '' };
 
+    if (activeMap && typeof activeMap === 'object') {
+      var mapKeys = Object.keys(activeMap);
+      for (var mk = 0; mk < mapKeys.length; mk++) {
+        var cid = mapKeys[mk];
+        var info = activeMap[cid];
+        if (!info) continue;
+        var nm = String(info.name || '').replace(/শ্রেণি|শ্রেণী|class/gi, '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
+        var nmEn = enNum(nm).toLowerCase();
+        var cidEn = enNum(cid).toLowerCase();
+        if (enLower === cidEn || enLower === nmEn || cleaned.toLowerCase() === String(info.name || '').toLowerCase()) {
+          return { key: cid, label: String(info.name || cid) };
+        }
+      }
+    }
+
     for (var i = 0; i < CLASS_ALIASES.length; i++) {
       var entry = CLASS_ALIASES[i];
       for (var j = 0; j < entry.aliases.length; j++) {
         var alias = entry.aliases[j];
         var al = enNum(alias).toLowerCase().trim();
         if (enLower === al || cleaned.toLowerCase() === alias.toLowerCase()) {
-          return { key: entry.key, label: entry.label };
+          var mappedLbl = (activeMap && activeMap[entry.key] && activeMap[entry.key].name) ? String(activeMap[entry.key].name) : entry.label;
+          return { key: entry.key, label: mappedLbl };
         }
       }
     }
@@ -78,7 +103,8 @@
       for (var m = 0; m < e2.aliases.length; m++) {
         var al2 = enNum(e2.aliases[m]).toLowerCase().trim();
         if (al2.length >= 2 && (enLower.indexOf(al2) !== -1 || al2.indexOf(enLower) !== -1)) {
-          return { key: e2.key, label: e2.label };
+          var mappedLbl2 = (activeMap && activeMap[e2.key] && activeMap[e2.key].name) ? String(activeMap[e2.key].name) : e2.label;
+          return { key: e2.key, label: mappedLbl2 };
         }
       }
     }
@@ -138,6 +164,9 @@
   }
 
   function setSnapshot(key, data) {
+    if (key === 'bootstrap' && data && data.classMap && typeof data.classMap === 'object') {
+      cachedClassMap = data.classMap;
+    }
     return openDb()
       .then(function (db) {
         return new Promise(function (resolve, reject) {
@@ -670,10 +699,15 @@
   async function getClassesAndRollsOffline(classParam) {
     var snap = await getSnapshot('bootstrap');
     if (!snap) return null;
+    if (snap.classMap && typeof snap.classMap === 'object') {
+      cachedClassMap = snap.classMap;
+    }
     var students = Array.isArray(snap.students) ? snap.students : [];
     var classes = (snap.classesAndRolls && Array.isArray(snap.classesAndRolls.classes))
       ? snap.classesAndRolls.classes
-      : [];
+      : (Array.isArray(snap.academicClasses)
+          ? snap.academicClasses.filter(function (c) { return c && c.active !== false; }).map(function (c) { return { key: String(c.id), name: String(c.name || c.id) }; })
+          : []);
 
     var rawClass = String(classParam || '').trim();
     if (!rawClass) {
@@ -694,7 +728,7 @@
         };
       });
     } else {
-      var targetCls = normalizeClassInput(rawClass);
+      var targetCls = normalizeClassInput(rawClass, snap.classMap);
       rolls = students
         .filter(function (st) {
           if (!st.roll) return false;
@@ -790,9 +824,12 @@
   async function getMeritListOffline(classOrExam) {
     var snap = await getSnapshot('bootstrap');
     if (!snap || !snap.meritByClass) return null;
+    if (snap.classMap && typeof snap.classMap === 'object') {
+      cachedClassMap = snap.classMap;
+    }
     var key = String(classOrExam || '').trim();
     if (snap.meritByClass[key]) return snap.meritByClass[key];
-    var norm = normalizeClassInput(key);
+    var norm = normalizeClassInput(key, snap.classMap);
     if (norm.key && snap.meritByClass[norm.key]) return snap.meritByClass[norm.key];
     return null;
   }

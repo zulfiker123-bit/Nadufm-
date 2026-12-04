@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'nadufm-pwa-v22';
+const CACHE_VERSION = 'nadufm-pwa-v23';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const ADMIN_PAGE_CACHE = `${CACHE_VERSION}-admin-pages`;
@@ -73,6 +73,7 @@ const ADMIN_WARM_PAGES = [
   '/admin-governingbody.php?embed=1',
   '/admin-gallery.php?embed=1',
   '/admin-academic.php?embed=1',
+  '/admin-curriculum.php?embed=1',
   '/admin-admissions.php?embed=1',
   '/accounting_entry.php?embed=1',
   '/accounting_report.php?embed=1',
@@ -95,6 +96,8 @@ const ADMIN_PATHS = [
   '/admin-gallery.php',
   '/admin-academic',
   '/admin-academic.php',
+  '/admin-curriculum',
+  '/admin-curriculum.php',
   '/admin-admissions',
   '/admin-admissions.php',
   '/accounting_entry',

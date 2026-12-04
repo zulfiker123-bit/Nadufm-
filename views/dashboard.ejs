@@ -1112,6 +1112,14 @@
             if (!currentFeatureId && initTabId && initTabId !== 'all' && firstFeatureByTab[initTabId]) {
                 openFeature(firstFeatureByTab[initTabId], false);
             }
+
+            window.addEventListener('message', function (ev) {
+                if (ev.origin === window.location.origin && ev.data && ev.data.type === 'NADUFM_CURRICULUM_UPDATED') {
+                    if (window.NadufmOffline && typeof window.NadufmOffline.syncFromServer === 'function') {
+                        window.NadufmOffline.syncFromServer(true);
+                    }
+                }
+            });
         })();
     </script>
     <script src="/offline-sync.js"></script>
