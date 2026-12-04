@@ -286,10 +286,12 @@
                 <%- iconSvg('file-pdf', 'app-svg-icon', 17) %>
                 <span>PDF ডাউনলোড</span>
             </button>
+            <% if (typeof isAdmin !== 'undefined' && isAdmin) { %>
             <a id="linkAdmitToId" href="/id-card.php" class="btn-admit-action btn-link-admit">
                 <%- iconSvg('id-badge', 'app-svg-icon', 17) %>
                 <span>আইডি কার্ড</span>
             </a>
+            <% } %>
             <a id="linkAdmitToResult" href="/result.php" class="btn-admit-action btn-link-admit">
                 <%- iconSvg('poll', 'app-svg-icon', 17) %>
                 <span>মার্কশিট</span>
@@ -373,7 +375,8 @@
         const qCls = encodeURIComponent(data.classKey || rawClass || data.class || '');
         const qRoll = encodeURIComponent(data.roll || '');
         const embedSuffix = <%- isEmbedded ? "'&embed=1'" : "''" %>;
-        document.getElementById('linkAdmitToId').href = '/id-card.php?class=' + qCls + '&roll=' + qRoll + embedSuffix;
+        const linkAdmitToIdEl = document.getElementById('linkAdmitToId');
+        if (linkAdmitToIdEl) linkAdmitToIdEl.href = '/id-card.php?class=' + qCls + '&roll=' + qRoll + embedSuffix;
         document.getElementById('linkAdmitToResult').href = '/result.php?class=' + qCls + '&roll=' + qRoll + embedSuffix;
         document.getElementById('linkAdmitToProfile').href = '/student-search.php?class=' + qCls + '&roll=' + qRoll + '&doc=attestation' + embedSuffix;
 

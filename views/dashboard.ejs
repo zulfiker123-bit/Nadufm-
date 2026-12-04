@@ -406,7 +406,7 @@
 
         .stats-strip {
             display: grid;
-            grid-template-columns: repeat(6, minmax(0, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 10px;
             margin-bottom: 22px;
         }
@@ -507,6 +507,49 @@
             border-color: var(--brand);
         }
 
+        .dash-cat-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .dash-cat-btn {
+            min-height: 38px;
+            padding: 0 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-muted);
+            font-size: 0.86rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            white-space: nowrap;
+            transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+        }
+
+        .dash-cat-btn:hover {
+            transform: translateY(-1px);
+            border-color: rgba(21, 128, 61, 0.38);
+            color: var(--brand-dark);
+        }
+
+        .dash-cat-btn.active {
+            background: var(--brand);
+            border-color: var(--brand-dark);
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        .dash-cat-count {
+            font-size: 0.78rem;
+            opacity: 0.8;
+            font-variant-numeric: tabular-nums;
+        }
+
         .cat-section {
             margin-bottom: 24px;
         }
@@ -533,6 +576,13 @@
         .cat-section-title i {
             color: var(--brand);
             font-size: 0.94rem;
+        }
+
+        .cat-section-count {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
         }
 
         .dash-grid {
@@ -700,7 +750,7 @@
                 display: block;
             }
             .stats-strip {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
+                grid-template-columns: repeat(2, minmax(0, 1fr));
             }
         }
 
@@ -856,7 +906,7 @@
                     <div class="dash-toolbar">
                         <div class="dash-heading-group">
                             <h1>একীভূত অ্যাডমিন ও পরিচালনা কেন্দ্র</h1>
-                            <p>বাম পাশের মেনু বা নিচের যেকোনো ফিচার বাটনে ক্লিক করে সরাসরি কাজ শুরু করুন</p>
+                            <p>ক্যাটাগরি অনুযায়ী যেকোনো ফিচার বাটনে ক্লিক করে সরাসরি কাজ শুরু করুন</p>
                         </div>
                         <div class="dash-search-box">
                             <%- iconSvg('search', 'app-svg-icon', 16) %>
@@ -870,6 +920,27 @@
                         </div>
                     </div>
 
+                    <%
+                        const bnDigits = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+                        const toBnCount = (n) => String(n).replace(/[0-9]/g, (d) => bnDigits[Number(d)]);
+                    %>
+                    <div class="dash-cat-bar" role="tablist" aria-label="ক্যাটাগরি ফিল্টার">
+                        <button type="button" class="dash-cat-btn active" data-filter-cat="all" role="tab" aria-selected="true">
+                            <%- iconSvg('grid-menu', 'app-svg-icon', 15) %>
+                            <span>সব ক্যাটাগরি</span>
+                            <span class="dash-cat-count">· <%= toBnCount(modules.length) %></span>
+                        </button>
+                        <% categoryGroups.forEach(function(cat) {
+                            const count = modules.filter(function(m) { return m.category === cat.id; }).length;
+                        %>
+                            <button type="button" class="dash-cat-btn" data-filter-cat="<%= cat.id %>" role="tab" aria-selected="false">
+                                <%- iconSvg(cat.icon, 'app-svg-icon', 15) %>
+                                <span><%= cat.label %></span>
+                                <span class="dash-cat-count">· <%= toBnCount(count) %></span>
+                            </button>
+                        <% }); %>
+                    </div>
+
                     <div id="categorySectionsWrap">
                         <% categoryGroups.forEach(function(cat) {
                             const catModules = modules.filter(function(m) { return m.category === cat.id; });
@@ -880,6 +951,7 @@
                                         <%- iconSvg(cat.icon, 'app-svg-icon', 18) %>
                                         <span><%= cat.label %></span>
                                     </h2>
+                                    <span class="cat-section-count"><%= toBnCount(catModules.length) %>টি ফিচার</span>
                                 </div>
                                 <div class="dash-grid" role="list" aria-label="<%= cat.label %> ফিচার বাটন">
                                     <% catModules.forEach(function(mod) { %>
@@ -1024,17 +1096,32 @@
                 }
             }
 
+            var activeCategoryFilter = 'all';
+            var catFilterBtns = document.querySelectorAll('.dash-cat-btn[data-filter-cat]');
+
+            function setCategoryFilter(catId) {
+                activeCategoryFilter = catId || 'all';
+                catFilterBtns.forEach(function (b) {
+                    var isAct = b.getAttribute('data-filter-cat') === activeCategoryFilter;
+                    b.classList.toggle('active', isAct);
+                    b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+                });
+                filterDashboardButtons();
+            }
+
             function filterDashboardButtons() {
                 var q = (searchInput.value || '').trim().toLowerCase();
                 var sections = document.querySelectorAll('.cat-section[data-cat-section]');
                 var anyVisible = false;
 
                 sections.forEach(function (sec) {
+                    var secCat = sec.getAttribute('data-cat-section') || '';
+                    var catAllowed = activeCategoryFilter === 'all' || secCat === activeCategoryFilter;
                     var btns = sec.querySelectorAll('.dash-btn[data-open-feature]');
                     var secHasMatch = false;
                     btns.forEach(function (btn) {
                         var kw = btn.getAttribute('data-keywords') || '';
-                        var match = !q || kw.indexOf(q) !== -1;
+                        var match = catAllowed && (!q || kw.indexOf(q) !== -1);
                         btn.classList.toggle('is-hidden', !match);
                         if (match) {
                             secHasMatch = true;
@@ -1046,6 +1133,12 @@
 
                 emptyStateEl.classList.toggle('is-hidden', anyVisible);
             }
+
+            catFilterBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    setCategoryFilter(btn.getAttribute('data-filter-cat'));
+                });
+            });
 
             document.querySelectorAll('[data-open-feature]').forEach(function (btn) {
                 btn.addEventListener('click', function () {
@@ -1091,7 +1184,7 @@
             if (resetSearchBtn) {
                 resetSearchBtn.addEventListener('click', function () {
                     searchInput.value = '';
-                    filterDashboardButtons();
+                    setCategoryFilter('all');
                     searchInput.focus();
                 });
             }

@@ -49,7 +49,6 @@ const PUBLIC_WARM_PAGES = [
   '/print-form.php',
   '/admission.php',
   '/admit.php',
-  '/id-card.php',
   '/student-search.php',
   '/result.php',
   '/merit-list.php',
@@ -106,6 +105,8 @@ const ADMIN_PATHS = [
   '/accounting_report.php',
   '/excel-studio',
   '/excel-studio.php',
+  '/id-card',
+  '/id-card.php',
 ];
 
 const AUTH_BYPASS_PATHS = [

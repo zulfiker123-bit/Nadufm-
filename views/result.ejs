@@ -794,7 +794,7 @@
                                     '<summary class="r-btn r-btn-sm r-btn-secondary"><span>অন্যান্য ডকুমেন্ট ▾</span></summary>' +
                                     '<div class="ms-dropdown-menu">' +
                                         '<a href="/student-search.php?class=' + qCls + '&roll=' + qRoll + '&doc=profile' + embedSuffix + '" class="ms-dropdown-link">শিক্ষার্থী তথ্য</a>' +
-                                        '<a href="/id-card.php?class=' + qCls + '&roll=' + qRoll + embedSuffix + '" class="ms-dropdown-link">আইডি কার্ড</a>' +
+                                        (<%- (typeof isAdmin !== 'undefined' && isAdmin) ? 'true' : 'false' %> ? ('<a href="/id-card.php?class=' + qCls + '&roll=' + qRoll + embedSuffix + '" class="ms-dropdown-link">আইডি কার্ড</a>') : '') +
                                         '<a href="/admit.php?class=' + qCls + '&roll=' + qRoll + embedSuffix + '" class="ms-dropdown-link">এডমিট কার্ড</a>' +
                                         '<a href="/student-search.php?class=' + qCls + '&roll=' + qRoll + '&doc=attestation' + embedSuffix + '" class="ms-dropdown-link">প্রত্যায়ন পত্র</a>' +
                                         '<a href="/student-search.php?class=' + qCls + '&roll=' + qRoll + '&doc=testimonial' + embedSuffix + '" class="ms-dropdown-link">প্রশংসা পত্র</a>' +
@@ -967,10 +967,12 @@
                             <%- iconSvg('grad-cap', 'app-svg-icon', 15) %>
                             <span>শিক্ষার্থী তথ্য</span>
                         </a>
+                        <% if (typeof isAdmin !== 'undefined' && isAdmin) { %>
                         <a href="/id-card.php?class=<%= _qCls %>&roll=<%= _qRoll %><%= _embedSuffix %>" class="ms-dropdown-link">
                             <%- iconSvg('id-badge', 'app-svg-icon', 15) %>
                             <span>আইডি কার্ড</span>
                         </a>
+                        <% } %>
                         <a href="/admit.php?class=<%= _qCls %>&roll=<%= _qRoll %><%= _embedSuffix %>" class="ms-dropdown-link">
                             <%- iconSvg('id-card', 'app-svg-icon', 15) %>
                             <span>এডমিট কার্ড</span>
