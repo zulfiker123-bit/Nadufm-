@@ -1,6 +1,5 @@
 import { classMap, bnToEnNumber, convertToBengali, formatStudentNameWithGroup, isScienceGroupText } from './seed.js';
-import { computeResultSheet, syncExamWithCurriculum } from './excelStore.js';
-import { getEffectiveClassMap } from './portalStore.js';
+import { computeResultSheet } from './excelStore.js';
 
 const CLASS_ALIASES = [
   { key: '0', label: 'শিশু', aliases: ['0', 'শিশু', 'nursery', 'play', 'kg', 'shishu'] },
@@ -36,8 +35,7 @@ export function normalizeRollKey(raw) {
   return s.replace(/^0+(?=\d)/, '');
 }
 
-export function normalizeClassInput(raw, activeClassMap = null) {
-  const effectiveMap = activeClassMap && typeof activeClassMap === 'object' ? activeClassMap : classMap;
+export function normalizeClassInput(raw) {
   const cleaned = String(raw ?? '')
     .replace(/শ্রেণি|শ্রেণী|class/gi, '')
     .replace(/[()]/g, ' ')
@@ -46,21 +44,9 @@ export function normalizeClassInput(raw, activeClassMap = null) {
   const enLower = bnToEnNumber(cleaned).toLowerCase();
   if (!cleaned) return { key: '', label: '' };
 
-  if (Object.prototype.hasOwnProperty.call(effectiveMap, String(raw ?? '').trim())) {
+  if (Object.prototype.hasOwnProperty.call(classMap, String(raw ?? '').trim())) {
     const k = String(raw).trim();
-    return { key: k, label: String(effectiveMap[k].name || '').trim() };
-  }
-
-  for (const [k, info] of Object.entries(effectiveMap)) {
-    const infoNameClean = String(info?.name || '')
-      .replace(/শ্রেণি|শ্রেণী|class/gi, '')
-      .replace(/[()]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-    const infoEnLower = bnToEnNumber(infoNameClean).toLowerCase();
-    if (infoEnLower && (enLower === infoEnLower || enLower === bnToEnNumber(k).toLowerCase())) {
-      return { key: k, label: String(info?.name || k).trim() };
-    }
+    return { key: k, label: String(classMap[k].name || '').trim() };
   }
 
   for (const entry of CLASS_ALIASES) {
@@ -70,8 +56,7 @@ export function normalizeClassInput(raw, activeClassMap = null) {
         return enLower === al || cleaned.toLowerCase() === alias.toLowerCase();
       })
     ) {
-      const mappedName = effectiveMap[entry.key]?.name || entry.label;
-      return { key: entry.key, label: mappedName };
+      return { key: entry.key, label: entry.label };
     }
   }
 
@@ -82,8 +67,7 @@ export function normalizeClassInput(raw, activeClassMap = null) {
         return al.length >= 2 && (enLower.includes(al) || al.includes(enLower));
       })
     ) {
-      const mappedName = effectiveMap[entry.key]?.name || entry.label;
-      return { key: entry.key, label: mappedName };
+      return { key: entry.key, label: entry.label };
     }
   }
 
@@ -263,13 +247,11 @@ export function getUnifiedStudents(excelStore, portalStore) {
     if (b.id === activeExamId) return 1;
     return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
   });
-  for (const rawExam of exams) {
-    if (!Array.isArray(rawExam.rows) || rawExam.rows.length === 0) continue;
-    if (rawExam.published === false) continue;
-    const exam = portalStore ? syncExamWithCurriculum(rawExam, portalStore) : rawExam;
-    const activeClassMap = portalStore ? getEffectiveClassMap(portalStore) : classMap;
+  for (const exam of exams) {
+    if (!Array.isArray(exam.rows) || exam.rows.length === 0) continue;
+    if (exam.published === false) continue;
     const computed = computeResultSheet(exam);
-    const examClassName = exam.className || (activeClassMap[exam.classId]?.name || classMap[exam.classId]?.name || '');
+    const examClassName = exam.className || (classMap[exam.classId]?.name || '');
     const examTitle = exam.title || `${exam.examName || 'বার্ষিক পরীক্ষা'} (${exam.year || '২০২৬'})`;
 
     for (const ev of computed.evaluatedRows) {
@@ -333,9 +315,7 @@ export function getClassesAndRolls(excelStore, portalStore, classParam = '') {
   const classes = [];
   const seenKeys = new Set();
 
-  const activeClassMap = portalStore ? getEffectiveClassMap(portalStore) : classMap;
-
-  for (const [k, v] of Object.entries(activeClassMap)) {
+  for (const [k, v] of Object.entries(classMap)) {
     const label = String(v.name || '').trim();
     seenKeys.add(k);
     classes.push({
@@ -363,8 +343,7 @@ export function getClassesAndRolls(excelStore, portalStore, classParam = '') {
   if (rawClass) {
     if (rawClass.startsWith('excel:')) {
       const eid = rawClass.slice(6);
-      const rawEx = excelStore?.results?.exams?.[eid];
-      const ex = (rawEx && portalStore) ? syncExamWithCurriculum(rawEx, portalStore) : rawEx;
+      const ex = excelStore?.results?.exams?.[eid];
       if (ex && Array.isArray(ex.rows) && ex.published !== false) {
         const { evaluatedRows } = computeResultSheet(ex);
         rolls = evaluatedRows
@@ -375,13 +354,13 @@ export function getClassesAndRolls(excelStore, portalStore, classParam = '') {
             name: r.name || 'নাম উল্লেখ নেই',
             father: r.father || '',
             id: r.studentId || '',
-            className: ex.className || (activeClassMap[ex.classId]?.name || classMap[ex.classId]?.name || ''),
+            className: ex.className || (classMap[ex.classId]?.name || ''),
             hasResult: true,
             source: 'results',
           }));
       }
     } else {
-      const targetCls = normalizeClassInput(rawClass, activeClassMap);
+      const targetCls = normalizeClassInput(rawClass);
       rolls = students
         .filter((st) => {
           if (!st.roll) return false;

@@ -10,44 +10,15 @@ const STORE_PATH = path.join(__dirname, 'teacher-portal-store.json');
 
 export const DEFAULT_CASUAL_LEAVE_QUOTA = 20;
 
-export const COMMON_MADRASAH_SUBJECTS = [
-  'কুরআন মাজিদ ও তাজবিদ',
-  'হাদিস শরিফ',
-  'আকাইদ ও ফিকহ',
-  'আরবি ১ম পত্র',
-  'আরবি ২য় পত্র',
-  'আরবি',
-  'বাংলা ১ম পত্র',
-  'বাংলা ২য় পত্র',
-  'বাংলা',
-  'ইংরেজি ১ম পত্র',
-  'ইংরেজি ২য় পত্র',
-  'ইংরেজি',
-  'গণিত',
-  'সাধারণ বিজ্ঞান',
-  'পদার্থবিজ্ঞান',
-  'রসায়ন',
-  'জীববিজ্ঞান',
-  'বাংলাদেশ ও বিশ্বপরিচয়',
-  'ইসলামের ইতিহাস',
-  'তথ্য ও যোগাযোগ প্রযুক্তি',
-  'কৃষিশিক্ষা',
-  'গার্হস্থ্য অর্থনীতি',
-  'অর্থনীতি',
-  'পৌরনীতি',
-];
-
 function createDefaultTeacherPortalStore() {
   return {
     accounts: {},
-    teacherProfiles: {},
     lessonPlans: [],
     reminders: [],
     syllabusEntries: [],
     suggestions: [],
     leaveRequests: [],
     notes: [],
-    markSubmissions: [],
   };
 }
 
@@ -62,14 +33,12 @@ export function loadTeacherPortalStore() {
     const parsed = JSON.parse(raw);
     return {
       accounts: parsed?.accounts && typeof parsed.accounts === 'object' ? parsed.accounts : {},
-      teacherProfiles: parsed?.teacherProfiles && typeof parsed.teacherProfiles === 'object' ? parsed.teacherProfiles : {},
       lessonPlans: Array.isArray(parsed?.lessonPlans) ? parsed.lessonPlans : [],
       reminders: Array.isArray(parsed?.reminders) ? parsed.reminders : [],
       syllabusEntries: Array.isArray(parsed?.syllabusEntries) ? parsed.syllabusEntries : [],
       suggestions: Array.isArray(parsed?.suggestions) ? parsed.suggestions : [],
       leaveRequests: Array.isArray(parsed?.leaveRequests) ? parsed.leaveRequests : [],
       notes: Array.isArray(parsed?.notes) ? parsed.notes : [],
-      markSubmissions: Array.isArray(parsed?.markSubmissions) ? parsed.markSubmissions : [],
     };
   } catch (err) {
     console.warn('Could not read teacher portal store, resetting defaults:', err.message);
@@ -189,49 +158,6 @@ export function isSubjectAllowedForTeacher(teacher, account, columnLabel) {
   return false;
 }
 
-function extractPaperNumber(raw) {
-  const txt = bnToEnNumber(String(raw || '')).toLowerCase();
-  if (/(?:1|১ম|প্রথম|1st)\s*(?:পত্র|paper)?/.test(txt) && /পত্র|paper|1st|১ম|প্রথম/.test(txt)) return '1';
-  if (/(?:2|২য়|২য়|দ্বিতীয়|দ্বিতীয়|2nd)\s*(?:পত্র|paper)?/.test(txt) && /পত্র|paper|2nd|২য়|২য়|দ্বিতীয়|দ্বিতীয়/.test(txt)) return '2';
-  return '';
-}
-
-export function findMatchingSubjectColumn(columns, subjectName) {
-  const list = (Array.isArray(columns) ? columns : []).filter((c) => c && c.isSubject);
-  if (!list.length || !subjectName) return null;
-
-  const targetExact = bnToEnNumber(String(subjectName).replace(/\([^)]*\)/g, '')).trim().toLowerCase();
-  const targetNorm = normalizeSubjectComparable(subjectName);
-  const targetPaper = extractPaperNumber(subjectName);
-
-  // 1) Exact label match (ignoring full marks parentheses)
-  for (const col of list) {
-    const colExact = bnToEnNumber(String(col.label || '').replace(/\([^)]*\)/g, '')).trim().toLowerCase();
-    if (colExact && colExact === targetExact) return col;
-  }
-
-  // 2) Normalized match respecting paper number (1st/2nd paper) if specified
-  for (const col of list) {
-    const colNorm = normalizeSubjectComparable(col.label);
-    const colPaper = extractPaperNumber(col.label);
-    if (!colNorm || !targetNorm) continue;
-    const sameBase = colNorm === targetNorm || (targetNorm.length >= 2 && (colNorm.includes(targetNorm) || targetNorm.includes(colNorm)));
-    if (!sameBase) continue;
-    if (targetPaper && colPaper && targetPaper !== colPaper) continue;
-    if (!targetPaper || colPaper === targetPaper) return col;
-  }
-
-  // 3) Alias match via fake teacher subject check
-  const fakeTeacher = { subject: subjectName };
-  for (const col of list) {
-    const colPaper = extractPaperNumber(col.label);
-    if (targetPaper && colPaper && targetPaper !== colPaper) continue;
-    if (isSubjectAllowedForTeacher(fakeTeacher, {}, col.label)) return col;
-  }
-
-  return null;
-}
-
 export function isClassAllowedForTeacher(account, exam) {
   const assignedClasses = getTeacherAssignedClasses(account);
   if (assignedClasses.length === 0) return true;
@@ -243,90 +169,14 @@ export function isClassAllowedForTeacher(account, exam) {
   });
 }
 
-export const EXTENDED_PROFILE_FIELDS = [
-  // Personal
-  'nid',
-  'dob',
-  'bloodGroup',
-  'gender',
-  'religion',
-  'email',
-  'altMobile',
-  'emergencyPhone',
-  'presentAddress',
-  'permanentAddress',
-  // Family
-  'fatherName',
-  'motherName',
-  'maritalStatus',
-  'spouseName',
-  'spouseOccupation',
-  'childrenInfo',
-  'nomineeName',
-  'nomineeRelation',
-  'nomineeNid',
-  // Academic
-  'acadSsc',
-  'acadHsc',
-  'acadBachelor',
-  'acadMasters',
-  'acadTraining',
-  // Professional
-  'joiningDate',
-  'currentJoiningDate',
-  'ntrcaRegNo',
-  'ntrcaBatch',
-  'previousWorkplace',
-  // MPO & Higher Scale
-  'mpoDate',
-  'mpoSheetNo',
-  'payGrade',
-  'basicPay',
-  'firstHigherScaleDate',
-  'secondHigherScaleDate',
-  'eftStatus',
-  'retirementNote',
-  // Bank Account
-  'bankName',
-  'bankBranch',
-  'accountType',
-  'accountNumber',
-  'routingNumber',
-];
-
-export function sanitizeExtendedProfileInput(raw, existing = {}) {
-  const input = raw && typeof raw === 'object' ? raw : {};
-  const prev = existing && typeof existing === 'object' ? existing : {};
-  const out = {};
-  for (const key of EXTENDED_PROFILE_FIELDS) {
-    if (Object.prototype.hasOwnProperty.call(input, key)) {
-      out[key] = String(input[key] ?? '').trim().slice(0, 500);
-    } else {
-      out[key] = String(prev[key] ?? '').trim().slice(0, 500);
-    }
-  }
-  out.updatedAt = new Date().toISOString();
-  return out;
-}
-
-export function sanitizeTeacherPublicProfile(teacher, account, extendedProfile = {}) {
-  const ext = extendedProfile && typeof extendedProfile === 'object' ? extendedProfile : {};
-  const cleanExt = {};
-  for (const key of EXTENDED_PROFILE_FIELDS) {
-    cleanExt[key] = String(ext[key] ?? '');
-  }
-  if (!cleanExt.mpoDate && teacher?.mpo_date) {
-    cleanExt.mpoDate = String(teacher.mpo_date);
-  }
-  if (ext.updatedAt) cleanExt.updatedAt = ext.updatedAt;
-
+export function sanitizeTeacherPublicProfile(teacher, account) {
   return {
     id: teacher.id,
     name: teacher.name || '',
     designation: teacher.designation || '',
     index_no: teacher.index_no || '',
     subject: teacher.subject || '',
-    mpo_date: cleanExt.mpoDate || teacher.mpo_date || '',
+    mpo_date: teacher.mpo_date || '',
     mobile: teacher.mobile || '',
     photo: teacher.photo || 'logo.png',
     assignedSubjects: getTeacherAssignedSubjects(teacher, account),
@@ -336,6 +186,5 @@ export function sanitizeTeacherPublicProfile(teacher, account, extendedProfile =
       : DEFAULT_CASUAL_LEAVE_QUOTA,
     hasPassword: Boolean(account?.passwordHash),
     isActive: account?.isActive !== false,
-    extendedProfile: cleanExt,
   };
 }
