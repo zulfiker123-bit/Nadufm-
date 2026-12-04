@@ -47,6 +47,7 @@ import {
   findUnifiedStudents,
   normalizeClassInput,
   normalizeRollKey,
+  normalizeYearKey,
   sanitizeImageUrl,
 } from './data/studentHub.js';
 import { ICONS, iconSvg } from './data/iconSet.js';
@@ -750,6 +751,7 @@ function getUploadedExamsSummary(store, { includeDrafts = false, activeClassMap 
         classLabel,
         examName,
         year: year || '২০২৬',
+        yearKey: normalizeYearKey(year || '২০২৬'),
         published: ex.published !== false,
         rowCount: ex.rows.length,
         updatedAt: ex.updatedAt || null,
@@ -761,6 +763,24 @@ function getUploadedExamsSummary(store, { includeDrafts = false, activeClassMap 
       if (yb !== ya) return yb - ya;
       return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
     });
+}
+
+function getAvailableExamYears(store, activeClassMap = null, uploadedExams = null) {
+  const list = Array.isArray(uploadedExams) ? uploadedExams : getUploadedExamsSummary(store, { activeClassMap });
+  const yearsMap = new Map();
+  for (const ex of list) {
+    const rawY = String(ex.year || '').trim();
+    const yKey = normalizeYearKey(rawY);
+    if (!yKey) continue;
+    if (!yearsMap.has(yKey)) {
+      yearsMap.set(yKey, { key: yKey, label: convertToBengali(yKey) });
+    }
+  }
+  const hasCsvFallback = activeClassMap && Object.values(activeClassMap).some((c) => Boolean(c && c.gid));
+  if ((hasCsvFallback || yearsMap.size === 0) && !yearsMap.has('2026')) {
+    yearsMap.set('2026', { key: '2026', label: '২০২৬' });
+  }
+  return Array.from(yearsMap.values()).sort((a, b) => (parseInt(b.key, 10) || 0) - (parseInt(a.key, 10) || 0));
 }
 
 function serializeExcelState(store, portal = null) {
@@ -859,6 +879,7 @@ app.get('/api/offline/bootstrap', (req, res) => {
   const activeClasses = getActiveAcademicClasses(portal);
   const activeSubjects = getActiveAcademicSubjects(portal);
   const uploadedExams = getUploadedExamsSummary(excelStore, { activeClassMap, portal });
+  const availableYears = getAvailableExamYears(excelStore, activeClassMap, uploadedExams);
   const students = getUnifiedStudents(excelStore, portal);
   const classesAndRolls = getClassesAndRolls(excelStore, portal, '');
 
@@ -885,7 +906,16 @@ app.get('/api/offline/bootstrap', (req, res) => {
   });
 
   const meritByClass = {};
-  for (const ex of Object.values(excelStore.results?.exams || {})) {
+  const activeExamIdBoot = String(excelStore.results?.activeExamId || '');
+  const sortedExamsForBoot = Object.values(excelStore.results?.exams || {}).slice().sort((a, b) => {
+    if (a.id === activeExamIdBoot) return -1;
+    if (b.id === activeExamIdBoot) return 1;
+    const ya = parseInt(bnToEnNumber(a.year || ''), 10) || 0;
+    const yb = parseInt(bnToEnNumber(b.year || ''), 10) || 0;
+    if (yb !== ya) return yb - ya;
+    return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+  });
+  for (const ex of sortedExamsForBoot) {
     if (!isExamPublished(ex)) continue;
     if (ex.classId && Object.keys(activeClassMap).length > 0 && !Object.prototype.hasOwnProperty.call(activeClassMap, String(ex.classId))) {
       continue;
@@ -894,12 +924,15 @@ app.get('/api/offline/bootstrap', (req, res) => {
     const selectedName = formatClassLabel(ex.className, ex.classId, activeClassMap);
     const exName = String(ex.examName || 'বার্ষিক পরীক্ষা').trim();
     const exYear = String(ex.year || '').trim();
+    const yearKey = normalizeYearKey(exYear || '২০২৬');
     const selectedExamTitle = `শ্রেণি: ${selectedName} · ${exName}${exYear ? ` (${exYear})` : ''}`;
     const scienceMeritData = (computed.scienceMeritList || []).map(mapMeritRow);
     const otherMeritData = (computed.otherMeritList || []).map(mapMeritRow);
     const entry = {
       examId: ex.id,
       classId: String(ex.classId || ''),
+      year: yearKey,
+      yearBn: convertToBengali(yearKey || exYear),
       selectedName,
       selectedExamTitle,
       scienceMeritData,
@@ -907,6 +940,9 @@ app.get('/api/offline/bootstrap', (req, res) => {
       meritData: [...otherMeritData, ...scienceMeritData],
     };
     meritByClass[`excel:${ex.id}`] = entry;
+    if (ex.classId && yearKey && !meritByClass[`year:${yearKey}:${ex.classId}`]) {
+      meritByClass[`year:${yearKey}:${ex.classId}`] = entry;
+    }
     if (ex.classId && !meritByClass[String(ex.classId)]) {
       meritByClass[String(ex.classId)] = entry;
     }
@@ -921,6 +957,7 @@ app.get('/api/offline/bootstrap', (req, res) => {
     classesAndRolls,
     students,
     uploadedExams,
+    availableYears,
     meritByClass,
     notices: {
       headlines: getHeadlines(),
@@ -1117,10 +1154,15 @@ app.get(['/view_notice', '/view_notice.php'], (req, res) => {
 app.get(['/merit-list', '/merit-list.php'], async (req, res) => {
   const selectedClass = String(req.query.class_id || '');
   const selectedExamId = String(req.query.exam_id || '');
+  const selectedYear = normalizeYearKey(req.query.year || '');
   const excelStore = loadExcelStore();
   const portal = loadPortalStore();
   const activeClassMap = buildDynamicClassMap(portal);
-  const uploadedExams = getUploadedExamsSummary(excelStore, { activeClassMap, portal });
+  const allUploadedExams = getUploadedExamsSummary(excelStore, { activeClassMap, portal });
+  const availableYears = getAvailableExamYears(excelStore, activeClassMap, allUploadedExams);
+  const uploadedExams = selectedYear
+    ? allUploadedExams.filter((ex) => normalizeYearKey(ex.year) === selectedYear)
+    : allUploadedExams;
   const uploadedClassIds = uploadedExams
     .map((ex) => String(ex.classId || '').trim())
     .filter(Boolean);
@@ -1132,31 +1174,53 @@ app.get(['/merit-list', '/merit-list.php'], async (req, res) => {
   let otherMeritData = [];
   let sourceType = 'csv';
 
-  // Prefer explicit exam_id, or uploaded published Excel sheet matching class_id / normalized className
   const viewerIsAdmin = Boolean(getValidAdminSession(req));
+  const activeExId = String(excelStore.results?.activeExamId || '');
+  const findExamForClassAndYear = (clsQuery, yearKey) => {
+    const normSel = normalizeClassInput(clsQuery, activeClassMap);
+    const matches = Object.values(excelStore.results?.exams || {}).filter((ex) => {
+      if (!isExamPublished(ex)) return false;
+      if (ex.classId && Object.keys(activeClassMap).length > 0 && !Object.prototype.hasOwnProperty.call(activeClassMap, String(ex.classId))) return false;
+      if (yearKey && normalizeYearKey(ex.year || '২০২৬') !== yearKey) return false;
+      if (String(ex.classId) === String(clsQuery)) return true;
+      const exNorm = normalizeClassInput(ex.className || ex.classId || '', activeClassMap);
+      return Boolean(normSel.key && exNorm.key && normSel.key === exNorm.key);
+    });
+    matches.sort((a, b) => {
+      if (a.id === activeExId) return -1;
+      if (b.id === activeExId) return 1;
+      const ya = parseInt(bnToEnNumber(a.year || ''), 10) || 0;
+      const yb = parseInt(bnToEnNumber(b.year || ''), 10) || 0;
+      if (yb !== ya) return yb - ya;
+      return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+    });
+    return matches[0] || null;
+  };
+
   let matchedExcelExam = null;
   if (selectedExamId && excelStore.results?.exams?.[selectedExamId]) {
     const candidate = excelStore.results.exams[selectedExamId];
     const clsAllowed = !candidate.classId || Object.prototype.hasOwnProperty.call(activeClassMap, String(candidate.classId));
     if ((isExamPublished(candidate) && clsAllowed) || (viewerIsAdmin && Array.isArray(candidate.rows) && candidate.rows.length > 0)) {
-      matchedExcelExam = candidate;
+      if (selectedYear && normalizeYearKey(candidate.year || '২০২৬') !== selectedYear) {
+        matchedExcelExam = findExamForClassAndYear(candidate.classId || candidate.className || '', selectedYear);
+      } else {
+        matchedExcelExam = candidate;
+      }
     }
   } else if (selectedClass.startsWith('excel:')) {
     const eid = selectedClass.slice(6);
     const candidate = excelStore.results?.exams?.[eid];
     const clsAllowed = !candidate?.classId || Object.prototype.hasOwnProperty.call(activeClassMap, String(candidate.classId));
     if (candidate && ((isExamPublished(candidate) && clsAllowed) || (viewerIsAdmin && Array.isArray(candidate.rows) && candidate.rows.length > 0))) {
-      matchedExcelExam = candidate;
+      if (selectedYear && normalizeYearKey(candidate.year || '২০২৬') !== selectedYear) {
+        matchedExcelExam = findExamForClassAndYear(candidate.classId || candidate.className || '', selectedYear);
+      } else {
+        matchedExcelExam = candidate;
+      }
     }
   } else if (selectedClass !== '') {
-    const normSel = normalizeClassInput(selectedClass, activeClassMap);
-    matchedExcelExam = Object.values(excelStore.results?.exams || {}).find((ex) => {
-      if (!isExamPublished(ex)) return false;
-      if (ex.classId && Object.keys(activeClassMap).length > 0 && !Object.prototype.hasOwnProperty.call(activeClassMap, String(ex.classId))) return false;
-      if (String(ex.classId) === selectedClass) return true;
-      const exNorm = normalizeClassInput(ex.className || ex.classId || '', activeClassMap);
-      return Boolean(normSel.key && exNorm.key && normSel.key === exNorm.key);
-    }) || null;
+    matchedExcelExam = findExamForClassAndYear(selectedClass, selectedYear);
   }
 
   const mapComputedMeritItem = (item) => ({
@@ -1191,9 +1255,9 @@ app.get(['/merit-list', '/merit-list.php'], async (req, res) => {
     scienceMeritData = (computed.scienceMeritList || []).map(mapComputedMeritItem);
     otherMeritData = (computed.otherMeritList || []).map(mapComputedMeritItem);
     meritData = [...otherMeritData, ...scienceMeritData];
-  } else if (selectedClass !== '' && Object.prototype.hasOwnProperty.call(activeClassMap, selectedClass)) {
+  } else if (selectedClass !== '' && Object.prototype.hasOwnProperty.call(activeClassMap, selectedClass) && (!selectedYear || selectedYear === '2026')) {
     selectedName = formatClassLabel(activeClassMap[selectedClass].name, selectedClass, activeClassMap);
-    selectedExamTitle = `শ্রেণি: ${selectedName} · বার্ষিক পরীক্ষার মেধাতালিকা`;
+    selectedExamTitle = `শ্রেণি: ${selectedName} · বার্ষিক পরীক্ষার মেধাতালিকা (২০২৬)`;
     const gid = activeClassMap[selectedClass].gid;
     if (gid) {
       const csvUrl = `https://docs.google.com/spreadsheets/d/e/2PACX-1vSYfZ7IOoN4gbjjSgT02E1ugUQvhPmL39Ch4gJns0GGbb9OrCO4Wm9hdmbpPaEerRC5m2S0-WOJQcV4/pub?output=csv&gid=${gid}`;
@@ -1215,6 +1279,14 @@ app.get(['/merit-list', '/merit-list.php'], async (req, res) => {
         console.warn('Failed to fetch merit list CSV:', err.message);
       }
     }
+  } else if (selectedClass !== '' && selectedYear) {
+    const fallbackClsKey = selectedClass.startsWith('excel:')
+      ? String(excelStore.results?.exams?.[selectedClass.slice(6)]?.classId || '')
+      : selectedClass;
+    if (fallbackClsKey && activeClassMap[fallbackClsKey]) {
+      selectedName = formatClassLabel(activeClassMap[fallbackClsKey].name, fallbackClsKey, activeClassMap);
+      selectedExamTitle = `শ্রেণি: ${selectedName} · সাল: ${convertToBengali(selectedYear)}`;
+    }
   }
 
   const resolvedMeritClassKey = matchedExcelExam?.classId
@@ -1223,12 +1295,20 @@ app.get(['/merit-list', '/merit-list.php'], async (req, res) => {
       ? selectedClass
       : (normalizeClassInput(selectedClass.replace(/^excel:(?:exam_class_)?/i, ''), activeClassMap).key || ''));
 
+  const selectedExamYear = matchedExcelExam
+    ? normalizeYearKey(matchedExcelExam.year || '২০২৬')
+    : (selectedYear || '');
+
   res.render('merit-list', {
     pageTitle: 'শ্রেণি ভিত্তিক মেধা তালিকা - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
     classMap: activeClassMap,
     uploadedExams,
+    allUploadedExams,
+    availableYears,
     uploadedClassIds,
     selectedClass,
+    selectedYear,
+    selectedExamYear,
     selectedClassKey: resolvedMeritClassKey,
     selectedExamId: matchedExcelExam ? matchedExcelExam.id : selectedExamId,
     selectedName,
@@ -2280,7 +2360,8 @@ app.get('/api/portal/classes-and-rolls', (req, res) => {
   const excelStore = loadExcelStore();
   const portal = loadPortalStore();
   const classParam = String(req.query.class || '').trim();
-  const data = getClassesAndRolls(excelStore, portal, classParam);
+  const yearParam = String(req.query.year || '').trim();
+  const data = getClassesAndRolls(excelStore, portal, classParam, yearParam);
   res.json(data);
 });
 
@@ -2290,11 +2371,13 @@ app.get('/api/portal/student-record', (req, res) => {
   const classParam = String(req.query.class || '').trim();
   const rollParam = String(req.query.roll || '').trim();
   const query = String(req.query.q || '').trim();
+  const yearParam = String(req.query.year || '').trim();
 
   const { matches, exact } = findUnifiedStudents(excelStore, portal, {
     classParam,
     rollParam,
     query,
+    yearParam,
   });
 
   if (!matches.length) {
@@ -3354,17 +3437,23 @@ app.all(['/result', '/result.php', '/view_result.php'], async (req, res) => {
   const excelStore = loadExcelStore();
   const portal = loadPortalStore();
   const activeClassMap = buildDynamicClassMap(portal);
-  const uploadedExams = getUploadedExamsSummary(excelStore, { activeClassMap, portal });
+  const allUploadedExams = getUploadedExamsSummary(excelStore, { activeClassMap, portal });
+  const availableYears = getAvailableExamYears(excelStore, activeClassMap, allUploadedExams);
   let studentResult = null;
   let selectedClassName = '';
   let selectedClassValue = String(req.query.class || '');
   let selectedClassKey = '';
   let searchedRoll = String(req.query.roll || '').trim();
   let selectedExamTitle = '';
+  let selectedExamYear = '';
   let searchError = '';
 
   const hasPostSearch = req.method === 'POST' && Boolean(req.body.view_result);
   const hasQuerySearch = Boolean(req.query.class && req.query.roll);
+  const selectedYear = normalizeYearKey(hasPostSearch ? (req.body.year || '') : (req.query.year || ''));
+  const uploadedExams = selectedYear
+    ? allUploadedExams.filter((ex) => normalizeYearKey(ex.year) === selectedYear)
+    : allUploadedExams;
 
   if (hasPostSearch || hasQuerySearch) {
     const searchClass = hasPostSearch
@@ -3382,89 +3471,116 @@ app.all(['/result', '/result.php', '/view_result.php'], async (req, res) => {
 
     // 1) Check uploaded published Excel result sheet first
     const viewerIsAdminResult = Boolean(getValidAdminSession(req));
-    let matchedExcelExam = null;
+    const activeExamIdRes = String(excelStore.results?.activeExamId || '');
+    let candidateExams = [];
+
     if (searchClass.startsWith('excel:')) {
       const eid = searchClass.slice(6);
       const candidate = excelStore.results?.exams?.[eid] || null;
       const clsAllowed = !candidate?.classId || Object.prototype.hasOwnProperty.call(activeClassMap, String(candidate.classId));
       if (candidate && ((isExamPublished(candidate) && clsAllowed) || (viewerIsAdminResult && Array.isArray(candidate.rows) && candidate.rows.length > 0))) {
-        matchedExcelExam = candidate;
+        if (selectedYear && normalizeYearKey(candidate.year || '২০২৬') !== selectedYear) {
+          const clsTarget = candidate.classId || candidate.className || '';
+          const normCand = normalizeClassInput(clsTarget, activeClassMap);
+          candidateExams = Object.values(excelStore.results?.exams || {}).filter((ex) => {
+            if (!isExamPublished(ex)) return false;
+            if (ex.classId && Object.keys(activeClassMap).length > 0 && !Object.prototype.hasOwnProperty.call(activeClassMap, String(ex.classId))) return false;
+            if (normalizeYearKey(ex.year || '২০২৬') !== selectedYear) return false;
+            const exNorm = normalizeClassInput(ex.className || ex.classId || '', activeClassMap);
+            return String(ex.classId) === String(clsTarget) || (normCand.key && exNorm.key === normCand.key);
+          });
+        } else {
+          candidateExams = [candidate];
+        }
       }
     } else {
-      matchedExcelExam = Object.values(excelStore.results?.exams || {}).find((ex) => {
+      candidateExams = Object.values(excelStore.results?.exams || {}).filter((ex) => {
         if (!isExamPublished(ex)) return false;
         if (ex.classId && Object.keys(activeClassMap).length > 0 && !Object.prototype.hasOwnProperty.call(activeClassMap, String(ex.classId))) return false;
+        if (selectedYear && normalizeYearKey(ex.year || '২০২৬') !== selectedYear) return false;
         if (String(ex.classId) === searchClass) return true;
         const exCls = normalizeClassInput(ex.className || ex.classId || '', activeClassMap);
         return Boolean(normCls.key && exCls.key && normCls.key === exCls.key);
-      }) || null;
+      });
     }
 
-    if (matchedExcelExam && Array.isArray(matchedExcelExam.rows) && matchedExcelExam.rows.length > 0) {
+    candidateExams.sort((a, b) => {
+      if (a.id === activeExamIdRes) return -1;
+      if (b.id === activeExamIdRes) return 1;
+      const ya = parseInt(bnToEnNumber(a.year || ''), 10) || 0;
+      const yb = parseInt(bnToEnNumber(b.year || ''), 10) || 0;
+      if (yb !== ya) return yb - ya;
+      return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+    });
+
+    for (const matchedExcelExam of candidateExams) {
+      if (!matchedExcelExam || !Array.isArray(matchedExcelExam.rows) || matchedExcelExam.rows.length === 0) continue;
+      const { evaluatedRows } = computeResultSheet(matchedExcelExam, portal);
+      const found = evaluatedRows.find((r) => normalizeRollKey(r.roll) === searchRollNorm);
+      if (!found) continue;
+
       selectedClassName = matchedExcelExam.className || (activeClassMap[matchedExcelExam.classId]?.name || '');
       selectedClassKey = String(matchedExcelExam.classId || selectedClassKey || '');
+      selectedExamYear = normalizeYearKey(matchedExcelExam.year || '২০২৬');
       selectedExamTitle = matchedExcelExam.title || `${matchedExcelExam.examName || 'বার্ষিক পরীক্ষা'} (${matchedExcelExam.year || '২০২৬'})`;
-      const { evaluatedRows } = computeResultSheet(matchedExcelExam, portal);
-      const found = evaluatedRows.find(
-        (r) => normalizeRollKey(r.roll) === searchRollNorm
-      );
 
-      if (found) {
-        const unified = findUnifiedStudents(excelStore, portal, {
-          classParam: selectedClassName || searchClass,
-          rollParam: found.roll,
-        }).exact;
+      const unified = findUnifiedStudents(excelStore, portal, {
+        classParam: selectedClassName || searchClass,
+        rollParam: found.roll,
+        yearParam: selectedExamYear,
+      }).exact;
 
-        studentResult = {
-          name: found.name || unified?.name_bn || '—',
-          displayName: found.displayName || formatStudentNameWithGroup(found.name || unified?.name_bn || '—', Boolean(found.isScience)),
-          isScience: Boolean(found.isScience),
-          groupLabel: found.groupLabel || (found.isScience ? 'বিজ্ঞান' : 'সাধারণ'),
-          father: found.father || unified?.father_bn || '',
-          mother: unified?.mother_bn || '',
-          id: found.studentId || unified?.id || '',
-          roll: found.roll,
-          subs: found.subjects.map((s) => ({
-            name: s.name,
-            fm: s.fullMarks,
-            obtained: s.obtained,
-            display_avg: s.averageMark ?? s.numericMark,
-            sum: s.numericMark,
-            is_fail: s.isFail,
-            grade: s.grade,
-            gp: s.gp,
-            isCombined: Boolean(s.isCombined),
-            isOptional: Boolean(s.isOptional),
-          })),
-          total: found.totalObtained,
-          tfm: found.totalFullMarks,
-          fail: found.failCount,
-          gpa: found.gpa,
-          gpaWithoutOptional: found.gpaWithoutOptional ?? found.gpa,
-          isBoardExam: Boolean(found.isBoardExam),
-          boardType: found.boardType || '',
-          hasOptionalSubject: Boolean(found.hasOptionalSubject),
-          optionalSubjectName: found.optionalSubjectName || '',
-          optionalBonus: found.optionalBonus || 0,
-          optionalFailCount: found.optionalFailCount || 0,
-          meritRank: found.meritRank,
-          status: found.status,
-          statusBn: found.statusBn,
-          isPromoted: found.isPromoted,
-          promotionNote: found.promotionNote,
-          examName: matchedExcelExam.examName || 'বার্ষিক পরীক্ষা',
-          year: matchedExcelExam.year || '২০২৬',
-        };
-      }
+      studentResult = {
+        name: found.name || unified?.name_bn || '—',
+        displayName: found.displayName || formatStudentNameWithGroup(found.name || unified?.name_bn || '—', Boolean(found.isScience)),
+        isScience: Boolean(found.isScience),
+        groupLabel: found.groupLabel || (found.isScience ? 'বিজ্ঞান' : 'সাধারণ'),
+        father: found.father || unified?.father_bn || '',
+        mother: unified?.mother_bn || '',
+        id: found.studentId || unified?.id || '',
+        roll: found.roll,
+        subs: found.subjects.map((s) => ({
+          name: s.name,
+          fm: s.fullMarks,
+          obtained: s.obtained,
+          display_avg: s.averageMark ?? s.numericMark,
+          sum: s.numericMark,
+          is_fail: s.isFail,
+          grade: s.grade,
+          gp: s.gp,
+          isCombined: Boolean(s.isCombined),
+          isOptional: Boolean(s.isOptional),
+        })),
+        total: found.totalObtained,
+        tfm: found.totalFullMarks,
+        fail: found.failCount,
+        gpa: found.gpa,
+        gpaWithoutOptional: found.gpaWithoutOptional ?? found.gpa,
+        isBoardExam: Boolean(found.isBoardExam),
+        boardType: found.boardType || '',
+        hasOptionalSubject: Boolean(found.hasOptionalSubject),
+        optionalSubjectName: found.optionalSubjectName || '',
+        optionalBonus: found.optionalBonus || 0,
+        optionalFailCount: found.optionalFailCount || 0,
+        meritRank: found.meritRank,
+        status: found.status,
+        statusBn: found.statusBn,
+        isPromoted: found.isPromoted,
+        promotionNote: found.promotionNote,
+        examName: matchedExcelExam.examName || 'বার্ষিক পরীক্ষা',
+        year: matchedExcelExam.year || '২০২৬',
+      };
+      break;
     }
 
-    // 2) Fallback to Google Sheets CSV if not found in uploaded Excel sheets
+    // 2) Fallback to Google Sheets CSV if not found in uploaded Excel sheets (for default/current year only)
     const csvClassKey = Object.prototype.hasOwnProperty.call(activeClassMap, searchClass)
       ? searchClass
       : (Object.prototype.hasOwnProperty.call(activeClassMap, normCls.key) ? normCls.key : '');
-    if (!studentResult && csvClassKey) {
+    if (!studentResult && csvClassKey && (!selectedYear || selectedYear === '2026')) {
       selectedClassName = activeClassMap[csvClassKey].name;
-      selectedExamTitle = 'বার্ষিক পরীক্ষা - একাডেমিক ট্রান্সক্রিপ্ট';
+      selectedExamTitle = 'বার্ষিক পরীক্ষা (২০২৬) - একাডেমিক ট্রান্সক্রিপ্ট';
+      selectedExamYear = '2026';
       const gid = activeClassMap[csvClassKey].gid;
       if (gid) {
         const csvUrl = `https://docs.google.com/spreadsheets/d/e/2PACX-1vSYfZ7IOoN4gbjjSgT02E1ugUQvhPmL39Ch4gJns0GGbb9OrCO4Wm9hdmbpPaEerRC5m2S0-WOJQcV4/pub?output=csv&gid=${gid}`;
@@ -3482,6 +3598,7 @@ app.all(['/result', '/result.php', '/view_result.php'], async (req, res) => {
                 const unifiedCsv = findUnifiedStudents(excelStore, portal, {
                   classParam: selectedClassName || csvClassKey,
                   rollParam: found.roll,
+                  yearParam: '2026',
                 }).exact;
                 studentResult = {
                   name: found.name || unifiedCsv?.name_bn || '—',
@@ -3532,7 +3649,9 @@ app.all(['/result', '/result.php', '/view_result.php'], async (req, res) => {
     }
 
     if (!studentResult) {
-      searchError = 'দুঃখিত! এই রোল নম্বরের কোনো ফলাফল পাওয়া যায়নি।';
+      searchError = selectedYear
+        ? `দুঃখিত! ${convertToBengali(selectedYear)} সালের এই শ্রেণি ও রোল নম্বরের কোনো ফলাফল পাওয়া যায়নি।`
+        : 'দুঃখিত! এই রোল নম্বরের কোনো ফলাফল পাওয়া যায়নি।';
     }
     if (csvClassKey && !selectedClassKey) {
       selectedClassKey = csvClassKey;
@@ -3546,6 +3665,10 @@ app.all(['/result', '/result.php', '/view_result.php'], async (req, res) => {
     pageTitle: 'অনলাইন ফলাফল - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
     classMap: activeClassMap,
     uploadedExams,
+    allUploadedExams,
+    availableYears,
+    selectedYear,
+    selectedExamYear: selectedExamYear || selectedYear,
     studentResult,
     selectedClassName,
     selectedClassValue,

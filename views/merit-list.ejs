@@ -73,9 +73,13 @@
         border-radius: 9px;
         border: 1px solid rgba(15, 23, 42, 0.14);
         background: #ffffff;
-        min-width: 245px;
+        min-width: 225px;
         font-size: 0.92rem;
         color: #0f172a;
+    }
+
+    .merit-form select.merit-year-select {
+        min-width: 155px;
     }
 
     .merit-summary-bar {
@@ -285,16 +289,36 @@
             <p class="merit-subtitle"><%= selectedExamTitle || ('শ্রেণি ভিত্তিক মেধা তালিকা' + (selectedName ? ' · শ্রেণি: ' + selectedName : '')) %></p>
         </div>
 
+        <%
+            const _curYearKey = (typeof selectedYear !== 'undefined' && selectedYear) ? String(selectedYear) : '';
+            const _activeExamYear = (typeof selectedExamYear !== 'undefined' && selectedExamYear) ? String(selectedExamYear) : _curYearKey;
+            const _yearsList = (typeof availableYears !== 'undefined' && Array.isArray(availableYears)) ? availableYears : [];
+            const _allExams = (typeof allUploadedExams !== 'undefined' && Array.isArray(allUploadedExams))
+                ? allUploadedExams
+                : (typeof uploadedExams !== 'undefined' ? uploadedExams : []);
+        %>
         <form method="GET" action="/merit-list.php" class="merit-form no-print" id="meritFilterForm">
             <% if (isEmbedded) { %><input type="hidden" name="embed" value="1"><% } %>
             <div class="merit-select-wrap">
+                <label for="meritYearSelect" class="merit-select-label">সাল:</label>
+                <select id="meritYearSelect" name="year" class="merit-year-select" aria-label="সাল নির্বাচন করুন" onchange="onMeritYearChange()">
+                    <option value="" <%= !_curYearKey ? 'selected' : '' %>>সকল সাল (সর্বশেষ)</option>
+                    <% _yearsList.forEach(function(yr) { %>
+                        <option value="<%= yr.key %>" <%= (_curYearKey === yr.key) ? 'selected' : '' %>><%= yr.label %> সাল</option>
+                    <% }); %>
+                </select>
+            </div>
+            <div class="merit-select-wrap">
                 <label for="meritClassSelect" class="merit-select-label">শ্রেণি নির্বাচন:</label>
-                <select id="meritClassSelect" name="class_id" required aria-label="শ্রেণি ভিত্তিক মেধা তালিকা নির্বাচন করুন" onchange="if (this.value) { if (!navigator.onLine && window.__renderOfflineMerit) { window.__renderOfflineMerit(this.value); } else { this.form.submit(); } }">
+                <select id="meritClassSelect" name="class_id" required aria-label="শ্রেণি ভিত্তিক মেধা তালিকা নির্বাচন করুন" onchange="onMeritClassChange()">
                     <option value="">শ্রেণি নির্বাচন করুন</option>
-                    <% if (typeof uploadedExams !== 'undefined' && uploadedExams.length > 0) { %>
-                        <optgroup label="শ্রেণি ভিত্তিক আপলোডকৃত মেধা তালিকা (Excel)">
-                            <% uploadedExams.forEach(function(ex) { %>
-                                <option value="excel:<%= ex.id %>" <%= (selectedClass === 'excel:' + ex.id || (!selectedClass && selectedExamId === ex.id)) ? 'selected' : '' %>><%= ex.dropdownLabel || ex.title %> (<%= convertToBengali(ex.rowCount) %> জন)</option>
+                    <% if (_allExams.length > 0) { %>
+                        <optgroup label="শ্রেণি ভিত্তিক আপলোডকৃত মেধা তালিকা (Excel)" id="meritExcelOptgroup">
+                            <% _allExams.forEach(function(ex) {
+                                const _exYr = ex.yearKey || '';
+                                const _hideEx = Boolean(_curYearKey && _exYr && _curYearKey !== _exYr);
+                            %>
+                                <option value="excel:<%= ex.id %>" data-year="<%= _exYr %>" data-class-id="<%= ex.classId || '' %>" <%= _hideEx ? 'hidden disabled' : '' %> <%= (selectedClass === 'excel:' + ex.id || (!selectedClass && selectedExamId === ex.id)) ? 'selected' : '' %>><%= ex.dropdownLabel || ex.title %> (<%= convertToBengali(ex.rowCount) %> জন)</option>
                             <% }); %>
                         </optgroup>
                     <% } %>
@@ -313,7 +337,7 @@
                 <%- iconSvg('search', 'app-svg-icon', 17) %>
                 <span>মেধাতালিকা দেখুন</span>
             </button>
-            <a href="/result.php<%= isEmbedded ? '?embed=1' : '' %>" class="merit-btn merit-btn-secondary">
+            <a href="/result.php<%= _activeExamYear ? '?year=' + encodeURIComponent(_activeExamYear) + (isEmbedded ? '&embed=1' : '') : (isEmbedded ? '?embed=1' : '') %>" class="merit-btn merit-btn-secondary">
                 <%- iconSvg('poll', 'app-svg-icon', 17) %>
                 <span>ব্যক্তিগত ফলাফল</span>
             </a>
@@ -418,7 +442,7 @@
                                 </td>
                                 <td class="no-print">
                                     <div class="merit-doc-links">
-                                        <a href="/result.php?class=<%= _mClsQuery %>&roll=<%= _mRoll %><%= _mEmbed %>" class="merit-doc-link" title="মার্কশিট দেখুন">মার্কশিট</a>
+                                        <a href="/result.php?class=<%= _mClsQuery %>&roll=<%= _mRoll %><%= _activeExamYear ? '&year=' + encodeURIComponent(_activeExamYear) : '' %><%= _mEmbed %>" class="merit-doc-link" title="মার্কশিট দেখুন">মার্কশিট</a>
                                         <a href="/student-search.php?class=<%= _mStuClsQuery %>&roll=<%= _mRoll %>&doc=attestation<%= _mEmbed %>" class="merit-doc-link alt" title="তথ্য, আইডি কার্ড, প্রত্যায়ন ও প্রশংসা পত্র">সনদ ও তথ্য</a>
                                     </div>
                                 </td>
@@ -445,9 +469,9 @@
         </div>
         <div id="meritExportStatus" class="no-print" style="display:none; margin-top:12px; padding:9px 13px; border-radius:9px; font-size:0.88rem; font-weight:600; text-align:center;"></div>
         <% } else if (selectedClass !== '' || selectedExamId !== '') { %>
-            <p id="meritOfflineMount" style="text-align: center; color: #b91c1c; font-weight: 600; padding: 24px;">নির্বাচিত শ্রেণির জন্য কোনো মেধা তালিকা পাওয়া যায়নি।</p>
+            <p id="meritOfflineMount" style="text-align: center; color: #b91c1c; font-weight: 600; padding: 24px;">নির্বাচিত <%= _curYearKey ? convertToBengali(_curYearKey) + ' সাল ও ' : '' %>শ্রেণির জন্য কোনো মেধা তালিকা পাওয়া যায়নি।</p>
         <% } else { %>
-            <p id="meritOfflineMount" style="text-align: center; color: #475569; font-weight: 600; padding: 24px;">শ্রেণি ভিত্তিক মেধা তালিকা দেখতে উপরের ড্রপডাউন থেকে শ্রেণি নির্বাচন করুন।</p>
+            <p id="meritOfflineMount" style="text-align: center; color: #475569; font-weight: 600; padding: 24px;">সাল ও শ্রেণি ভিত্তিক মেধা তালিকা দেখতে উপরের ড্রপডাউন থেকে নির্বাচন করুন।</p>
         <% } %>
     </div>
 </div>
@@ -514,7 +538,54 @@
     (function () {
         var form = document.getElementById('meritFilterForm');
         var sel = document.getElementById('meritClassSelect');
+        var yearSel = document.getElementById('meritYearSelect');
         var isEmb = <%= isEmbedded ? 'true' : 'false' %>;
+
+        function syncMeritYearOptions() {
+            if (!sel || !yearSel) return;
+            var yr = String(yearSel.value || '').trim();
+            var excelGroup = document.getElementById('meritExcelOptgroup');
+            var visibleExcelCount = 0;
+            Array.from(sel.options || []).forEach(function (opt) {
+                if (!opt.value || !opt.value.startsWith('excel:')) return;
+                var optYr = String(opt.getAttribute('data-year') || '').trim();
+                var hide = Boolean(yr && optYr && optYr !== yr);
+                opt.hidden = hide;
+                opt.disabled = hide;
+                if (!hide) visibleExcelCount++;
+            });
+            if (excelGroup) {
+                excelGroup.hidden = visibleExcelCount === 0;
+            }
+            var curOpt = sel.selectedOptions && sel.selectedOptions[0];
+            if (curOpt && curOpt.value && curOpt.value.startsWith('excel:') && curOpt.disabled) {
+                var fallbackCid = curOpt.getAttribute('data-class-id') || '';
+                sel.value = fallbackCid;
+            }
+        }
+
+        window.onMeritYearChange = function () {
+            syncMeritYearOptions();
+            if (!sel || !sel.value) return;
+            var yr = yearSel ? yearSel.value : '';
+            if (!navigator.onLine && window.__renderOfflineMerit) {
+                window.__renderOfflineMerit(sel.value, yr);
+            } else if (form) {
+                form.submit();
+            }
+        };
+
+        window.onMeritClassChange = function () {
+            if (!sel || !sel.value) return;
+            var yr = yearSel ? yearSel.value : '';
+            if (!navigator.onLine && window.__renderOfflineMerit) {
+                window.__renderOfflineMerit(sel.value, yr);
+            } else if (form) {
+                form.submit();
+            }
+        };
+
+        syncMeritYearOptions();
 
         function bn(v) {
             return window.NadufmOffline ? window.NadufmOffline.bnNum(v) : String(v);
@@ -525,11 +596,12 @@
             });
         }
 
-        function buildSectionHtml(sec, selectedName, clsVal, stuClsVal) {
+        function buildSectionHtml(sec, selectedName, clsVal, stuClsVal, yearVal) {
             var total = sec.rows.length;
             var passed = sec.rows.filter(function (r) { return !r.absent && (r.fail === 0 || r.isPromoted); }).length;
             var passPct = total > 0 ? Math.round((passed / total) * 1000) / 10 : 0;
             var embQ = isEmb ? '&embed=1' : '';
+            var yrQ = yearVal ? '&year=' + encodeURIComponent(yearVal) : '';
             var clsQ = encodeURIComponent(clsVal || selectedName || '');
             var stuClsQ = encodeURIComponent(stuClsVal || clsVal || selectedName || '');
             var rank = 1;
@@ -556,7 +628,7 @@
                     '<td>' + bn(Math.round(Number(row.pct || 0) * 100) / 100) + '%</td>' +
                     '<td>' + statusBadge + '</td>' +
                     '<td class="no-print"><div class="merit-doc-links">' +
-                        '<a href="/result.php?class=' + clsQ + '&roll=' + rollEnc + embQ + '" class="merit-doc-link" title="মার্কশিট দেখুন">মার্কশিট</a>' +
+                        '<a href="/result.php?class=' + clsQ + '&roll=' + rollEnc + yrQ + embQ + '" class="merit-doc-link" title="মার্কশিট দেখুন">মার্কশিট</a>' +
                         '<a href="/student-search.php?class=' + stuClsQ + '&roll=' + rollEnc + '&doc=attestation' + embQ + '" class="merit-doc-link alt" title="তথ্য, আইডি কার্ড, প্রত্যায়ন ও প্রশংসা পত্র">সনদ ও তথ্য</a>' +
                     '</div></td>' +
                 '</tr>';
@@ -575,9 +647,10 @@
             '</div>';
         }
 
-        window.__renderOfflineMerit = async function (clsVal) {
+        window.__renderOfflineMerit = async function (clsVal, yrVal) {
             if (!window.NadufmOffline) return;
-            var entry = await window.NadufmOffline.getMeritList(clsVal);
+            var targetYr = yrVal != null ? String(yrVal) : (yearSel ? String(yearSel.value || '') : '');
+            var entry = await window.NadufmOffline.getMeritList(clsVal, targetYr);
             var area = document.getElementById('meritPrintArea');
             if (!area) return;
 
@@ -592,7 +665,9 @@
                 if (subEl) subEl.textContent = 'শ্রেণি ভিত্তিক মেধা তালিকা';
                 var p = document.createElement('p');
                 p.style.cssText = 'text-align:center; color:#b91c1c; font-weight:600; padding:24px;';
-                p.textContent = 'অফলাইনে এই শ্রেণির জন্য সংরক্ষিত মেধা তালিকা পাওয়া যায়নি।';
+                p.textContent = targetYr
+                    ? ('অফলাইনে ' + bn(targetYr) + ' সালের এই শ্রেণির জন্য সংরক্ষিত মেধা তালিকা পাওয়া যায়নি।')
+                    : 'অফলাইনে এই শ্রেণির জন্য সংরক্ষিত মেধা তালিকা পাওয়া যায়নি।';
                 area.appendChild(p);
                 return;
             }
@@ -619,10 +694,11 @@
                   '</div>'
                 : '';
 
-            var stuClsVal = entry.selectedClassKey || clsVal;
+            var stuClsVal = entry.selectedClassKey || entry.classId || clsVal;
+            var effectiveYr = entry.year || targetYr || '';
             var wrap = document.createElement('div');
             wrap.innerHTML = tabsHtml +
-                sections.map(function (s) { return buildSectionHtml(s, entry.selectedName, clsVal, stuClsVal); }).join('') +
+                sections.map(function (s) { return buildSectionHtml(s, entry.selectedName, clsVal, stuClsVal, effectiveYr); }).join('') +
                 '<div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:20px;" class="no-print">' +
                     '<button type="button" onclick="window.print()" class="merit-btn"><span>সরাসরি প্রিন্ট (A4)</span></button>' +
                     '<button type="button" onclick="downloadMeritPdf()" class="merit-btn merit-btn-rose"><span>PDF ডাউনলোড</span></button>' +
@@ -636,7 +712,7 @@
             form.addEventListener('submit', function (e) {
                 if (!navigator.onLine && sel && sel.value) {
                     e.preventDefault();
-                    window.__renderOfflineMerit(sel.value);
+                    window.__renderOfflineMerit(sel.value, yearSel ? yearSel.value : '');
                 }
             });
         }

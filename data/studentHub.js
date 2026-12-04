@@ -36,6 +36,14 @@ export function normalizeRollKey(raw) {
   return s.replace(/^0+(?=\d)/, '');
 }
 
+export function normalizeYearKey(raw) {
+  const s = bnToEnNumber(String(raw ?? '').trim());
+  if (!s) return '';
+  const m = s.match(/(?:19|20)\d{2}/);
+  if (m) return m[0];
+  return s.replace(/\s+/g, '');
+}
+
 export function normalizeClassInput(raw, classMapOrPortal = null) {
   const cleaned = String(raw ?? '')
     .replace(/শ্রেণি|শ্রেণী|class/gi, '')
@@ -122,6 +130,15 @@ function mergeFields(target, incoming) {
       if (!target.resultSummary) target.resultSummary = v;
       continue;
     }
+    if (k === 'resultSummaries') {
+      if (!Array.isArray(target.resultSummaries)) target.resultSummaries = [];
+      for (const item of Array.isArray(v) ? v : []) {
+        if (!item) continue;
+        const exists = target.resultSummaries.some((x) => x.examId && item.examId && x.examId === item.examId);
+        if (!exists) target.resultSummaries.push(item);
+      }
+      continue;
+    }
     if (!target[k]) {
       target[k] = v;
     }
@@ -170,6 +187,7 @@ export function getUnifiedStudents(excelStore, portalStore) {
       photo: sanitizeImageUrl(record.photo),
       source: record.source || 'students',
       resultSummary: record.resultSummary || null,
+      resultSummaries: record.resultSummary ? [record.resultSummary] : [],
     };
 
     if (byKey.has(composite)) {
@@ -293,6 +311,7 @@ export function getUnifiedStudents(excelStore, portalStore) {
           examTitle,
           examName: exam.examName || 'বার্ষিক পরীক্ষা',
           year: exam.year || '২০২৬',
+          yearKey: normalizeYearKey(exam.year || '২০২৬'),
           classId: exam.classId || '',
           className: examClassName,
           isScience: ev.isScience,
@@ -323,10 +342,11 @@ export function getUnifiedStudents(excelStore, portalStore) {
   return Array.from(byKey.values());
 }
 
-export function getClassesAndRolls(excelStore, portalStore, classParam = '') {
+export function getClassesAndRolls(excelStore, portalStore, classParam = '', yearParam = '') {
   const students = getUnifiedStudents(excelStore, portalStore);
   const activeClasses = getActiveAcademicClasses(portalStore);
   const activeClassMap = buildDynamicClassMap(portalStore);
+  const targetYear = normalizeYearKey(yearParam);
   const classCounts = new Map();
 
   for (const st of students) {
@@ -352,7 +372,7 @@ export function getClassesAndRolls(excelStore, portalStore, classParam = '') {
     if (rawClass.startsWith('excel:')) {
       const eid = rawClass.slice(6);
       const ex = excelStore?.results?.exams?.[eid];
-      if (ex && Array.isArray(ex.rows) && ex.published !== false) {
+      if (ex && Array.isArray(ex.rows) && ex.published !== false && (!targetYear || normalizeYearKey(ex.year) === targetYear)) {
         const { evaluatedRows } = computeResultSheet(ex, portalStore);
         rolls = evaluatedRows
           .filter((r) => String(r.roll || '').trim() !== '')
@@ -369,22 +389,62 @@ export function getClassesAndRolls(excelStore, portalStore, classParam = '') {
       }
     } else {
       const targetCls = normalizeClassInput(rawClass, activeClassMap);
-      rolls = students
-        .filter((st) => {
-          if (!st.roll) return false;
-          if (targetCls.key && st.classKey) return st.classKey === targetCls.key;
-          return st.class_name.toLowerCase() === targetCls.label.toLowerCase();
-        })
-        .map((st) => ({
-          roll: st.roll,
-          rollBn: st.rollBn || convertToBengali(st.roll),
-          name: st.name_bn || st.name_en || 'নাম উল্লেখ নেই',
-          father: st.father_bn || '',
-          id: st.id || st.reg_no || '',
-          className: st.class_name,
-          hasResult: Boolean(st.resultSummary),
-          source: st.source,
-        }));
+      const matchingYearExams = targetYear
+        ? Object.values(excelStore?.results?.exams || {}).filter((ex) => {
+            if (!ex || !Array.isArray(ex.rows) || ex.rows.length === 0 || ex.published === false) return false;
+            if (targetYear && normalizeYearKey(ex.year) !== targetYear) return false;
+            if (ex.classId && Object.keys(activeClassMap).length > 0 && !Object.prototype.hasOwnProperty.call(activeClassMap, String(ex.classId))) return false;
+            const exNorm = normalizeClassInput(ex.className || ex.classId || '', activeClassMap);
+            return String(ex.classId) === targetCls.key || (targetCls.key && exNorm.key === targetCls.key);
+          })
+        : [];
+
+      if (matchingYearExams.length > 0) {
+        const seenRoll = new Set();
+        for (const ex of matchingYearExams) {
+          const { evaluatedRows } = computeResultSheet(ex, portalStore);
+          for (const r of evaluatedRows) {
+            const rk = normalizeRollKey(r.roll);
+            if (!rk || seenRoll.has(rk)) continue;
+            seenRoll.add(rk);
+            rolls.push({
+              roll: r.roll,
+              rollBn: convertToBengali(r.roll),
+              name: r.name || 'নাম উল্লেখ নেই',
+              father: r.father || '',
+              id: r.studentId || '',
+              className: ex.className || (activeClassMap[ex.classId]?.name || ''),
+              hasResult: true,
+              source: 'results',
+            });
+          }
+        }
+      } else {
+        rolls = students
+          .filter((st) => {
+            if (!st.roll) return false;
+            const classMatches = (targetCls.key && st.classKey)
+              ? st.classKey === targetCls.key
+              : st.class_name.toLowerCase() === targetCls.label.toLowerCase();
+            if (!classMatches) return false;
+            if (targetYear) {
+              const hasYearSummary = Array.isArray(st.resultSummaries) && st.resultSummaries.some((rs) => normalizeYearKey(rs.year) === targetYear);
+              const sessionMatches = normalizeYearKey(st.session) === targetYear || String(st.session || '').includes(targetYear);
+              return hasYearSummary || sessionMatches || (!st.resultSummary && targetYear === '2026');
+            }
+            return true;
+          })
+          .map((st) => ({
+            roll: st.roll,
+            rollBn: st.rollBn || convertToBengali(st.roll),
+            name: st.name_bn || st.name_en || 'নাম উল্লেখ নেই',
+            father: st.father_bn || '',
+            id: st.id || st.reg_no || '',
+            className: st.class_name,
+            hasResult: Boolean(st.resultSummary),
+            source: st.source,
+          }));
+      }
     }
 
     rolls.sort((a, b) => {
@@ -402,9 +462,10 @@ export function getClassesAndRolls(excelStore, portalStore, classParam = '') {
   };
 }
 
-export function findUnifiedStudents(excelStore, portalStore, { classParam = '', rollParam = '', query = '' } = {}) {
+export function findUnifiedStudents(excelStore, portalStore, { classParam = '', rollParam = '', query = '', yearParam = '' } = {}) {
   const students = getUnifiedStudents(excelStore, portalStore);
   const activeClassMap = buildDynamicClassMap(portalStore);
+  const targetYear = normalizeYearKey(yearParam);
   let resolvedClassParam = String(classParam || '').trim();
   if (resolvedClassParam.startsWith('excel:')) {
     const eid = resolvedClassParam.slice(6);
@@ -422,7 +483,7 @@ export function findUnifiedStudents(excelStore, portalStore, { classParam = '', 
     return { matches: [], exact: null };
   }
 
-  const matches = students.filter((st) => {
+  let matches = students.filter((st) => {
     if (targetRoll) {
       const stRoll = normalizeRollKey(st.roll);
       if (stRoll !== targetRoll) return false;
@@ -457,6 +518,19 @@ export function findUnifiedStudents(excelStore, portalStore, { classParam = '', 
 
     return false;
   });
+
+  if (targetYear) {
+    matches = matches.map((st) => {
+      const sumMatch = Array.isArray(st.resultSummaries)
+        ? st.resultSummaries.find((rs) => normalizeYearKey(rs.year) === targetYear)
+        : null;
+      if (!sumMatch) return st;
+      return {
+        ...st,
+        resultSummary: sumMatch,
+      };
+    });
+  }
 
   matches.sort((a, b) => {
     const na = parseInt(bnToEnNumber(a.roll), 10);

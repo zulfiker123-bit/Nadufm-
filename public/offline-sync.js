@@ -55,6 +55,14 @@
     return s.replace(/^0+(?=\d)/, '');
   }
 
+  function normalizeYearKey(raw) {
+    var s = enNum(String(raw == null ? '' : raw).trim());
+    if (!s) return '';
+    var m = s.match(/(?:19|20)\d{2}/);
+    if (m) return m[0];
+    return s.replace(/\s+/g, '');
+  }
+
   function normalizeClassInput(raw, overrideMap) {
     var activeMap = (overrideMap && typeof overrideMap === 'object') ? overrideMap : cachedClassMap;
     var rawStr = String(raw == null ? '' : raw).trim();
@@ -696,7 +704,7 @@
     return syncInFlight;
   }
 
-  async function getClassesAndRollsOffline(classParam) {
+  async function getClassesAndRollsOffline(classParam, yearParam) {
     var snap = await getSnapshot('bootstrap');
     if (!snap) return null;
     if (snap.classMap && typeof snap.classMap === 'object') {
@@ -710,6 +718,7 @@
           : []);
 
     var rawClass = String(classParam || '').trim();
+    var targetYear = normalizeYearKey(yearParam);
     if (!rawClass) {
       return { classes: classes, rolls: [], totalStudents: students.length, offline: true };
     }
@@ -717,36 +726,64 @@
     var rolls = [];
     if (rawClass.indexOf('excel:') === 0 && snap.meritByClass && snap.meritByClass[rawClass]) {
       var meritEntry = snap.meritByClass[rawClass];
-      rolls = (meritEntry.meritData || []).map(function (r) {
-        return {
-          roll: r.roll,
-          rollBn: bnNum(r.roll),
-          name: r.name || 'নাম উল্লেখ নেই',
-          className: meritEntry.selectedName || '',
-          hasResult: true,
-          source: 'results',
-        };
-      });
-    } else {
-      var targetCls = normalizeClassInput(rawClass, snap.classMap);
-      rolls = students
-        .filter(function (st) {
-          if (!st.roll) return false;
-          if (targetCls.key && st.classKey) return st.classKey === targetCls.key;
-          return String(st.class_name || '').toLowerCase() === targetCls.label.toLowerCase();
-        })
-        .map(function (st) {
+      if (!targetYear || normalizeYearKey(meritEntry.year) === targetYear) {
+        rolls = (meritEntry.meritData || []).map(function (r) {
           return {
-            roll: st.roll,
-            rollBn: st.rollBn || bnNum(st.roll),
-            name: st.name_bn || st.name_en || 'নাম উল্লেখ নেই',
-            father: st.father_bn || '',
-            id: st.id || st.reg_no || '',
-            className: st.class_name,
-            hasResult: Boolean(st.resultSummary),
-            source: st.source,
+            roll: r.roll,
+            rollBn: bnNum(r.roll),
+            name: r.name || 'নাম উল্লেখ নেই',
+            className: meritEntry.selectedName || '',
+            hasResult: true,
+            source: 'results',
           };
         });
+      }
+    } else {
+      var targetCls = normalizeClassInput(rawClass, snap.classMap);
+      var yearMerit = (targetYear && snap.meritByClass && targetCls.key)
+        ? snap.meritByClass['year:' + targetYear + ':' + targetCls.key]
+        : null;
+      if (yearMerit && Array.isArray(yearMerit.meritData) && yearMerit.meritData.length) {
+        rolls = yearMerit.meritData.map(function (r) {
+          return {
+            roll: r.roll,
+            rollBn: bnNum(r.roll),
+            name: r.name || 'নাম উল্লেখ নেই',
+            className: yearMerit.selectedName || '',
+            hasResult: true,
+            source: 'results',
+          };
+        });
+      } else {
+        rolls = students
+          .filter(function (st) {
+            if (!st.roll) return false;
+            var clsOk = (targetCls.key && st.classKey)
+              ? st.classKey === targetCls.key
+              : String(st.class_name || '').toLowerCase() === targetCls.label.toLowerCase();
+            if (!clsOk) return false;
+            if (targetYear) {
+              var hasSum = Array.isArray(st.resultSummaries) && st.resultSummaries.some(function (rs) {
+                return normalizeYearKey(rs.year) === targetYear;
+              });
+              var sesOk = normalizeYearKey(st.session) === targetYear || String(st.session || '').indexOf(targetYear) !== -1;
+              return hasSum || sesOk || (!st.resultSummary && targetYear === '2026');
+            }
+            return true;
+          })
+          .map(function (st) {
+            return {
+              roll: st.roll,
+              rollBn: st.rollBn || bnNum(st.roll),
+              name: st.name_bn || st.name_en || 'নাম উল্লেখ নেই',
+              father: st.father_bn || '',
+              id: st.id || st.reg_no || '',
+              className: st.class_name,
+              hasResult: Boolean(st.resultSummary),
+              source: st.source,
+            };
+          });
+      }
     }
 
     rolls.sort(function (a, b) {
@@ -763,6 +800,7 @@
     var snap = await getSnapshot('bootstrap');
     if (!snap || !Array.isArray(snap.students)) return { status: 'not_found', matches: [], offline: true };
 
+    var targetYear = normalizeYearKey((opts && opts.yearParam) || '');
     var resolvedClass = String((opts && opts.classParam) || '').trim();
     if (resolvedClass.indexOf('excel:') === 0 && snap.uploadedExams) {
       var eid = resolvedClass.slice(6);
@@ -802,6 +840,16 @@
       return false;
     });
 
+    if (targetYear) {
+      matches = matches.map(function (st) {
+        var sumList = Array.isArray(st.resultSummaries) ? st.resultSummaries : (st.resultSummary ? [st.resultSummary] : []);
+        var yearMatch = sumList.find(function (rs) {
+          return normalizeYearKey(rs.year) === targetYear;
+        }) || null;
+        return Object.assign({}, st, { resultSummary: yearMatch });
+      });
+    }
+
     matches.sort(function (a, b) {
       var na = parseInt(enNum(a.roll), 10);
       var nb = parseInt(enNum(b.roll), 10);
@@ -821,15 +869,34 @@
     };
   }
 
-  async function getMeritListOffline(classOrExam) {
+  async function getMeritListOffline(classOrExam, yearParam) {
     var snap = await getSnapshot('bootstrap');
     if (!snap || !snap.meritByClass) return null;
     if (snap.classMap && typeof snap.classMap === 'object') {
       cachedClassMap = snap.classMap;
     }
     var key = String(classOrExam || '').trim();
-    if (snap.meritByClass[key]) return snap.meritByClass[key];
+    var normY = normalizeYearKey(yearParam);
+    if (key.indexOf('excel:') === 0 && snap.meritByClass[key]) {
+      var directEntry = snap.meritByClass[key];
+      if (!normY || normalizeYearKey(directEntry.year) === normY) {
+        return directEntry;
+      }
+      key = String(directEntry.classId || '');
+    }
     var norm = normalizeClassInput(key, snap.classMap);
+    var targetClsKey = norm.key || key;
+    if (normY) {
+      if (snap.meritByClass['year:' + normY + ':' + targetClsKey]) {
+        return snap.meritByClass['year:' + normY + ':' + targetClsKey];
+      }
+      var allEntries = Object.keys(snap.meritByClass).map(function (k) { return snap.meritByClass[k]; });
+      var foundYearEntry = allEntries.find(function (entry) {
+        return entry && String(entry.classId) === String(targetClsKey) && normalizeYearKey(entry.year) === normY;
+      });
+      return foundYearEntry || null;
+    }
+    if (snap.meritByClass[key]) return snap.meritByClass[key];
     if (norm.key && snap.meritByClass[norm.key]) return snap.meritByClass[norm.key];
     return null;
   }

@@ -596,19 +596,37 @@
             <% } %>
             <form method="POST" action="/result.php<%= isEmbedded ? '?embed=1' : '' %>" id="resultSearchForm">
                 <% if (isEmbedded) { %><input type="hidden" name="embed" value="1"><% } %>
+                <%
+                    const _selVal = typeof selectedClassValue !== 'undefined' ? String(selectedClassValue || '') : '';
+                    const _selKey = typeof selectedClassKey !== 'undefined' ? String(selectedClassKey || '') : '';
+                    const _selRoll = typeof searchedRoll !== 'undefined' ? String(searchedRoll || '') : '';
+                    const _selYear = typeof selectedYear !== 'undefined' ? String(selectedYear || '') : '';
+                    const _resExamYear = (typeof selectedExamYear !== 'undefined' && selectedExamYear) ? String(selectedExamYear) : _selYear;
+                    const _resYearsList = (typeof availableYears !== 'undefined' && Array.isArray(availableYears)) ? availableYears : [];
+                    const _resAllExams = (typeof allUploadedExams !== 'undefined' && Array.isArray(allUploadedExams))
+                        ? allUploadedExams
+                        : (typeof uploadedExams !== 'undefined' ? uploadedExams : []);
+                %>
+                <div class="result-field">
+                    <label for="result_year">পরীক্ষার সাল</label>
+                    <select id="result_year" name="year">
+                        <option value="" <%= !_selYear ? 'selected' : '' %>>সকল সাল (সর্বশেষ)</option>
+                        <% _resYearsList.forEach(function(yr) { %>
+                            <option value="<%= yr.key %>" <%= (_selYear === yr.key) ? 'selected' : '' %>><%= yr.label %> সাল</option>
+                        <% }); %>
+                    </select>
+                </div>
                 <div class="result-field">
                     <label for="student_class">শিক্ষার্থীর শ্রেণি / পরীক্ষা</label>
-                    <%
-                        const _selVal = typeof selectedClassValue !== 'undefined' ? String(selectedClassValue || '') : '';
-                        const _selKey = typeof selectedClassKey !== 'undefined' ? String(selectedClassKey || '') : '';
-                        const _selRoll = typeof searchedRoll !== 'undefined' ? String(searchedRoll || '') : '';
-                    %>
                     <select id="student_class" name="student_class" required>
                         <option value="" disabled <%= (!_selVal && !_selKey) ? 'selected' : '' %>>শ্রেণি বা আপলোডকৃত পরীক্ষা নির্বাচন করুন</option>
-                        <% if (typeof uploadedExams !== 'undefined' && uploadedExams.length > 0) { %>
-                            <optgroup label="শ্রেণি ভিত্তিক আপলোডকৃত এক্সেল ফলাফল">
-                                <% uploadedExams.forEach(function(ex) { %>
-                                    <option value="excel:<%= ex.id %>" <%= (_selVal === 'excel:' + ex.id) ? 'selected' : '' %>><%= ex.dropdownLabel || ex.title %> (<%= convertToBengali(ex.rowCount) %> জন)</option>
+                        <% if (_resAllExams.length > 0) { %>
+                            <optgroup label="শ্রেণি ভিত্তিক আপলোডকৃত এক্সেল ফলাফল" id="resultExcelOptgroup">
+                                <% _resAllExams.forEach(function(ex) {
+                                    const _exYr = ex.yearKey || '';
+                                    const _hideEx = Boolean(_selYear && _exYr && _selYear !== _exYr);
+                                %>
+                                    <option value="excel:<%= ex.id %>" data-year="<%= _exYr %>" data-class-id="<%= ex.classId || '' %>" <%= _hideEx ? 'hidden disabled' : '' %> <%= (_selVal === 'excel:' + ex.id) ? 'selected' : '' %>><%= ex.dropdownLabel || ex.title %> (<%= convertToBengali(ex.rowCount) %> জন)</option>
                                 <% }); %>
                             </optgroup>
                         <% } %>
@@ -646,7 +664,7 @@
                         <%- iconSvg('search', 'app-svg-icon', 17) %>
                         <span>ফলাফল দেখুন</span>
                     </button>
-                    <a href="/merit-list.php<%= isEmbedded ? '?embed=1' : '' %>" class="r-btn r-btn-secondary">
+                    <a id="resultSearchMeritLink" href="/merit-list.php<%= _selYear ? '?year=' + encodeURIComponent(_selYear) + (isEmbedded ? '&embed=1' : '') : (isEmbedded ? '?embed=1' : '') %>" class="r-btn r-btn-secondary">
                         <%- iconSvg('trophy', 'app-svg-icon', 17) %>
                         <span>মেধা তালিকা</span>
                     </a>
@@ -660,12 +678,49 @@
             if (!window.NadufmStudentPicker) return;
             var picker = window.NadufmStudentPicker;
             var formEl = document.getElementById('resultSearchForm');
+            var yearEl = document.getElementById('result_year');
             var classEl = document.getElementById('student_class');
             var rollEl = document.getElementById('roll_number');
+            var meritLinkEl = document.getElementById('resultSearchMeritLink');
             var isEmbeddedFlag = <%= isEmbedded ? 'true' : 'false' %>;
 
             function esc(s) { return picker.escapeHtml(s); }
             function bn(v) { return picker.bnNum(v); }
+
+            function syncResultYearOptions() {
+                if (!yearEl || !classEl) return;
+                var yr = String(yearEl.value || '').trim();
+                var excelGroup = document.getElementById('resultExcelOptgroup');
+                var visibleCount = 0;
+                Array.from(classEl.options || []).forEach(function (opt) {
+                    if (!opt.value || !opt.value.startsWith('excel:')) return;
+                    var optYr = String(opt.getAttribute('data-year') || '').trim();
+                    var hide = Boolean(yr && optYr && optYr !== yr);
+                    opt.hidden = hide;
+                    opt.disabled = hide;
+                    if (!hide) visibleCount++;
+                });
+                if (excelGroup) excelGroup.hidden = visibleCount === 0;
+                var curOpt = classEl.selectedOptions && classEl.selectedOptions[0];
+                if (curOpt && curOpt.value && curOpt.value.startsWith('excel:') && curOpt.disabled) {
+                    var fallbackCid = curOpt.getAttribute('data-class-id') || '';
+                    classEl.value = fallbackCid;
+                }
+                if (meritLinkEl) {
+                    var qs = [];
+                    if (classEl.value) qs.push('class_id=' + encodeURIComponent(classEl.value));
+                    if (yr) qs.push('year=' + encodeURIComponent(yr));
+                    if (isEmbeddedFlag) qs.push('embed=1');
+                    meritLinkEl.href = '/merit-list.php' + (qs.length ? '?' + qs.join('&') : '');
+                }
+            }
+
+            if (yearEl) {
+                yearEl.addEventListener('change', syncResultYearOptions);
+            }
+            if (classEl) {
+                classEl.addEventListener('change', syncResultYearOptions);
+            }
 
             function showOfflineError(msg) {
                 var body = document.querySelector('.result-search-body');
@@ -680,20 +735,25 @@
                 errBox.style.display = 'block';
             }
 
-            async function renderOfflineMarksheet(clsVal, rollVal) {
+            async function renderOfflineMarksheet(clsVal, rollVal, yearVal) {
                 if (!window.NadufmOffline) {
                     showOfflineError('অফলাইন ডেটা পাওয়া যায়নি। ইন্টারনেটে সংযুক্ত হয়ে একবার পাতাটি খুলুন।');
                     return;
                 }
-                var res = await window.NadufmOffline.findStudents({ classParam: clsVal, rollParam: rollVal });
+                var yrVal = yearVal != null ? String(yearVal).trim() : (yearEl ? String(yearEl.value || '').trim() : '');
+                var res = await window.NadufmOffline.findStudents({ classParam: clsVal, rollParam: rollVal, yearParam: yrVal });
                 var st = res && res.student;
                 if (!st || !st.resultSummary || !Array.isArray(st.resultSummary.subjects) || !st.resultSummary.subjects.length) {
-                    showOfflineError('দুঃখিত! অফলাইন ডেটাবেজে এই শ্রেণি ও রোলের ফলাফল পাওয়া যায়নি।');
+                    showOfflineError(yrVal
+                        ? ('দুঃখিত! অফলাইন ডেটাবেজে ' + bn(yrVal) + ' সালের এই শ্রেণি ও রোলের ফলাফল পাওয়া যায়নি।')
+                        : 'দুঃখিত! অফলাইন ডেটাবেজে এই শ্রেণি ও রোলের ফলাফল পাওয়া যায়নি।');
                     return;
                 }
                 var rs = st.resultSummary;
                 var qCls = encodeURIComponent(clsVal || rs.classId || st.classKey || '');
                 var qRoll = encodeURIComponent(st.roll || rollVal || '');
+                var effectiveYear = rs.yearKey || yrVal || '';
+                var qYear = effectiveYear ? '&year=' + encodeURIComponent(effectiveYear) : '';
                 var embedSuffix = isEmbeddedFlag ? '&embed=1' : '';
                 var failCount = Number(rs.failCount || 0);
                 var isPromoted = Boolean(rs.isPromoted);
@@ -724,7 +784,7 @@
                         '<div class="marksheet-toolbar">' +
                             '<div class="marksheet-toolbar-group">' +
                                 '<a href="/result.php' + (isEmbeddedFlag ? '?embed=1' : '') + '" class="r-btn r-btn-sm r-btn-secondary"><span>নতুন অনুসন্ধান</span></a>' +
-                                '<a href="/merit-list.php' + (isEmbeddedFlag ? '?embed=1' : '') + '" class="r-btn r-btn-sm r-btn-secondary"><span>মেধা তালিকা</span></a>' +
+                                '<a href="/merit-list.php?class_id=' + qCls + qYear + embedSuffix + '" class="r-btn r-btn-sm r-btn-secondary"><span>মেধা তালিকা</span></a>' +
                             '</div>' +
                             '<div class="marksheet-toolbar-group">' +
                                 '<button type="button" onclick="window.print()" class="r-btn r-btn-sm r-btn-primary"><span>প্রিন্ট (A4)</span></button>' +
@@ -816,7 +876,7 @@
                 formEl.addEventListener('submit', function (e) {
                     if (!navigator.onLine) {
                         e.preventDefault();
-                        renderOfflineMarksheet(classEl ? classEl.value : '', rollEl ? rollEl.value.trim() : '');
+                        renderOfflineMarksheet(classEl ? classEl.value : '', rollEl ? rollEl.value.trim() : '', yearEl ? yearEl.value : '');
                     }
                 });
             }
@@ -824,6 +884,14 @@
             var urlParams = new URLSearchParams(window.location.search);
             var urlCls = urlParams.get('class');
             var urlRoll = urlParams.get('roll');
+            var urlYear = urlParams.get('year');
+            if (yearEl && !yearEl.value && urlYear) {
+                var normUrlYear = picker.enNum(String(urlYear)).replace(/[^0-9]/g, '');
+                var matchedOpt = Array.from(yearEl.options || []).find(function (o) {
+                    return o.value === urlYear || (normUrlYear && o.value === normUrlYear);
+                });
+                if (matchedOpt) yearEl.value = matchedOpt.value;
+            }
             if (classEl && !classEl.value && urlCls && typeof picker.resolveClassOptionValue === 'function') {
                 var resolved = picker.resolveClassOptionValue(classEl, urlCls);
                 if (resolved) classEl.value = resolved;
@@ -831,9 +899,11 @@
             if (rollEl && !rollEl.value && urlRoll) {
                 rollEl.value = urlRoll;
             }
+            syncResultYearOptions();
 
             window.NadufmStudentPicker.attachClassRollPicker({
                 classSelect: classEl,
+                yearSelect: yearEl,
                 rollInput: rollEl,
                 rollAutoSelect: document.getElementById('resultRollAutoSelect'),
                 rollListWrap: document.getElementById('resultRollAutoWrap'),
@@ -843,7 +913,7 @@
                 preserveExistingClassOptions: true,
                 onRollPicked: function (picked) {
                     if (!navigator.onLine) {
-                        renderOfflineMarksheet(classEl ? classEl.value : '', (picked && picked.roll) || (rollEl ? rollEl.value.trim() : ''));
+                        renderOfflineMarksheet(classEl ? classEl.value : '', (picked && picked.roll) || (rollEl ? rollEl.value.trim() : ''), yearEl ? yearEl.value : '');
                     } else if (formEl) {
                         formEl.submit();
                     }
@@ -859,6 +929,8 @@
     <% } else { %>
     <% const _qCls = encodeURIComponent((typeof selectedClassKey !== 'undefined' && selectedClassKey) ? selectedClassKey : (selectedClassValue || selectedClassName || '')); %>
     <% const _qRoll = encodeURIComponent(studentResult.roll || ''); %>
+    <% const _resYrParam = (typeof selectedExamYear !== 'undefined' && selectedExamYear) ? selectedExamYear : (typeof selectedYear !== 'undefined' ? selectedYear : ''); %>
+    <% const _qYr = _resYrParam ? '&year=' + encodeURIComponent(_resYrParam) : ''; %>
     <% const _embedSuffix = isEmbedded ? '&embed=1' : ''; %>
     <div class="marksheet-controls no-print">
         <div class="marksheet-toolbar">
@@ -867,7 +939,7 @@
                     <%- iconSvg('refresh', 'app-svg-icon', 15) %>
                     <span>নতুন অনুসন্ধান</span>
                 </a>
-                <a href="/merit-list.php<%= selectedClassValue ? '?class_id=' + encodeURIComponent(selectedClassValue) + (isEmbedded ? '&embed=1' : '') : (isEmbedded ? '?embed=1' : '') %>" class="r-btn r-btn-sm r-btn-secondary">
+                <a href="/merit-list.php<%= (selectedClassValue || _resYrParam) ? '?' + [selectedClassValue ? 'class_id=' + encodeURIComponent(selectedClassValue) : '', _resYrParam ? 'year=' + encodeURIComponent(_resYrParam) : '', isEmbedded ? 'embed=1' : ''].filter(Boolean).join('&') : (isEmbedded ? '?embed=1' : '') %>" class="r-btn r-btn-sm r-btn-secondary">
                     <%- iconSvg('trophy', 'app-svg-icon', 15) %>
                     <span>মেধা তালিকা</span>
                 </a>

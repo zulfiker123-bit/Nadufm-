@@ -48,6 +48,7 @@
      */
     async function attachClassRollPicker(opts) {
         const classSelect = opts.classSelect;
+        const yearSelect = opts.yearSelect || null;
         const rollInput = opts.rollInput;
         const rollAutoSelect = opts.rollAutoSelect;
         const rollListWrap = opts.rollListWrap;
@@ -59,6 +60,10 @@
 
         let currentRolls = [];
 
+        function getSelectedYearVal() {
+            return yearSelect ? String(yearSelect.value || '').trim() : '';
+        }
+
         if (!opts.preserveExistingClassOptions) {
             try {
                 let data = null;
@@ -67,7 +72,7 @@
                     if (res.ok) data = await res.json();
                 }
                 if (!data && window.NadufmOffline) {
-                    data = await window.NadufmOffline.getClassesAndRolls('');
+                    data = await window.NadufmOffline.getClassesAndRolls('', getSelectedYearVal());
                 }
                 if (data && Array.isArray(data.classes) && data.classes.length) {
                     const prevVal = classSelect.value;
@@ -80,7 +85,7 @@
                 }
             } catch (_) {
                 if (window.NadufmOffline) {
-                    const offData = await window.NadufmOffline.getClassesAndRolls('').catch(function () { return null; });
+                    const offData = await window.NadufmOffline.getClassesAndRolls('', getSelectedYearVal()).catch(function () { return null; });
                     if (offData && Array.isArray(offData.classes) && offData.classes.length) {
                         const prevVal = classSelect.value;
                         const placeholder = classSelect.querySelector('option[value=""]')?.outerHTML || '<option value="">-- শ্রেণি নির্বাচন করুন --</option>';
@@ -157,13 +162,16 @@
 
         async function loadRollsForClass(clsVal) {
             const val = String(clsVal || '').trim();
+            const yrVal = getSelectedYearVal();
             if (!val) {
                 renderRolls([], false);
                 return [];
             }
             try {
                 if (typeof navigator === 'undefined' || navigator.onLine) {
-                    const res = await fetch('/api/portal/classes-and-rolls?class=' + encodeURIComponent(val));
+                    const url = '/api/portal/classes-and-rolls?class=' + encodeURIComponent(val)
+                        + (yrVal ? '&year=' + encodeURIComponent(yrVal) : '');
+                    const res = await fetch(url);
                     if (res.ok) {
                         const data = await res.json();
                         renderRolls(data.rolls || [], true);
@@ -175,7 +183,7 @@
             }
             if (window.NadufmOffline) {
                 try {
-                    const offData = await window.NadufmOffline.getClassesAndRolls(val);
+                    const offData = await window.NadufmOffline.getClassesAndRolls(val, yrVal);
                     if (offData && Array.isArray(offData.rolls)) {
                         renderRolls(offData.rolls, true);
                         return offData.rolls;
@@ -189,6 +197,14 @@
         classSelect.addEventListener('change', function () {
             loadRollsForClass(classSelect.value);
         });
+
+        if (yearSelect) {
+            yearSelect.addEventListener('change', function () {
+                if (classSelect.value) {
+                    loadRollsForClass(classSelect.value);
+                }
+            });
+        }
 
         if (rollAutoSelect) {
             rollAutoSelect.addEventListener('change', function () {
