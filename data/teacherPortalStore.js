@@ -121,7 +121,49 @@ function normalizeSubjectComparable(raw) {
     .trim();
 }
 
+const PRINCIPAL_ADMIN_DESIGNATION_RE = /অধ্যক্ষ|উপাধ্যক্ষ|principal|vice[\s-]*principal/i;
+const OFFICE_STAFF_DESIGNATION_RE = /অফিস\s*(?:সহকারী|সহকারি|স্টাফ|কর্মকর্তা)|হিসাব\s*(?:সহকারী|সহকারি|রক্ষক)|কম্পিউটার\s*অপারেটর|কেরানি|নিম্নমান\s*সহকারী|সাঁটলিপিকার|সাঁটমুদ্রাক্ষরিক|প্রশাসন|হিসাব\s*শাখা|কম্পিউটার\s*শাখা|office\s*(?:assistant|staff|admin|clerk)|accountant|computer\s*operator|\bclerk\b/i;
+const SUPPORT_EXCLUDE_RE = /পরিচ্ছন্নতা|আয়া|আয়া|নিরাপত্তা|নৈশ\s*প্রহরী|দপ্তরী|পিয়ন|পিয়ন|মালী|ল্যাব\s*(?:অপারেটর|এসিসটেন্ট|সহকারী)/i;
+
+export function hasAllSubjectMarksPrivilege(teacher, account) {
+  const mode = String(account?.marksAccess || 'auto').trim().toLowerCase();
+  if (mode === 'all' || account?.allSubjectsAccess === true) return true;
+  if (mode === 'assigned') return false;
+
+  const explicit = Array.isArray(account?.assignedSubjects) ? account.assignedSubjects : [];
+  for (const s of explicit) {
+    const token = normalizeSubjectComparable(s);
+    if (token === 'all' || token === 'সব' || token === 'সকল') return true;
+  }
+
+  const desg = String(teacher?.designation || '').trim();
+  const subj = String(teacher?.subject || '').trim();
+  if (PRINCIPAL_ADMIN_DESIGNATION_RE.test(desg)) return true;
+  if (SUPPORT_EXCLUDE_RE.test(desg)) return false;
+  if (OFFICE_STAFF_DESIGNATION_RE.test(desg) || OFFICE_STAFF_DESIGNATION_RE.test(subj)) {
+    return true;
+  }
+  return false;
+}
+
+export function getTeacherMarksRoleLabel(teacher, account) {
+  if (!hasAllSubjectMarksPrivilege(teacher, account)) {
+    return 'বিষয়ভিত্তিক শিক্ষক (নির্ধারিত শ্রেণি ও বিষয়)';
+  }
+  const desg = String(teacher?.designation || '').trim();
+  if (PRINCIPAL_ADMIN_DESIGNATION_RE.test(desg)) {
+    return 'অধ্যক্ষ / উপাধ্যক্ষ (সকল শ্রেণি ও সকল বিষয়)';
+  }
+  if (OFFICE_STAFF_DESIGNATION_RE.test(desg) || OFFICE_STAFF_DESIGNATION_RE.test(teacher?.subject || '')) {
+    return 'অফিস স্টাফ (সকল শ্রেণি ও সকল বিষয়)';
+  }
+  return 'বিশেষ অনুমোদন (সকল শ্রেণি ও সকল বিষয়)';
+}
+
 export function isSubjectAllowedForTeacher(teacher, account, columnLabel) {
+  if (hasAllSubjectMarksPrivilege(teacher, account)) {
+    return Boolean(String(columnLabel || '').trim());
+  }
   const assigned = getTeacherAssignedSubjects(teacher, account);
   if (assigned.length === 0) return false;
 
@@ -158,18 +200,30 @@ export function isSubjectAllowedForTeacher(teacher, account, columnLabel) {
   return false;
 }
 
-export function isClassAllowedForTeacher(account, exam) {
+function normalizeClassComparable(raw) {
+  return bnToEnNumber(String(raw || ''))
+    .replace(/শ্রেণি|শ্রেণী|class/gi, '')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+export function isClassAllowedForTeacher(account, exam, teacher = null) {
+  if (teacher && hasAllSubjectMarksPrivilege(teacher, account)) return true;
   const assignedClasses = getTeacherAssignedClasses(account);
   if (assignedClasses.length === 0) return true;
-  const exId = String(exam?.classId || '').trim().toLowerCase();
-  const exName = String(exam?.className || '').trim().toLowerCase();
+  const exId = normalizeClassComparable(exam?.classId || '');
+  const exName = normalizeClassComparable(exam?.className || '');
   return assignedClasses.some((c) => {
-    const lc = c.toLowerCase();
-    return lc === exId || (exName && (exName.includes(lc) || lc.includes(exName)));
+    const lc = normalizeClassComparable(c);
+    if (!lc) return false;
+    return lc === exId || lc === exName || (exName && (exName.includes(lc) || lc.includes(exName)));
   });
 }
 
 export function sanitizeTeacherPublicProfile(teacher, account) {
+  const hasAllMarksAccess = hasAllSubjectMarksPrivilege(teacher, account);
   return {
     id: teacher.id,
     name: teacher.name || '',
@@ -181,6 +235,11 @@ export function sanitizeTeacherPublicProfile(teacher, account) {
     photo: teacher.photo || 'logo.png',
     assignedSubjects: getTeacherAssignedSubjects(teacher, account),
     assignedClasses: getTeacherAssignedClasses(account),
+    marksAccess: ['all', 'assigned'].includes(String(account?.marksAccess || '').toLowerCase())
+      ? String(account.marksAccess).toLowerCase()
+      : 'auto',
+    hasAllMarksAccess,
+    marksRoleLabel: getTeacherMarksRoleLabel(teacher, account),
     casualLeaveQuota: Number(account?.casualLeaveQuota) > 0
       ? Number(account.casualLeaveQuota)
       : DEFAULT_CASUAL_LEAVE_QUOTA,

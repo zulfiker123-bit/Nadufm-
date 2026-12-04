@@ -321,7 +321,7 @@
         .sub-tab.active { background: #15803d; color: #fff; border-color: #15803d; }
 
         .mark-input {
-            width: 82px;
+            width: 84px;
             height: 34px;
             text-align: center;
             border: 1px solid #15803d;
@@ -331,6 +331,36 @@
             color: #14532d;
         }
         .mark-input:focus { background: #fff; outline: 2px solid rgba(21, 128, 61, 0.25); }
+        .mark-input.is-invalid { border-color: #dc2626; background: #fef2f2; color: #991b1b; }
+        .marks-filter-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+            background: #f8faf9;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .marks-filter-grid .field { margin-bottom: 0; }
+        .marks-guide-box {
+            background: #f8faf9;
+            border: 1px solid rgba(21, 128, 61, 0.2);
+            border-radius: 11px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        @media (max-width: 960px) {
+            .marks-filter-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 560px) {
+            .marks-filter-grid { grid-template-columns: 1fr; }
+        }
 
         .item-list { display: flex; flex-direction: column; gap: 11px; }
         .item-card {
@@ -532,6 +562,10 @@
                                 <div><strong>মোবাইল:</strong> <span id="profileMobile">—</span></div>
                                 <div><strong>এমপিও তারিখ:</strong> <span id="profileMpo">—</span></div>
                                 <div>
+                                    <strong>মার্ক এন্ট্রি অনুমতির ধরন:</strong>
+                                    <div id="profileMarksRole" class="chip-list"></div>
+                                </div>
+                                <div>
                                     <strong>নির্ধারিত বিষয়সমূহ (নম্বর আপডেটের অনুমতি):</strong>
                                     <div id="profileSubjects" class="chip-list"></div>
                                 </div>
@@ -685,30 +719,56 @@
                     </div>
                 </section>
 
-                <!-- 4. RESULTS VIEW & SUBJECT-SCOPED MARKS UPDATE -->
+                <!-- 4. RESULTS VIEW & YEAR/CLASS/SUBJECT-SCOPED MARKS UPDATE -->
                 <section id="panel-results" class="tp-panel" hidden>
                     <div class="tp-card">
                         <div class="tp-card-head">
-                            <h2><%- iconSvg('award', 'app-svg-icon', 19) %> পরীক্ষা ও ফলাফল ব্যবস্থাপনা</h2>
-                            <div class="toolbar" style="margin:0;">
-                                <select id="resultExamSelect" class="select" style="min-width:250px;" onchange="onResultExamChange()"></select>
+                            <h2><%- iconSvg('award', 'app-svg-icon', 19) %> পরীক্ষা ও ফলাফল (সাল, শ্রেণি ও বিষয় ভিত্তিক)</h2>
+                            <span id="resultRoleBadge" class="chip"></span>
+                        </div>
+
+                        <div class="marks-filter-grid">
+                            <div class="field">
+                                <label for="resultYearFilter">সাল (শিক্ষাবর্ষ)</label>
+                                <select id="resultYearFilter" class="select" onchange="onResultFilterChange('year')"></select>
+                            </div>
+                            <div class="field">
+                                <label for="resultClassFilter">শ্রেণি</label>
+                                <select id="resultClassFilter" class="select" onchange="onResultFilterChange('class')"></select>
+                            </div>
+                            <div class="field">
+                                <label for="resultExamSelect">পরীক্ষা</label>
+                                <select id="resultExamSelect" class="select" onchange="onResultFilterChange('exam')"></select>
+                            </div>
+                            <div class="field">
+                                <label for="resultSubjectFilter">বিষয়</label>
+                                <select id="resultSubjectFilter" class="select" onchange="onResultFilterChange('subject')"></select>
                             </div>
                         </div>
 
                         <div class="sub-tabs">
-                            <button type="button" class="sub-tab active" data-res-tab="edit" onclick="switchResultTab('edit')">নিজ বিষয়ের নম্বর আপডেট</button>
+                            <button type="button" class="sub-tab active" data-res-tab="edit" onclick="switchResultTab('edit')">বিষয়ভিত্তিক নম্বর এন্ট্রি</button>
                             <button type="button" class="sub-tab" data-res-tab="view" onclick="switchResultTab('view')">পূর্ণাঙ্গ রেজাল্ট ও মেধা তালিকা</button>
                         </div>
 
                         <div id="resultEditPane">
                             <div id="resultEditBanner" style="margin-bottom:12px;"></div>
+                            <div id="resultEditToolbar" class="toolbar" style="justify-content:space-between;" hidden>
+                                <input type="search" id="resultStudentSearch" class="input" style="max-width:260px;" placeholder="রোল বা নাম দিয়ে খুঁজুন..." oninput="renderResultSection()">
+                                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                                    <button type="button" id="syncSheetStudentsBtn" class="btn btn-sm btn-blue" onclick="prepareResultSheet(true)" hidden>
+                                        শিক্ষার্থী তালিকা থেকে রোল/নাম লোড করুন
+                                    </button>
+                                </div>
+                            </div>
                             <div class="table-wrap">
                                 <table>
                                     <thead id="resultEditHead"></thead>
                                     <tbody id="resultEditBody"></tbody>
                                 </table>
                             </div>
-                            <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+                            <div id="resultEditFooter" style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                                <span id="resultEditCountInfo" style="font-size:0.86rem; color:#475569; font-weight:600;"></span>
                                 <button type="button" id="saveSubjectMarksBtn" class="btn btn-primary" onclick="saveSubjectMarks()">
                                     <%- iconSvg('clipboard-check', 'app-svg-icon', 18) %> <span>পরিবর্তিত নম্বর সংরক্ষণ করুন</span>
                                 </button>
@@ -1034,6 +1094,7 @@
             classMap: {},
             academicClasses: [],
             academicSubjects: [],
+            availableExamYears: [],
             exams: [],
             notices: [],
             headlines: [],
@@ -1046,7 +1107,10 @@
             leaveRequests: [],
             leaveSummary: { quota: 20, approvedDays: 0, pendingDays: 0, remainingDays: 20 },
             notes: [],
+            selectedYearKey: '',
+            selectedClassId: '',
             selectedExamId: '',
+            selectedSubjectKey: '',
             activeResultTab: 'edit',
             notifiedIds: new Set(),
         };
@@ -1055,7 +1119,7 @@
             overview: 'ড্যাশবোর্ড ও প্রোফাইল',
             lessons: 'পাঠ পরিকল্পনা ও ক্লাস রুটিন',
             students: 'শিক্ষার্থীদের তথ্য',
-            results: 'রেজাল্ট দেখা ও নিজ বিষয়ের নম্বর আপডেট',
+            results: 'রেজাল্ট দেখা ও সাল/শ্রেণি/বিষয়ভিত্তিক নম্বর এন্ট্রি',
             notices: 'মাদ্রাসার নোটিশ বোর্ড',
             reminders: 'ক্লাস রিমাইন্ডার',
             syllabus: 'বিষয়ভিত্তিক সিলেবাস',
@@ -1073,6 +1137,17 @@
         function bnNum(v) {
             var d = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
             return String(v == null ? '' : v).replace(/[0-9]/g, function (ch) { return d[Number(ch)]; });
+        }
+
+        function enNumStr(v) {
+            var map = { '০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9' };
+            return String(v == null ? '' : v).replace(/[০-৯]/g, function (ch) { return map[ch] || ch; });
+        }
+
+        function normYearKeyClient(v) {
+            var s = enNumStr(String(v || '').trim());
+            var m = s.match(/(?:19|20)\d{2}/);
+            return m ? m[0] : s.replace(/\s+/g, '');
         }
 
         var toastTimer = null;
@@ -1137,6 +1212,7 @@
                 .filter(function (c) { return c && c.active !== false; })
                 .slice()
                 .sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
+            if (STATE.teacher && STATE.teacher.hasAllMarksAccess) return allActive;
             var assigned = Array.isArray(STATE.teacher && STATE.teacher.assignedClasses) ? STATE.teacher.assignedClasses : [];
             if (!assigned.length) return allActive;
             var filtered = allActive.filter(function (c) {
@@ -1164,8 +1240,9 @@
                 })
                 .slice()
                 .sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
+            var hasAll = Boolean(STATE.teacher && STATE.teacher.hasAllMarksAccess);
             var assignedSubs = Array.isArray(STATE.teacher && STATE.teacher.assignedSubjects) ? STATE.teacher.assignedSubjects : [];
-            if (assignedSubs.length) {
+            if (!hasAll && assignedSubs.length) {
                 var subFiltered = subs.filter(function (s) {
                     var sn = normPortalToken(s.name);
                     return assignedSubs.some(function (a) {
@@ -1260,15 +1337,27 @@
             document.getElementById('profileMobile').textContent = t.mobile || '—';
             document.getElementById('profileMpo').textContent = t.mpo_date || '—';
 
+            var roleEl = document.getElementById('profileMarksRole');
+            if (roleEl) {
+                roleEl.innerHTML = t.hasAllMarksAccess
+                    ? '<span class="chip">' + esc(t.marksRoleLabel || 'সকল শ্রেণি ও সকল বিষয় অনুমোদিত') + '</span>'
+                    : '<span class="chip is-blue">' + esc(t.marksRoleLabel || 'নির্ধারিত শ্রেণি ও বিষয়') + '</span>';
+            }
+
             var subs = Array.isArray(t.assignedSubjects) ? t.assignedSubjects : [];
-            document.getElementById('profileSubjects').innerHTML = subs.length
-                ? subs.map(function (s) { return '<span class="chip">' + esc(s) + '</span>'; }).join('')
-                : '<span class="chip is-amber">বিষয় নির্ধারিত নেই (অ্যাডমিন প্যানেল থেকে নির্ধারণযোগ্য)</span>';
+            if (t.hasAllMarksAccess) {
+                document.getElementById('profileSubjects').innerHTML = '<span class="chip">সকল বিষয় অনুমোদিত (প্রশাসনিক / অফিস)</span>'
+                    + (subs.length ? subs.map(function (s) { return '<span class="chip is-slate">' + esc(s) + '</span>'; }).join('') : '');
+            } else {
+                document.getElementById('profileSubjects').innerHTML = subs.length
+                    ? subs.map(function (s) { return '<span class="chip">' + esc(s) + '</span>'; }).join('')
+                    : '<span class="chip is-amber">বিষয় নির্ধারিত নেই (অ্যাডমিন প্যানেল থেকে নির্ধারণযোগ্য)</span>';
+            }
 
             var cls = Array.isArray(t.assignedClasses) ? t.assignedClasses : [];
-            document.getElementById('profileClasses').innerHTML = cls.length
+            document.getElementById('profileClasses').innerHTML = (!t.hasAllMarksAccess && cls.length)
                 ? cls.map(function (c) { return '<span class="chip is-blue">' + esc(c) + '</span>'; }).join('')
-                : '<span class="chip is-slate">সকল শ্রেণি</span>';
+                : '<span class="chip is-blue">সকল শ্রেণি</span>';
 
             var activeLessons = (STATE.lessonPlans || []).filter(function (x) { return x.status !== 'completed'; }).length;
             var activeRems = (STATE.reminders || []).filter(function (x) { return !x.done; }).length;
@@ -1431,32 +1520,150 @@
             }).join('');
         }
 
-        // RESULTS
-        function renderExamOptions() {
-            var sel = document.getElementById('resultExamSelect');
-            var exams = STATE.exams || [];
-            if (!exams.length) {
-                sel.innerHTML = '<option value="">কোনো পরীক্ষার শিট নেই</option>';
-                STATE.selectedExamId = '';
-                return;
-            }
-            if (!STATE.selectedExamId || !exams.some(function (e) { return e.id === STATE.selectedExamId; })) {
-                var preferred = exams.find(function (e) { return e.editableColumnKeys && e.editableColumnKeys.length > 0 && (e.rows || []).length > 0; })
-                    || exams.find(function (e) { return (e.rows || []).length > 0; })
-                    || exams[0];
-                STATE.selectedExamId = preferred.id;
-            }
-            sel.innerHTML = exams.map(function (ex) {
-                var hasEdit = ex.editableColumnKeys && ex.editableColumnKeys.length > 0;
-                var label = (ex.className || ex.classId || 'শ্রেণি') + ' - ' + (ex.examName || 'পরীক্ষা') + ' (' + (ex.year || '') + ')'
-                    + (hasEdit ? ' [নম্বর আপডেটযোগ্য]' : ' [শুধু দেখুন]');
-                return '<option value="' + esc(ex.id) + '">' + esc(label) + '</option>';
-            }).join('');
-            sel.value = STATE.selectedExamId;
+        // RESULTS (YEAR -> CLASS -> EXAM -> SUBJECT CASCADING)
+        function examMatchesClassItem(ex, clsObj) {
+            if (!ex || !clsObj) return false;
+            if (String(ex.classId || '') === String(clsObj.id || '')) return true;
+            return normPortalToken(ex.className || '') === normPortalToken(clsObj.name || '');
         }
 
-        function onResultExamChange() {
-            STATE.selectedExamId = document.getElementById('resultExamSelect').value;
+        function getResultYearList() {
+            var map = new Map();
+            (STATE.availableExamYears || []).forEach(function (y) {
+                if (y && y.key) map.set(String(y.key), String(y.label || bnNum(y.key)));
+            });
+            (STATE.exams || []).forEach(function (ex) {
+                var yk = normYearKeyClient(ex.yearKey || ex.year || '2026');
+                if (/^\d{4}$/.test(yk) && !map.has(yk)) map.set(yk, bnNum(yk));
+            });
+            if (!map.size) map.set('2026', '২০২৬');
+            return Array.from(map.entries())
+                .sort(function (a, b) { return Number(b[0]) - Number(a[0]); })
+                .map(function (pair) { return { key: pair[0], label: pair[1] }; });
+        }
+
+        function getExamsForYearAndClass(yearKey, classId) {
+            var clsObj = (STATE.academicClasses || []).find(function (c) { return String(c.id) === String(classId); });
+            return (STATE.exams || []).filter(function (ex) {
+                var exYk = normYearKeyClient(ex.yearKey || ex.year || '2026');
+                if (yearKey && exYk !== yearKey) return false;
+                if (clsObj) return examMatchesClassItem(ex, clsObj);
+                return !classId || String(ex.classId || '') === String(classId);
+            });
+        }
+
+        function renderExamOptions() {
+            var years = getResultYearList();
+            var allowedClasses = getTeacherAllowedClasses();
+            var yearSel = document.getElementById('resultYearFilter');
+            var clsSel = document.getElementById('resultClassFilter');
+            var examSel = document.getElementById('resultExamSelect');
+            var subSel = document.getElementById('resultSubjectFilter');
+            var roleBadge = document.getElementById('resultRoleBadge');
+            var t = STATE.teacher || {};
+
+            if (roleBadge) {
+                roleBadge.textContent = t.hasAllMarksAccess
+                    ? (t.marksRoleLabel || 'অধ্যক্ষ / অফিস: সকল শ্রেণি ও বিষয়')
+                    : (t.marksRoleLabel || 'শিক্ষক: নির্ধারিত শ্রেণি ও বিষয়');
+                roleBadge.className = t.hasAllMarksAccess ? 'chip' : 'chip is-blue';
+            }
+
+            if (!STATE.selectedYearKey || !years.some(function (y) { return y.key === STATE.selectedYearKey; })) {
+                var prefEx = (STATE.exams || []).find(function (e) { return e.editableColumnKeys && e.editableColumnKeys.length > 0 && (e.rows || []).length > 0; })
+                    || (STATE.exams || []).find(function (e) { return (e.rows || []).length > 0; })
+                    || (STATE.exams || [])[0];
+                STATE.selectedYearKey = prefEx ? normYearKeyClient(prefEx.yearKey || prefEx.year || '2026') : (years[0] ? years[0].key : '2026');
+            }
+            yearSel.innerHTML = years.map(function (y) {
+                return '<option value="' + esc(y.key) + '">' + esc(y.label) + '</option>';
+            }).join('');
+            yearSel.value = STATE.selectedYearKey;
+
+            if (!STATE.selectedClassId || !allowedClasses.some(function (c) { return String(c.id) === String(STATE.selectedClassId); })) {
+                var matchingEx = (STATE.exams || []).find(function (e) {
+                    return normYearKeyClient(e.yearKey || e.year) === STATE.selectedYearKey
+                        && allowedClasses.some(function (c) { return examMatchesClassItem(e, c); })
+                        && (e.rows || []).length > 0;
+                }) || (STATE.exams || []).find(function (e) {
+                    return normYearKeyClient(e.yearKey || e.year) === STATE.selectedYearKey
+                        && allowedClasses.some(function (c) { return examMatchesClassItem(e, c); });
+                });
+                if (matchingEx) {
+                    var foundCls = allowedClasses.find(function (c) { return examMatchesClassItem(matchingEx, c); });
+                    STATE.selectedClassId = foundCls ? String(foundCls.id) : (allowedClasses[0] ? String(allowedClasses[0].id) : '');
+                } else {
+                    STATE.selectedClassId = allowedClasses[0] ? String(allowedClasses[0].id) : '';
+                }
+            }
+            clsSel.innerHTML = allowedClasses.length
+                ? allowedClasses.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>'; }).join('')
+                : '<option value="">কোনো অনুমোদিত শ্রেণি নেই</option>';
+            clsSel.value = STATE.selectedClassId;
+
+            var matchingExams = getExamsForYearAndClass(STATE.selectedYearKey, STATE.selectedClassId);
+            if (!STATE.selectedExamId || !matchingExams.some(function (e) { return e.id === STATE.selectedExamId; })) {
+                var bestEx = matchingExams.find(function (e) { return e.editableColumnKeys && e.editableColumnKeys.length > 0 && (e.rows || []).length > 0; })
+                    || matchingExams.find(function (e) { return (e.rows || []).length > 0; })
+                    || matchingExams[0];
+                STATE.selectedExamId = bestEx ? bestEx.id : '';
+            }
+            if (matchingExams.length) {
+                examSel.innerHTML = matchingExams.map(function (ex) {
+                    var cnt = Array.isArray(ex.rows) ? ex.rows.length : 0;
+                    return '<option value="' + esc(ex.id) + '">' + esc(ex.examName || 'বার্ষিক পরীক্ষা') + ' (' + bnNum(cnt) + ' জন)</option>';
+                }).join('');
+                examSel.value = STATE.selectedExamId;
+            } else {
+                examSel.innerHTML = '<option value="">কোনো পরীক্ষার শিট নেই</option>';
+            }
+
+            var activeExam = matchingExams.find(function (e) { return e.id === STATE.selectedExamId; }) || null;
+            if (!activeExam) {
+                subSel.innerHTML = '<option value="">-- বিষয় নেই --</option>';
+                STATE.selectedSubjectKey = '';
+                return;
+            }
+
+            var cols = activeExam.columns || [];
+            var editableKeys = Array.isArray(activeExam.editableColumnKeys) ? activeExam.editableColumnKeys : [];
+            var editableCols = cols.filter(function (c) { return c.isSubject && editableKeys.includes(c.key); });
+
+            if (!editableCols.length) {
+                subSel.innerHTML = '<option value="">নির্ধারিত কোনো বিষয় নেই</option>';
+                STATE.selectedSubjectKey = '';
+                return;
+            }
+
+            var validSubKeys = editableCols.map(function (c) { return String(c.key); });
+            if (t.hasAllMarksAccess && editableCols.length > 1) validSubKeys.push('__ALL__');
+            if (!STATE.selectedSubjectKey || !validSubKeys.includes(STATE.selectedSubjectKey)) {
+                STATE.selectedSubjectKey = String(editableCols[0].key);
+            }
+
+            var subOpts = editableCols.map(function (c) {
+                return '<option value="' + esc(c.key) + '">' + esc(c.label) + ' (পূর্ণমান: ' + bnNum(c.fullMarks || 100) + ')</option>';
+            });
+            if (t.hasAllMarksAccess && editableCols.length > 1) {
+                subOpts.push('<option value="__ALL__">সকল বিষয় একসাথে (' + bnNum(editableCols.length) + 'টি বিষয়)</option>');
+            }
+            subSel.innerHTML = subOpts.join('');
+            subSel.value = STATE.selectedSubjectKey;
+        }
+
+        function onResultFilterChange(source) {
+            if (source === 'year') {
+                STATE.selectedYearKey = document.getElementById('resultYearFilter').value;
+                STATE.selectedExamId = '';
+            } else if (source === 'class') {
+                STATE.selectedClassId = document.getElementById('resultClassFilter').value;
+                STATE.selectedExamId = '';
+            } else if (source === 'exam') {
+                STATE.selectedExamId = document.getElementById('resultExamSelect').value;
+            } else if (source === 'subject') {
+                STATE.selectedSubjectKey = document.getElementById('resultSubjectFilter').value;
+            }
+            renderExamOptions();
             renderResultSection();
         }
 
@@ -1469,22 +1676,115 @@
             document.getElementById('resultViewPane').hidden = tab !== 'view';
         }
 
+        function evaluateSingleMarkStatus(rawVal, fullMarks, passMarks) {
+            var s = String(rawVal == null ? '' : rawVal).trim();
+            if (!s) return '<span class="chip is-slate">ফাঁকা</span>';
+            if (/^(?:abs|absent|অনুপস্থিত|অনু)$/i.test(s)) return '<span class="chip is-amber">অনুপস্থিত</span>';
+            var n = Number(enNumStr(s));
+            if (!Number.isFinite(n) || n < 0 || n > fullMarks) {
+                return '<span class="chip is-red">অবৈধ নম্বর</span>';
+            }
+            var reqPass = passMarks > 0 ? passMarks : Math.ceil((fullMarks * 33) / 100);
+            return n >= reqPass
+                ? '<span class="chip">পাশ</span>'
+                : '<span class="chip is-red">ফেল</span>';
+        }
+
+        function onMarkCellInput(inputEl) {
+            var fm = Number(inputEl.getAttribute('data-fm')) || 100;
+            var pm = Number(inputEl.getAttribute('data-pm')) || Math.ceil((fm * 33) / 100);
+            var val = inputEl.value.trim();
+            var isValid = val === '' || /^(?:abs|absent|অনুপস্থিত|অনু)$/i.test(val) || (function () {
+                var n = Number(enNumStr(val));
+                return Number.isFinite(n) && n >= 0 && n <= fm;
+            })();
+            inputEl.classList.toggle('is-invalid', !isValid);
+            var statusId = inputEl.getAttribute('data-status-id');
+            if (statusId) {
+                var stEl = document.getElementById(statusId);
+                if (stEl) stEl.innerHTML = evaluateSingleMarkStatus(val, fm, pm);
+            }
+        }
+
+        function toggleAbsMark(inputId) {
+            var inp = document.getElementById(inputId);
+            if (!inp) return;
+            inp.value = /^(?:abs|absent|অনুপস্থিত|অনু)$/i.test(inp.value.trim()) ? '' : 'Abs';
+            onMarkCellInput(inp);
+            inp.focus();
+        }
+
+        async function prepareResultSheet(syncOnly) {
+            var clsId = STATE.selectedClassId;
+            var yearKey = STATE.selectedYearKey || '2026';
+            var termSel = document.getElementById('newSheetExamTerm');
+            var examName = termSel ? termSel.value : 'বার্ষিক পরীক্ষা';
+            var activeExam = (STATE.exams || []).find(function (e) { return e.id === STATE.selectedExamId; });
+            try {
+                var data = await apiJson('/api/teacher/results/prepare-sheet', 'POST', {
+                    classId: clsId,
+                    year: bnNum(yearKey),
+                    examName: (syncOnly && activeExam) ? (activeExam.examName || examName) : examName,
+                    examId: (syncOnly && activeExam) ? activeExam.id : '',
+                    syncStudents: true,
+                });
+                if (data.exam) {
+                    var idx = STATE.exams.findIndex(function (x) { return x.id === data.exam.id; });
+                    if (idx !== -1) STATE.exams[idx] = data.exam;
+                    else STATE.exams.push(data.exam);
+                    STATE.selectedExamId = data.exam.id;
+                }
+                renderExamOptions();
+                renderResultSection();
+                showToast(data.message || 'নম্বর শিট প্রস্তুত হয়েছে।');
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        }
+
         function renderResultSection() {
             var exam = (STATE.exams || []).find(function (e) { return e.id === STATE.selectedExamId; });
             var banner = document.getElementById('resultEditBanner');
+            var toolbar = document.getElementById('resultEditToolbar');
+            var syncBtn = document.getElementById('syncSheetStudentsBtn');
             var eHead = document.getElementById('resultEditHead');
             var eBody = document.getElementById('resultEditBody');
             var saveBtn = document.getElementById('saveSubjectMarksBtn');
+            var countInfo = document.getElementById('resultEditCountInfo');
             var fHead = document.getElementById('resultFullHead');
             var fBody = document.getElementById('resultFullBody');
+            var t = STATE.teacher || {};
+            var selClsObj = (STATE.academicClasses || []).find(function (c) { return String(c.id) === String(STATE.selectedClassId); });
+            var selClsName = selClsObj ? selClsObj.name : '';
 
             if (!exam) {
-                banner.innerHTML = '<div class="chip is-amber">কোনো পরীক্ষার ফলাফল শিট পাওয়া যায়নি।</div>';
+                toolbar.hidden = true;
                 eHead.innerHTML = '';
                 eBody.innerHTML = '';
                 saveBtn.hidden = true;
+                countInfo.textContent = '';
                 fHead.innerHTML = '';
-                fBody.innerHTML = '';
+                fBody.innerHTML = '<tr><td style="padding:20px; text-align:center; color:#64748b;">নির্বাচিত সাল ও শ্রেণির কোনো পরীক্ষার ফলাফল শিট নেই।</td></tr>';
+
+                if (t.hasAllMarksAccess && STATE.selectedClassId) {
+                    banner.innerHTML = '<div class="marks-guide-box">'
+                        + '<div>'
+                        + '<div style="font-weight:700; color:#14532d;">' + esc(bnNum(STATE.selectedYearKey)) + ' সালের ' + esc(selClsName) + ' শ্রেণির নম্বর শিট এখনো তৈরি হয়নি</div>'
+                        + '<div style="font-size:0.84rem; color:#475569; margin-top:2px;">পাঠ্যক্রম ও শিক্ষার্থী তালিকা থেকে স্বয়ংক্রিয়ভাবে নম্বর শিট তৈরি করতে পরীক্ষার ধরন বেছে নিন।</div>'
+                        + '</div>'
+                        + '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">'
+                        + '<select id="newSheetExamTerm" class="select" style="width:auto; min-width:170px;">'
+                        + '<option value="বার্ষিক পরীক্ষা">বার্ষিক পরীক্ষা</option>'
+                        + '<option value="অর্ধ-বার্ষিক পরীক্ষা">অর্ধ-বার্ষিক পরীক্ষা</option>'
+                        + '<option value="প্রাক-নির্বাচনী পরীক্ষা">প্রাক-নির্বাচনী পরীক্ষা</option>'
+                        + '<option value="নির্বাচনী পরীক্ষা">নির্বাচনী পরীক্ষা</option>'
+                        + '</select>'
+                        + '<button type="button" class="btn btn-primary" onclick="prepareResultSheet(false)">নম্বর শিট চালু করুন</button>'
+                        + '</div>'
+                        + '</div>';
+                } else {
+                    banner.innerHTML = '<div class="chip is-amber">' + esc(bnNum(STATE.selectedYearKey)) + ' সালের ' + esc(selClsName) + ' শ্রেণির কোনো পরীক্ষার শিট এখনো তৈরি হয়নি। অধ্যক্ষ বা অফিস থেকে শিট চালু করলে নম্বর এন্ট্রি করতে পারবেন।</div>';
+                }
                 return;
             }
 
@@ -1493,42 +1793,131 @@
             var rollKey = map.roll || 'roll';
             var nameKey = map.name || 'name';
             var editableKeys = Array.isArray(exam.editableColumnKeys) ? exam.editableColumnKeys : [];
-            var editableCols = cols.filter(function (c) { return editableKeys.includes(c.key); });
+            var allEditableCols = cols.filter(function (c) { return c.isSubject && editableKeys.includes(c.key); });
             var rows = exam.rows || [];
+            var activeCols = [];
+            if (STATE.selectedSubjectKey === '__ALL__' && t.hasAllMarksAccess) {
+                activeCols = allEditableCols;
+            } else {
+                activeCols = allEditableCols.filter(function (c) { return String(c.key) === String(STATE.selectedSubjectKey); });
+                if (!activeCols.length && allEditableCols.length) activeCols = [allEditableCols[0]];
+            }
+
+            var q = (document.getElementById('resultStudentSearch').value || '').trim().toLowerCase();
 
             if (!exam.classAllowed) {
+                toolbar.hidden = true;
                 banner.innerHTML = '<div class="chip is-red">এই শ্রেণি আপনার দায়িত্বপ্রাপ্ত শ্রেণির অন্তর্ভুক্ত নয়। আপনি কেবল পূর্ণাঙ্গ ফলাফল দেখতে পারবেন।</div>';
                 eHead.innerHTML = '';
                 eBody.innerHTML = '';
                 saveBtn.hidden = true;
-            } else if (!editableCols.length) {
-                banner.innerHTML = '<div class="chip is-amber">এই পরীক্ষায় আপনার নির্ধারিত কোনো বিষয়ের কলাম নেই। শুধুমাত্র নির্ধারিত বিষয়ের নম্বর আপডেট করা যাবে।</div>';
+                countInfo.textContent = '';
+            } else if (!allEditableCols.length) {
+                toolbar.hidden = true;
+                banner.innerHTML = '<div class="chip is-amber">এই পরীক্ষায় আপনার নির্ধারিত কোনো বিষয়ের কলাম নেই। শুধুমাত্র নির্ধারিত বিষয়ের নম্বর এন্ট্রি করা যাবে।</div>';
                 eHead.innerHTML = '';
                 eBody.innerHTML = '';
                 saveBtn.hidden = true;
+                countInfo.textContent = '';
             } else if (!rows.length) {
-                banner.innerHTML = '<div class="chip is-amber">এই পরীক্ষায় এখনো কোনো শিক্ষার্থী যুক্ত করা হয়নি।</div>';
+                toolbar.hidden = false;
+                syncBtn.hidden = !t.hasAllMarksAccess;
+                banner.innerHTML = t.hasAllMarksAccess
+                    ? '<div class="chip is-amber">এই শিটে এখনো কোনো শিক্ষার্থী যুক্ত হয়নি। উপরের "শিক্ষার্থী তালিকা থেকে রোল/নাম লোড করুন" বোতামে ক্লিক করে শিক্ষার্থীদের যুক্ত করুন।</div>'
+                    : '<div class="chip is-amber">এই পরীক্ষায় এখনো কোনো শিক্ষার্থী যুক্ত করা হয়নি। অফিস থেকে শিক্ষার্থী যুক্ত হলে নম্বর এন্ট্রি করা যাবে।</div>';
                 eHead.innerHTML = '';
                 eBody.innerHTML = '';
                 saveBtn.hidden = true;
+                countInfo.textContent = '';
             } else {
-                banner.innerHTML = '<div class="chip">অনুমোদিত বিষয়: ' + editableCols.map(function (c) { return esc(c.label); }).join(', ') + ' (অনুপস্থিত হলে Abs লিখুন)</div>';
+                toolbar.hidden = false;
+                syncBtn.hidden = !t.hasAllMarksAccess;
+                var singleSubMode = activeCols.length === 1;
+                if (singleSubMode) {
+                    var sc = activeCols[0];
+                    var sFm = Number(sc.fullMarks) || 100;
+                    var sPm = Number(sc.passMarks) || Math.ceil((sFm * 33) / 100);
+                    banner.innerHTML = '<div class="marks-guide-box">'
+                        + '<div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">'
+                        + '<span class="chip">' + esc(exam.year || bnNum(STATE.selectedYearKey)) + '</span>'
+                        + '<span class="chip is-blue">' + esc(exam.className || selClsName) + '</span>'
+                        + '<span class="chip is-slate">' + esc(exam.examName || 'বার্ষিক পরীক্ষা') + '</span>'
+                        + '<span class="chip">' + esc(sc.label) + '</span>'
+                        + '<span class="chip is-amber">পূর্ণমান: ' + bnNum(sFm) + ' · পাশ: ' + bnNum(sPm) + '</span>'
+                        + '</div>'
+                        + '<span style="font-size:0.82rem; color:#475569;">নম্বর ০-' + bnNum(sFm) + ' লিখুন অথবা অনুপস্থিত থাকলে Abs বোতামে ক্লিক করুন</span>'
+                        + '</div>';
+                } else {
+                    banner.innerHTML = '<div class="marks-guide-box">'
+                        + '<div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">'
+                        + '<span class="chip">' + esc(exam.year || bnNum(STATE.selectedYearKey)) + '</span>'
+                        + '<span class="chip is-blue">' + esc(exam.className || selClsName) + '</span>'
+                        + '<span class="chip is-slate">' + esc(exam.examName || 'বার্ষিক পরীক্ষা') + '</span>'
+                        + '<span class="chip">সকল বিষয় (' + bnNum(activeCols.length) + 'টি)</span>'
+                        + '</div>'
+                        + '<span style="font-size:0.82rem; color:#475569;">অনুপস্থিত থাকলে Abs লিখুন</span>'
+                        + '</div>';
+                }
+
+                var filteredRows = rows.map(function (r, idx) {
+                    return { row: r, idx: idx };
+                }).filter(function (entry) {
+                    if (!q) return true;
+                    var r = entry.row;
+                    var rollStr = String(r[rollKey] || r['রোল'] || (entry.idx + 1));
+                    var nameStr = String(r[nameKey] || r.name || r['নাম'] || r['শিক্ষার্থীর নাম'] || '');
+                    return (rollStr + ' ' + bnNum(rollStr) + ' ' + nameStr).toLowerCase().includes(q);
+                });
+
                 eHead.innerHTML = '<tr><th>রোল</th><th>শিক্ষার্থীর নাম</th>'
-                    + editableCols.map(function (c) {
+                    + activeCols.map(function (c) {
                         return '<th>' + esc(c.label) + ' (পূর্ণমান: ' + bnNum(c.fullMarks || 100) + ')</th>';
-                    }).join('') + '</tr>';
-                eBody.innerHTML = rows.map(function (r, idx) {
-                    var rollVal = r[rollKey] || r['রোল'] || (idx + 1);
-                    var nameVal = r[nameKey] || r.name || r['নাম'] || r['শিক্ষার্থীর নাম'] || '—';
-                    return '<tr>'
-                        + '<td><strong>' + esc(bnNum(rollVal)) + '</strong></td>'
-                        + '<td>' + esc(nameVal) + '</td>'
-                        + editableCols.map(function (c) {
-                            var val = r[c.key] != null ? r[c.key] : '';
-                            return '<td><input type="text" class="mark-input" data-row-idx="' + idx + '" data-row-id="' + esc(r._id || '') + '" data-col-key="' + esc(c.key) + '" value="' + esc(val) + '" placeholder="০-' + esc(c.fullMarks || 100) + '"></td>';
-                        }).join('') + '</tr>';
-                }).join('');
-                saveBtn.hidden = false;
+                    }).join('')
+                    + (singleSubMode ? '<th>অবস্থা</th>' : '')
+                    + '</tr>';
+
+                if (!filteredRows.length) {
+                    eBody.innerHTML = '<tr><td colspan="' + (activeCols.length + (singleSubMode ? 3 : 2)) + '" style="text-align:center; padding:18px; color:#64748b;">খুঁজে পাওয়া যায়নি।</td></tr>';
+                    saveBtn.hidden = true;
+                    countInfo.textContent = '';
+                } else {
+                    eBody.innerHTML = filteredRows.map(function (entry) {
+                        var r = entry.row;
+                        var idx = entry.idx;
+                        var rollVal = r[rollKey] || r['রোল'] || (idx + 1);
+                        var nameVal = r[nameKey] || r.name || r['নাম'] || r['শিক্ষার্থীর নাম'] || '—';
+                        var singleHtml = '';
+                        if (singleSubMode) {
+                            var sc = activeCols[0];
+                            var fm = Number(sc.fullMarks) || 100;
+                            var pm = Number(sc.passMarks) || Math.ceil((fm * 33) / 100);
+                            var val = r[sc.key] != null ? r[sc.key] : '';
+                            var inpId = 'mk_' + idx + '_' + String(sc.key).replace(/[^a-zA-Z0-9_]/g, '_');
+                            var stId = 'mkst_' + idx;
+                            singleHtml = '<td>'
+                                + '<div style="display:flex; gap:6px; align-items:center;">'
+                                + '<input type="text" id="' + esc(inpId) + '" class="mark-input" data-row-idx="' + idx + '" data-row-id="' + esc(r._id || '') + '" data-col-key="' + esc(sc.key) + '" data-fm="' + fm + '" data-pm="' + pm + '" data-status-id="' + esc(stId) + '" value="' + esc(val) + '" placeholder="০-' + bnNum(fm) + '" oninput="onMarkCellInput(this)">'
+                                + '<button type="button" class="btn btn-sm btn-amber" onclick="toggleAbsMark(\'' + esc(inpId) + '\')" title="অনুপস্থিত টগল">Abs</button>'
+                                + '</div>'
+                                + '</td>'
+                                + '<td id="' + esc(stId) + '">' + evaluateSingleMarkStatus(val, fm, pm) + '</td>';
+                        } else {
+                            singleHtml = activeCols.map(function (c) {
+                                var fm = Number(c.fullMarks) || 100;
+                                var pm = Number(c.passMarks) || Math.ceil((fm * 33) / 100);
+                                var val = r[c.key] != null ? r[c.key] : '';
+                                return '<td><input type="text" class="mark-input" data-row-idx="' + idx + '" data-row-id="' + esc(r._id || '') + '" data-col-key="' + esc(c.key) + '" data-fm="' + fm + '" data-pm="' + pm + '" value="' + esc(val) + '" placeholder="০-' + bnNum(fm) + '" oninput="onMarkCellInput(this)"></td>';
+                            }).join('');
+                        }
+                        return '<tr>'
+                            + '<td><strong>' + esc(bnNum(rollVal)) + '</strong></td>'
+                            + '<td><strong>' + esc(nameVal) + '</strong></td>'
+                            + singleHtml
+                            + '</tr>';
+                    }).join('');
+                    saveBtn.hidden = false;
+                    countInfo.textContent = 'মোট শিক্ষার্থী: ' + bnNum(filteredRows.length) + ' জন';
+                }
             }
 
             // Full Result & Merit View
@@ -1539,7 +1928,10 @@
                 fBody.innerHTML = '<tr><td style="padding:20px; text-align:center; color:#64748b;">এই পরীক্ষার কোনো ফলাফল ডেটা নেই।</td></tr>';
             } else {
                 fHead.innerHTML = '<tr><th>মেধা</th><th>রোল</th><th>নাম</th>'
-                    + subCols.map(function (c) { return '<th>' + esc(c.label) + '</th>'; }).join('')
+                    + subCols.map(function (c) {
+                        var hl = String(c.key) === String(STATE.selectedSubjectKey) ? ' style="background:#dcfce7;"' : '';
+                        return '<th' + hl + '>' + esc(c.label) + '</th>';
+                    }).join('')
                     + '<th>মোট</th><th>GPA</th><th>গ্রেড</th><th>ফলাফল</th></tr>';
                 fBody.innerHTML = compRows.map(function (cr) {
                     var rawRow = rows.find(function (rr) {
@@ -1551,7 +1943,8 @@
                         + '<td><strong>' + esc(cr.name) + '</strong></td>'
                         + subCols.map(function (c) {
                             var v = rawRow[c.key] != null ? rawRow[c.key] : '—';
-                            return '<td>' + esc(bnNum(v)) + '</td>';
+                            var hl = String(c.key) === String(STATE.selectedSubjectKey) ? ' style="background:#f0fdf4; font-weight:700;"' : '';
+                            return '<td' + hl + '>' + esc(bnNum(v)) + '</td>';
                         }).join('')
                         + '<td><strong>' + esc(bnNum(cr.totalObtained)) + '</strong></td>'
                         + '<td><strong>' + esc(bnNum(cr.gpa)) + '</strong></td>'
@@ -1565,6 +1958,11 @@
         async function saveSubjectMarks() {
             var inputs = document.querySelectorAll('#resultEditBody .mark-input');
             if (!inputs.length || !STATE.selectedExamId) return;
+            var invalid = Array.from(inputs).some(function (inp) { return inp.classList.contains('is-invalid'); });
+            if (invalid) {
+                showToast('লাল চিহ্নিত ঘরের নম্বর সঠিক সীমার মধ্যে দিন বা Abs লিখুন।', true);
+                return;
+            }
             var updates = [];
             inputs.forEach(function (inp) {
                 updates.push({
@@ -1586,7 +1984,7 @@
                     if (idx !== -1) STATE.exams[idx] = data.exam;
                     renderResultSection();
                 }
-                showToast(data.message || 'নম্বর আপডেট হয়েছে।');
+                showToast(data.message || 'নম্বর সংরক্ষণ হয়েছে।');
             } catch (err) {
                 showToast(err.message, true);
             } finally {

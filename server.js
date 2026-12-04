@@ -69,6 +69,8 @@ import {
   getTeacherAssignedClasses,
   isSubjectAllowedForTeacher,
   isClassAllowedForTeacher,
+  hasAllSubjectMarksPrivilege,
+  getTeacherMarksRoleLabel,
   sanitizeTeacherPublicProfile,
 } from './data/teacherPortalStore.js';
 
@@ -444,6 +446,11 @@ function buildTeacherAccountsMeta(teachers, tStore) {
       hasPassword: Boolean(acc.passwordHash),
       assignedSubjects: getTeacherAssignedSubjects(t, acc),
       assignedClasses: getTeacherAssignedClasses(acc),
+      marksAccess: ['all', 'assigned'].includes(String(acc.marksAccess || '').toLowerCase())
+        ? String(acc.marksAccess).toLowerCase()
+        : 'auto',
+      hasAllMarksAccess: hasAllSubjectMarksPrivilege(t, acc),
+      marksRoleLabel: getTeacherMarksRoleLabel(t, acc),
       casualLeaveQuota: Number(acc.casualLeaveQuota) > 0
         ? Number(acc.casualLeaveQuota)
         : DEFAULT_CASUAL_LEAVE_QUOTA,
@@ -1817,6 +1824,13 @@ app.post('/api/admin/teacher-account', requireAdminApi, verifySameOrigin, (req, 
     const q = Number.parseInt(bnToEnNumber(String(body.casualLeaveQuota)), 10);
     if (!Number.isNaN(q) && q >= 1 && q <= 60) {
       next.casualLeaveQuota = q;
+    }
+  }
+
+  if (typeof body.marksAccess === 'string') {
+    const mode = body.marksAccess.trim().toLowerCase();
+    if (['auto', 'all', 'assigned'].includes(mode)) {
+      next.marksAccess = mode;
     }
   }
 
@@ -3761,30 +3775,49 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     photo: s.photo || '',
   }));
 
+  const serializeTeacherExam = (ex, activeClassMapRef, portalRef) => {
+    const classAllowed = isClassAllowedForTeacher(account, ex, teacher);
+    const cols = Array.isArray(ex.columns) ? ex.columns : [];
+    const editableColumnKeys = classAllowed
+      ? cols.filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label)).map((c) => c.key)
+      : [];
+    const yr = String(ex.year || '২০২৬').trim();
+    return {
+      id: ex.id,
+      classId: ex.classId || '',
+      className: ex.className || (activeClassMapRef[ex.classId]?.name || ''),
+      examName: ex.examName || 'বার্ষিক পরীক্ষা',
+      year: yr,
+      yearKey: normalizeYearKey(yr),
+      published: Boolean(ex.published),
+      columns: cols,
+      mapping: ex.mapping || {},
+      rows: Array.isArray(ex.rows) ? ex.rows : [],
+      computed: computeResultSheet(ex, portalRef),
+      classAllowed,
+      editableColumnKeys,
+    };
+  };
+
   const examsMap = (excelStore.results && excelStore.results.exams) || {};
   const exams = Object.values(examsMap)
     .filter((ex) => !ex.classId || Object.keys(activeClassMap).length === 0 || Object.prototype.hasOwnProperty.call(activeClassMap, String(ex.classId)))
-    .map((ex) => {
-      const classAllowed = isClassAllowedForTeacher(account, ex);
-      const cols = Array.isArray(ex.columns) ? ex.columns : [];
-      const editableColumnKeys = classAllowed
-        ? cols.filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label)).map((c) => c.key)
-        : [];
-      return {
-        id: ex.id,
-        classId: ex.classId || '',
-        className: ex.className || (activeClassMap[ex.classId]?.name || ''),
-        examName: ex.examName || '',
-        year: ex.year || '',
-        published: Boolean(ex.published),
-        columns: cols,
-        mapping: ex.mapping || {},
-        rows: Array.isArray(ex.rows) ? ex.rows : [],
-        computed: computeResultSheet(ex, portal),
-        classAllowed,
-        editableColumnKeys,
-      };
-    });
+    .map((ex) => serializeTeacherExam(ex, activeClassMap, portal));
+
+  const yearKeySet = new Set(['2026', '2025', '2024']);
+  const curEnYear = new Date().getFullYear();
+  if (curEnYear >= 2020 && curEnYear <= 2099) yearKeySet.add(String(curEnYear));
+  for (const ex of exams) {
+    if (ex.yearKey) yearKeySet.add(ex.yearKey);
+  }
+  for (const st of students) {
+    const matches = bnToEnNumber(String(st.session || '')).match(/(?:19|20)\d{2}/g);
+    if (matches) matches.forEach((y) => yearKeySet.add(y));
+  }
+  const availableExamYears = Array.from(yearKeySet)
+    .filter((y) => /^\d{4}$/.test(y))
+    .sort((a, b) => Number(b) - Number(a))
+    .map((y) => ({ key: y, label: convertToBengali(y) }));
 
   const tid = String(teacher.id);
   const lessonPlans = (tStore.lessonPlans || [])
@@ -3816,6 +3849,7 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     classMap: activeClassMap,
     academicClasses: activeClasses,
     academicSubjects: activeSubjects,
+    availableExamYears,
     exams,
     notices: getNoticesForBoard(),
     headlines: getHeadlines(),
@@ -3828,6 +3862,165 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     leaveRequests,
     leaveSummary: computeLeaveSummary(tStore.leaveRequests, tid, account),
     notes,
+  });
+});
+
+app.post('/api/teacher/results/prepare-sheet', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const { teacher, account } = req.teacherSession;
+  if (!hasAllSubjectMarksPrivilege(teacher, account)) {
+    return res.status(403).json({
+      error: 'নতুন নম্বর শিট তৈরি বা শিক্ষার্থী লোড করার অনুমতি কেবল অধ্যক্ষ, উপাধ্যক্ষ ও অফিস স্টাফদের জন্য প্রযোজ্য।',
+    });
+  }
+
+  const portal = loadPortalStore();
+  const store = loadExcelStore();
+  const activeClassMap = buildDynamicClassMap(portal);
+  const activeClasses = getActiveAcademicClasses(portal);
+
+  const rawClassInput = String(req.body?.classId || req.body?.className || '').trim();
+  const matchedClass = activeClasses.find((c) => {
+    if (String(c.id) === rawClassInput) return true;
+    const normCls = normalizeClassInput(c.name, activeClassMap);
+    const normInp = normalizeClassInput(rawClassInput, activeClassMap);
+    return normCls.key && normCls.key === normInp.key;
+  });
+  if (!matchedClass) {
+    return res.status(400).json({ error: 'সঠিক সক্রিয় শ্রেণি নির্বাচন করুন।' });
+  }
+
+  const rawYear = String(req.body?.year || '২০২৬').trim();
+  const yearKey = normalizeYearKey(rawYear);
+  const yearNum = Number.parseInt(yearKey, 10);
+  if (!/^\d{4}$/.test(yearKey) || Number.isNaN(yearNum) || yearNum < 1990 || yearNum > 2099) {
+    return res.status(400).json({ error: 'সঠিক শিক্ষাবর্ষ (সাল) প্রদান করুন।' });
+  }
+  const yearBn = convertToBengali(yearKey);
+  const examName = String(req.body?.examName || 'বার্ষিক পরীক্ষা').trim().slice(0, 80) || 'বার্ষিক পরীক্ষা';
+  const examIdReq = String(req.body?.examId || '').trim();
+  const syncStudents = req.body?.syncStudents !== false;
+
+  if (!store.results || typeof store.results !== 'object') {
+    store.results = { activeExamId: '', exams: {} };
+  }
+  if (!store.results.exams || typeof store.results.exams !== 'object') {
+    store.results.exams = {};
+  }
+
+  let exam = examIdReq ? store.results.exams[examIdReq] : null;
+  if (!exam) {
+    const targetExamKey = normalizeExamMetaKey(examName, 'বার্ষিক পরীক্ষা');
+    exam = Object.values(store.results.exams).find((ex) => {
+      const exClassKey = normalizeClassInput(ex.classId || ex.className || '', activeClassMap).key;
+      const exYearKey = normalizeYearKey(ex.year || '২০২৬');
+      const exNameKey = normalizeExamMetaKey(ex.examName, 'বার্ষিক পরীক্ষা');
+      return exClassKey === matchedClass.id && exYearKey === yearKey && exNameKey === targetExamKey;
+    }) || null;
+  }
+
+  let created = false;
+  if (!exam) {
+    const newId = `exam_${matchedClass.id}_${yearKey}_${Date.now()}`;
+    const columns = buildResultColumnsFromCurriculum(portal, matchedClass.id);
+    exam = {
+      id: newId,
+      title: `${formatClassLabel(matchedClass.name, matchedClass.id, activeClassMap)} — ${examName} (${yearBn})`,
+      classId: matchedClass.id,
+      className: matchedClass.name,
+      examName,
+      year: yearBn,
+      published: false,
+      publishedAt: null,
+      passPercent: 33,
+      maxPromoteFail: 0,
+      promotionLabel: 'বিশেষ বিবেচনায় প্রমোটেড',
+      columns,
+      mapping: { roll: 'roll', name: 'name', father: 'father', id: '', group: 'group', optionalSubject: '' },
+      rows: [],
+      updatedAt: new Date().toISOString(),
+    };
+    created = true;
+  }
+
+  let addedStudents = 0;
+  if (syncStudents) {
+    const rollCol = exam.mapping?.roll || 'roll';
+    const nameCol = exam.mapping?.name || 'name';
+    const fatherCol = exam.mapping?.father || 'father';
+    const groupCol = exam.mapping?.group || 'group';
+
+    const existingRows = Array.isArray(exam.rows) ? exam.rows.map((r) => ({ ...r })) : [];
+    const seenRolls = new Set(
+      existingRows
+        .map((r) => normalizeRollKey(r[rollCol] || r['রোল'] || ''))
+        .filter(Boolean)
+    );
+
+    const allStudents = getUnifiedStudents(store, portal).filter((s) => s.classKey === matchedClass.id);
+    const yearMatched = allStudents.filter((s) => {
+      const sessMatches = bnToEnNumber(String(s.session || '')).match(/(?:19|20)\d{2}/g) || [];
+      return sessMatches.includes(yearKey);
+    });
+    const candidates = yearMatched.length > 0 ? yearMatched : allStudents;
+
+    const toAppend = [];
+    for (const stu of candidates) {
+      const rKey = normalizeRollKey(stu.roll);
+      if (!rKey || seenRolls.has(rKey)) continue;
+      seenRolls.add(rKey);
+      const rowObj = {
+        _id: `row_${matchedClass.id}_${rKey}_${Date.now()}_${addedStudents}`,
+      };
+      rowObj[rollCol] = String(stu.roll || '');
+      rowObj[nameCol] = String(stu.name_bn || stu.name_en || '');
+      rowObj[fatherCol] = String(stu.father_bn || '');
+      rowObj[groupCol] = String(stu.group || '');
+      toAppend.push(rowObj);
+      addedStudents++;
+    }
+
+    if (toAppend.length > 0) {
+      exam.rows = [...existingRows, ...toAppend].sort((a, b) => {
+        const ra = Number(bnToEnNumber(String(a[rollCol] || a['রোল'] || '999999')));
+        const rb = Number(bnToEnNumber(String(b[rollCol] || b['রোল'] || '999999')));
+        return (Number.isFinite(ra) ? ra : 999999) - (Number.isFinite(rb) ? rb : 999999);
+      });
+    }
+  }
+
+  exam.updatedAt = new Date().toISOString();
+  store.results.exams[exam.id] = exam;
+  saveExcelStore(store);
+
+  const cols = Array.isArray(exam.columns) ? exam.columns : [];
+  const editableColumnKeys = cols
+    .filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label))
+    .map((c) => c.key);
+
+  res.json({
+    ok: true,
+    created,
+    addedStudents,
+    message: created
+      ? `${matchedClass.name} (${yearBn} - ${examName}) নম্বর শিট তৈরি হয়েছে (${convertToBengali(addedStudents)} জন শিক্ষার্থী)।`
+      : addedStudents > 0
+        ? `শিটে নতুন ${convertToBengali(addedStudents)} জন শিক্ষার্থী যুক্ত করা হয়েছে।`
+        : 'নম্বর শিট প্রস্তুত রয়েছে।',
+    exam: {
+      id: exam.id,
+      classId: exam.classId || '',
+      className: exam.className || matchedClass.name,
+      examName: exam.examName || examName,
+      year: exam.year || yearBn,
+      yearKey: normalizeYearKey(exam.year || yearBn),
+      published: Boolean(exam.published),
+      columns: cols,
+      mapping: exam.mapping || {},
+      rows: Array.isArray(exam.rows) ? exam.rows : [],
+      computed: computeResultSheet(exam, portal),
+      classAllowed: true,
+      editableColumnKeys,
+    },
   });
 });
 
@@ -3845,7 +4038,7 @@ app.post('/api/teacher/results/update-marks', requireTeacherApi, verifySameOrigi
     return res.status(404).json({ error: 'নির্বাচিত পরীক্ষার শিট পাওয়া যায়নি।' });
   }
 
-  if (!isClassAllowedForTeacher(account, exam)) {
+  if (!isClassAllowedForTeacher(account, exam, teacher)) {
     return res.status(403).json({ error: 'আপনার জন্য নির্ধারিত শ্রেণি ব্যতীত অন্য শ্রেণির নম্বর পরিবর্তন করা যাবে না।' });
   }
 
@@ -3906,13 +4099,14 @@ app.post('/api/teacher/results/update-marks', requireTeacherApi, verifySameOrigi
   const portal = loadPortalStore();
   res.json({
     ok: true,
-    message: 'আপনার বিষয়ের নম্বর সফলভাবে আপডেট করা হয়েছে এবং ফলাফল পুনর্গণনা সম্পন্ন হয়েছে।',
+    message: 'নম্বর সফলভাবে সংরক্ষিত হয়েছে এবং ফলাফল পুনর্গণনা সম্পন্ন হয়েছে।',
     exam: {
       id: exam.id,
       classId: exam.classId || '',
       className: exam.className || '',
-      examName: exam.examName || '',
-      year: exam.year || '',
+      examName: exam.examName || 'বার্ষিক পরীক্ষা',
+      year: exam.year || '২০২৬',
+      yearKey: normalizeYearKey(exam.year || '২০২৬'),
       published: Boolean(exam.published),
       columns: cols,
       mapping: exam.mapping || {},

@@ -18,8 +18,8 @@
         .card h2 { font-size: 1.06rem; font-weight: 700; color: #14532d; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(15,23,42,0.08); }
         .field { margin-bottom: 12px; }
         .field label { display: block; font-size: 0.86rem; font-weight: 600; color: #334155; margin-bottom: 4px; }
-        .field input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid rgba(15,23,42,0.14); border-radius: 9px; background: #f8faf9; font-family: inherit; font-size: 0.92rem; outline: none; }
-        .field input:focus { border-color: #15803d; background: #fff; }
+        .field input, .field select { width: 100%; height: 40px; padding: 0 12px; border: 1px solid rgba(15,23,42,0.14); border-radius: 9px; background: #f8faf9; font-family: inherit; font-size: 0.92rem; outline: none; }
+        .field input:focus, .field select:focus { border-color: #15803d; background: #fff; }
         .btn { min-height: 42px; padding: 0 16px; border: 1px solid transparent; border-radius: 10px; font-family: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s ease, filter 0.14s ease; }
         .btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
         .btn:active { transform: translateY(2px); }
@@ -168,6 +168,14 @@
                     <div id="accClassChips" class="pick-box"></div>
                 </div>
                 <div class="field">
+                    <label for="accMarksAccess">মার্ক এন্ট্রির অনুমতি</label>
+                    <select id="accMarksAccess">
+                        <option value="auto">স্বয়ংক্রিয় (অধ্যক্ষ, উপাধ্যক্ষ ও অফিস স্টাফ = সকল বিষয়; শিক্ষক = নির্ধারিত বিষয়)</option>
+                        <option value="all">সকল শ্রেণি ও সকল বিষয় অনুমোদিত</option>
+                        <option value="assigned">শুধুমাত্র নির্ধারিত শ্রেণি ও বিষয়</option>
+                    </select>
+                </div>
+                <div class="field">
                     <label for="accClQuota">বাৎসরিক নৈমিত্তিক ছুটি কোটা (দিন)</label>
                     <input type="number" id="accClQuota" min="1" max="60" value="20">
                 </div>
@@ -272,7 +280,12 @@
                 } else if (meta.hasPassword) {
                     accBadge = '<span class="badge badge-ok">পাসওয়ার্ড সক্রিয়</span>';
                 }
-                const subsTxt = (meta.assignedSubjects && meta.assignedSubjects.length) ? meta.assignedSubjects.join(', ') : (t.subject || '—');
+                const subsTxt = meta.hasAllMarksAccess
+                    ? 'সকল বিষয় অনুমোদিত (' + (t.subject || 'প্রশাসনিক') + ')'
+                    : ((meta.assignedSubjects && meta.assignedSubjects.length) ? meta.assignedSubjects.join(', ') : (t.subject || '—'));
+                const roleBadge = meta.hasAllMarksAccess
+                    ? '<span class="badge" style="background:#eff6ff; color:#1d4ed8;">সকল শ্রেণি ও বিষয়</span>'
+                    : '<span class="badge" style="background:#f1f5f9; color:#334155;">নির্ধারিত বিষয়</span>';
                 return `
                     <tr>
                         <td><img src="${esc(photoSrc)}" alt="${esc(t.name)}" class="avatar" onerror="this.src='/logo.png'"></td>
@@ -282,7 +295,7 @@
                         </td>
                         <td>
                             <div>${esc(subsTxt)}</div>
-                            <div style="margin-top:3px;">${accBadge}</div>
+                            <div style="margin-top:3px; display:flex; gap:4px; flex-wrap:wrap;">${accBadge} ${roleBadge}</div>
                         </td>
                         <td>
                             <div>${esc(t.index_no || '—')}</div>
@@ -317,6 +330,7 @@
             document.getElementById('accClasses').value = (meta.assignedClasses || []).join(', ');
             syncTeacherChipPicker('accSubjects', 'accSubjectChips');
             syncTeacherChipPicker('accClasses', 'accClassChips');
+            document.getElementById('accMarksAccess').value = meta.marksAccess || 'auto';
             document.getElementById('accClQuota').value = meta.casualLeaveQuota || 20;
             document.getElementById('accIsActive').checked = meta.isActive !== false;
             document.getElementById('accountModalBg').hidden = false;
@@ -333,6 +347,7 @@
                 password: document.getElementById('accPassword').value.trim(),
                 assignedSubjects: document.getElementById('accSubjects').value,
                 assignedClasses: document.getElementById('accClasses').value,
+                marksAccess: document.getElementById('accMarksAccess').value,
                 casualLeaveQuota: document.getElementById('accClQuota').value,
                 isActive: document.getElementById('accIsActive').checked,
             };
