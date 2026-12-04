@@ -3890,6 +3890,15 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
       if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
       return String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || ''));
     });
+  const attendanceRecords = (tStore.attendanceRecords || [])
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b) => `${b.date || ''} ${b.updatedAt || b.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
+  const homeworkLogs = (tStore.homeworkLogs || [])
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b) => `${b.date || ''} ${b.updatedAt || b.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
+  const studentObservations = (tStore.studentObservations || [])
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b) => `${b.date || ''} ${b.updatedAt || b.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
 
   res.setHeader('Cache-Control', 'no-store');
   res.json({
@@ -3911,6 +3920,9 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     leaveRequests,
     leaveSummary: computeLeaveSummary(tStore.leaveRequests, tid, account),
     notes,
+    attendanceRecords,
+    homeworkLogs,
+    studentObservations,
   });
 });
 
@@ -4620,6 +4632,273 @@ app.delete('/api/teacher/notes/:id', requireTeacherApi, verifySameOrigin, (req, 
       return String(b2.updatedAt || b2.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || ''));
     });
   res.json({ ok: true, notes });
+});
+
+// Teacher Daily Class Attendance
+app.post('/api/teacher/attendance', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const b = req.body || {};
+  const date = String(b.date || '').trim();
+  const className = String(b.className || '').trim().slice(0, 60);
+  const subject = String(b.subject || '').trim().slice(0, 80);
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ error: 'সঠিক তারিখ (YYYY-MM-DD) নির্বাচন করুন।' });
+  }
+  if (!className) {
+    return res.status(400).json({ error: 'শ্রেণি নির্বাচন করুন।' });
+  }
+  if (!Array.isArray(b.records) || b.records.length === 0) {
+    return res.status(400).json({ error: 'হাজিরা তালিকায় অন্তত একজন শিক্ষার্থী থাকতে হবে।' });
+  }
+  if (b.records.length > 500) {
+    return res.status(400).json({ error: 'একটি শিটে সর্বোচ্চ ৫০০ জন শিক্ষার্থী সংরক্ষণ করা যাবে।' });
+  }
+
+  const normalizedRecords = b.records
+    .map((r) => {
+      const roll = String(r?.roll || '').trim().slice(0, 40);
+      const name = String(r?.name || '').trim().slice(0, 120);
+      const rawStatus = String(r?.status || 'present').trim().toLowerCase();
+      const status = ['present', 'absent', 'late'].includes(rawStatus) ? rawStatus : 'present';
+      return { roll, name, status };
+    })
+    .filter((r) => r.name || r.roll);
+
+  if (normalizedRecords.length === 0) {
+    return res.status(400).json({ error: 'বৈধ শিক্ষার্থীর তথ্য পাওয়া যায়নি।' });
+  }
+
+  const presentCount = normalizedRecords.filter((r) => r.status === 'present').length;
+  const absentCount = normalizedRecords.filter((r) => r.status === 'absent').length;
+  const lateCount = normalizedRecords.filter((r) => r.status === 'late').length;
+
+  const tStore = loadTeacherPortalStore();
+  if (!Array.isArray(tStore.attendanceRecords)) tStore.attendanceRecords = [];
+  const now = new Date().toISOString();
+  const id = b.id ? String(b.id).trim() : '';
+
+  let idx = -1;
+  if (id) {
+    idx = tStore.attendanceRecords.findIndex((x) => String(x.id) === id && String(x.teacherId) === tid);
+    if (idx === -1) {
+      return res.status(404).json({ error: 'হাজিরা শিট পাওয়া যায়নি।' });
+    }
+  } else {
+    idx = tStore.attendanceRecords.findIndex(
+      (x) =>
+        String(x.teacherId) === tid &&
+        String(x.date) === date &&
+        String(x.className) === className &&
+        String(x.subject || '') === subject
+    );
+  }
+
+  let savedRecord;
+  if (idx !== -1) {
+    tStore.attendanceRecords[idx] = {
+      ...tStore.attendanceRecords[idx],
+      date,
+      className,
+      subject,
+      records: normalizedRecords,
+      totalCount: normalizedRecords.length,
+      presentCount,
+      absentCount,
+      lateCount,
+      updatedAt: now,
+    };
+    savedRecord = tStore.attendanceRecords[idx];
+  } else {
+    savedRecord = {
+      id: `att_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      teacherId: tid,
+      date,
+      className,
+      subject,
+      records: normalizedRecords,
+      totalCount: normalizedRecords.length,
+      presentCount,
+      absentCount,
+      lateCount,
+      createdAt: now,
+      updatedAt: now,
+    };
+    tStore.attendanceRecords.unshift(savedRecord);
+  }
+
+  saveTeacherPortalStore(tStore);
+  const attendanceRecords = tStore.attendanceRecords
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => `${b2.date || ''} ${b2.updatedAt || b2.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
+  res.json({ ok: true, attendanceRecords, record: savedRecord });
+});
+
+app.delete('/api/teacher/attendance/:id', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const id = String(req.params.id || '');
+  const tStore = loadTeacherPortalStore();
+  if (!Array.isArray(tStore.attendanceRecords)) tStore.attendanceRecords = [];
+  const exists = tStore.attendanceRecords.some((x) => String(x.id) === id && String(x.teacherId) === tid);
+  if (!exists) return res.status(404).json({ error: 'হাজিরা শিট পাওয়া যায়নি।' });
+  tStore.attendanceRecords = tStore.attendanceRecords.filter((x) => !(String(x.id) === id && String(x.teacherId) === tid));
+  saveTeacherPortalStore(tStore);
+  const attendanceRecords = tStore.attendanceRecords
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => `${b2.date || ''} ${b2.updatedAt || b2.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
+  res.json({ ok: true, attendanceRecords });
+});
+
+// Teacher Homework & Class Diary
+app.post('/api/teacher/homework', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const b = req.body || {};
+  const date = String(b.date || '').trim();
+  const dueDate = String(b.dueDate || '').trim();
+  const className = String(b.className || '').trim().slice(0, 60);
+  const subject = String(b.subject || '').trim().slice(0, 80);
+  const title = String(b.title || '').trim().slice(0, 150);
+  const details = String(b.details || '').trim().slice(0, 2000);
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ error: 'সঠিক তারিখ (YYYY-MM-DD) দিন।' });
+  }
+  if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
+    return res.status(400).json({ error: 'জমা দেওয়ার সঠিক তারিখ (YYYY-MM-DD) দিন।' });
+  }
+  if (!className || !subject || !title) {
+    return res.status(400).json({ error: 'শ্রেণি, বিষয় এবং হোমওয়ার্কের শিরোনাম লিখুন।' });
+  }
+
+  const tStore = loadTeacherPortalStore();
+  if (!Array.isArray(tStore.homeworkLogs)) tStore.homeworkLogs = [];
+  const now = new Date().toISOString();
+  const id = b.id ? String(b.id).trim() : '';
+
+  if (id) {
+    const idx = tStore.homeworkLogs.findIndex((x) => String(x.id) === id && String(x.teacherId) === tid);
+    if (idx === -1) return res.status(404).json({ error: 'ডায়েরি এন্ট্রি পাওয়া যায়নি।' });
+    tStore.homeworkLogs[idx] = {
+      ...tStore.homeworkLogs[idx],
+      date,
+      dueDate,
+      className,
+      subject,
+      title,
+      details,
+      updatedAt: now,
+    };
+  } else {
+    tStore.homeworkLogs.unshift({
+      id: `hw_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      teacherId: tid,
+      date,
+      dueDate,
+      className,
+      subject,
+      title,
+      details,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  saveTeacherPortalStore(tStore);
+  const homeworkLogs = tStore.homeworkLogs
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => `${b2.date || ''} ${b2.updatedAt || b2.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
+  res.json({ ok: true, homeworkLogs });
+});
+
+app.delete('/api/teacher/homework/:id', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const id = String(req.params.id || '');
+  const tStore = loadTeacherPortalStore();
+  if (!Array.isArray(tStore.homeworkLogs)) tStore.homeworkLogs = [];
+  const exists = tStore.homeworkLogs.some((x) => String(x.id) === id && String(x.teacherId) === tid);
+  if (!exists) return res.status(404).json({ error: 'ডায়েরি এন্ট্রি পাওয়া যায়নি।' });
+  tStore.homeworkLogs = tStore.homeworkLogs.filter((x) => !(String(x.id) === id && String(x.teacherId) === tid));
+  saveTeacherPortalStore(tStore);
+  const homeworkLogs = tStore.homeworkLogs
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => `${b2.date || ''} ${b2.updatedAt || b2.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
+  res.json({ ok: true, homeworkLogs });
+});
+
+// Teacher Student Conduct & Progress Observations
+const ALLOWED_OBSERVATION_CATEGORIES = ['উৎসাহব্যঞ্জক', 'পড়াশোনা', 'আচরণ', 'অভিভাবক যোগাযোগ'];
+
+app.post('/api/teacher/observations', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const b = req.body || {};
+  const date = String(b.date || '').trim();
+  const className = String(b.className || '').trim().slice(0, 60);
+  const studentRoll = String(b.studentRoll || '').trim().slice(0, 40);
+  const studentName = String(b.studentName || '').trim().slice(0, 100);
+  const rawCategory = String(b.category || 'পড়াশোনা').trim();
+  const category = ALLOWED_OBSERVATION_CATEGORIES.includes(rawCategory) ? rawCategory : 'পড়াশোনা';
+  const note = String(b.note || '').trim().slice(0, 1000);
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ error: 'সঠিক তারিখ (YYYY-MM-DD) দিন।' });
+  }
+  if (!className || !studentName || !note) {
+    return res.status(400).json({ error: 'শ্রেণি, শিক্ষার্থীর নাম এবং পর্যবেক্ষণ বিবরণ লিখুন।' });
+  }
+
+  const tStore = loadTeacherPortalStore();
+  if (!Array.isArray(tStore.studentObservations)) tStore.studentObservations = [];
+  const now = new Date().toISOString();
+  const id = b.id ? String(b.id).trim() : '';
+
+  if (id) {
+    const idx = tStore.studentObservations.findIndex((x) => String(x.id) === id && String(x.teacherId) === tid);
+    if (idx === -1) return res.status(404).json({ error: 'পর্যবেক্ষণ তথ্য পাওয়া যায়নি।' });
+    tStore.studentObservations[idx] = {
+      ...tStore.studentObservations[idx],
+      date,
+      className,
+      studentRoll,
+      studentName,
+      category,
+      note,
+      updatedAt: now,
+    };
+  } else {
+    tStore.studentObservations.unshift({
+      id: `obs_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      teacherId: tid,
+      date,
+      className,
+      studentRoll,
+      studentName,
+      category,
+      note,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  saveTeacherPortalStore(tStore);
+  const studentObservations = tStore.studentObservations
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => `${b2.date || ''} ${b2.updatedAt || b2.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
+  res.json({ ok: true, studentObservations });
+});
+
+app.delete('/api/teacher/observations/:id', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const id = String(req.params.id || '');
+  const tStore = loadTeacherPortalStore();
+  if (!Array.isArray(tStore.studentObservations)) tStore.studentObservations = [];
+  const exists = tStore.studentObservations.some((x) => String(x.id) === id && String(x.teacherId) === tid);
+  if (!exists) return res.status(404).json({ error: 'পর্যবেক্ষণ তথ্য পাওয়া যায়নি।' });
+  tStore.studentObservations = tStore.studentObservations.filter((x) => !(String(x.id) === id && String(x.teacherId) === tid));
+  saveTeacherPortalStore(tStore);
+  const studentObservations = tStore.studentObservations
+    .filter((x) => String(x.teacherId) === tid)
+    .sort((a, b2) => `${b2.date || ''} ${b2.updatedAt || b2.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
+  res.json({ ok: true, studentObservations });
 });
 
 const server = app.listen(PORT, HOST, () => {

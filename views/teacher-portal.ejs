@@ -260,6 +260,286 @@
         .chip.is-red { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
         .chip.is-slate { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
 
+        /* Teacher Portal Overview Home Redesign */
+        .ov-welcome {
+            background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+            border: 1px solid rgba(21, 128, 61, 0.16);
+            border-radius: 16px;
+            padding: 20px 22px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+        .ov-welcome-identity {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            min-width: 0;
+        }
+        .ov-avatar {
+            width: 76px;
+            height: 76px;
+            border-radius: 16px;
+            object-fit: cover;
+            border: 2px solid rgba(21, 128, 61, 0.22);
+            background: #fff;
+            flex-shrink: 0;
+        }
+        .ov-kicker {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #15803d;
+            margin-bottom: 2px;
+        }
+        .ov-name {
+            font-size: 1.42rem;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.25;
+            text-wrap: balance;
+        }
+        .ov-meta-line {
+            margin-top: 4px;
+            font-size: 0.88rem;
+            color: #475569;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        .ov-quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        .ov-kpi-btn {
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-radius: 14px;
+            padding: 15px 16px;
+            text-align: left;
+            cursor: pointer;
+            transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease;
+        }
+        .ov-kpi-btn:hover {
+            transform: translateY(-2px);
+            border-color: rgba(21, 128, 61, 0.35);
+        }
+        .ov-kpi-btn:focus-visible, .btn:focus-visible, .tp-nav-btn:focus-visible {
+            outline: 2px solid #15803d;
+            outline-offset: 2px;
+        }
+        .ov-kpi-btn span { display: block; font-size: 0.84rem; color: #64748b; font-weight: 600; }
+        .ov-kpi-btn strong { display: block; font-size: 1.55rem; color: #14532d; margin-top: 4px; font-variant-numeric: tabular-nums; }
+        .ov-kpi-sub { font-size: 0.78rem; color: #15803d; margin-top: 4px; font-weight: 600; }
+        .ov-grid-main {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            align-items: start;
+        }
+        .ov-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+        .ov-detail-rows { display: flex; flex-direction: column; }
+        .ov-detail-row {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .ov-detail-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .ov-detail-row:first-child { padding-top: 0; }
+        .ov-detail-lbl { font-size: 0.8rem; color: #64748b; font-weight: 600; }
+        .ov-detail-val { font-size: 0.94rem; color: #0f172a; font-weight: 600; line-height: 1.5; }
+        .ov-clean-list { display: flex; flex-direction: column; }
+        .ov-clean-item {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .ov-clean-item:first-child { padding-top: 0; }
+        .ov-clean-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .ov-clean-title { font-size: 0.94rem; font-weight: 700; color: #0f172a; line-height: 1.4; }
+        .ov-clean-meta { font-size: 0.81rem; color: #64748b; margin-top: 2px; }
+        .ov-clean-time { font-size: 0.81rem; font-weight: 700; color: #15803d; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .ov-clean-time.is-warn { color: #b45309; }
+
+        .ov-feature-section { margin-bottom: 16px; }
+        .ov-section-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        .ov-section-head h3 {
+            font-size: 1.02rem;
+            font-weight: 700;
+            color: #14532d;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .ov-section-hint { font-size: 0.82rem; color: #64748b; font-weight: 600; }
+        .ov-feature-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .ov-feature-btn {
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.09);
+            border-radius: 14px;
+            padding: 13px 14px;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+            transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+        .ov-feature-btn:hover {
+            transform: translateY(-2px);
+            border-color: rgba(21, 128, 61, 0.38);
+            box-shadow: 0 8px 18px -12px rgba(21, 128, 61, 0.35);
+        }
+        .ov-feature-btn:focus-visible, .att-btn:focus-visible {
+            outline: 2px solid #15803d;
+            outline-offset: 2px;
+        }
+        .ov-feature-ico {
+            width: 40px;
+            height: 40px;
+            border-radius: 11px;
+            background: #f0fdf4;
+            color: #15803d;
+            border: 1px solid rgba(21, 128, 61, 0.14);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .ov-feature-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+        .ov-feature-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.3;
+        }
+        .ov-feature-meta {
+            font-size: 0.79rem;
+            font-weight: 600;
+            color: #64748b;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .att-summary-strip {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .att-summary-cell {
+            background: #f8faf9;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-radius: 11px;
+            padding: 10px 12px;
+        }
+        .att-summary-cell span { display: block; font-size: 0.79rem; color: #64748b; font-weight: 600; }
+        .att-summary-cell strong { display: block; font-size: 1.25rem; color: #0f172a; margin-top: 2px; font-variant-numeric: tabular-nums; }
+        .att-status-group { display: inline-flex; gap: 5px; flex-wrap: wrap; }
+        .att-btn {
+            min-height: 30px;
+            padding: 0 10px;
+            border-radius: 7px;
+            border: 1px solid rgba(15, 23, 42, 0.14);
+            background: #ffffff;
+            color: #475569;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+        }
+        .att-btn.is-present.active { background: #15803d; color: #ffffff; border-color: #15803d; }
+        .att-btn.is-absent.active { background: #b91c1c; color: #ffffff; border-color: #b91c1c; }
+        .att-btn.is-late.active { background: #b45309; color: #ffffff; border-color: #b45309; }
+
+        .tp-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            z-index: 90;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .tp-modal-backdrop[hidden] { display: none; }
+        .tp-modal-dialog {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            border-radius: 16px;
+            padding: 20px 22px;
+            box-shadow: 0 20px 44px rgba(15, 23, 42, 0.22);
+        }
+        .tp-modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .tp-modal-head h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #14532d;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tp-modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            background: #f8faf9;
+            color: #475569;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        @media (max-width: 1180px) {
+            .ov-feature-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (max-width: 960px) {
+            .ov-grid-main { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 720px) {
+            .ov-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .att-summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .ov-kpi-btn, .ov-feature-btn, .att-btn, .tp-nav-btn, .tp-sidebar { transition: none; }
+        }
+
         .field { margin-bottom: 11px; }
         .field label { display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 4px; }
         .input, .select, .textarea {
@@ -467,6 +747,15 @@
                 <button type="button" class="tp-nav-btn active" data-panel="overview" onclick="switchPanel('overview')">
                     <%- iconSvg('tie-user', 'app-svg-icon', 18) %> <span>ড্যাশবোর্ড ও প্রোফাইল</span>
                 </button>
+                <button type="button" class="tp-nav-btn" data-panel="attendance" onclick="switchPanel('attendance')">
+                    <%- iconSvg('clipboard-check', 'app-svg-icon', 18) %> <span>শ্রেণি হাজিরা</span>
+                </button>
+                <button type="button" class="tp-nav-btn" data-panel="homework" onclick="switchPanel('homework')">
+                    <%- iconSvg('calendar', 'app-svg-icon', 18) %> <span>হোমওয়ার্ক ও ডায়েরি</span>
+                </button>
+                <button type="button" class="tp-nav-btn" data-panel="conduct" onclick="switchPanel('conduct')">
+                    <%- iconSvg('users', 'app-svg-icon', 18) %> <span>আচরণ ও পর্যবেক্ষণ</span>
+                </button>
                 <button type="button" class="tp-nav-btn" data-panel="lessons" onclick="switchPanel('lessons')">
                     <%- iconSvg('chalkboard', 'app-svg-icon', 18) %> <span>পাঠ পরিকল্পনা ও ক্লাস</span>
                 </button>
@@ -498,6 +787,9 @@
             </nav>
 
             <div class="tp-sidebar-foot">
+                <button type="button" class="tp-foot-link" onclick="openPwModal()">
+                    <%- iconSvg('lock', 'app-svg-icon', 17) %> <span>পাসওয়ার্ড পরিবর্তন</span>
+                </button>
                 <a href="/index.php" class="tp-foot-link">
                     <%- iconSvg('grid-menu', 'app-svg-icon', 17) %> <span>মূল ওয়েবসাইট</span>
                 </a>
@@ -538,65 +830,194 @@
             <div class="tp-content">
                 <!-- 1. OVERVIEW & PROFILE -->
                 <section id="panel-overview" class="tp-panel">
-                    <div class="tp-grid-stats">
-                        <div class="stat-box"><span>সক্রিয় পাঠ পরিকল্পনা</span><strong id="statLessons">০</strong></div>
-                        <div class="stat-box"><span>আসন্ন রিমাইন্ডার</span><strong id="statReminders">০</strong></div>
-                        <div class="stat-box"><span>অবশিষ্ট নৈমিত্তিক ছুটি</span><strong id="statClRemaining">২০ দিন</strong></div>
-                        <div class="stat-box"><span>সংরক্ষিত নোট</span><strong id="statNotes">০</strong></div>
-                    </div>
-
-                    <div class="tp-grid-2">
-                        <div class="tp-card">
-                            <div class="tp-card-head">
-                                <h2><%- iconSvg('tie-user', 'app-svg-icon', 19) %> শিক্ষকের প্রোফাইল</h2>
-                            </div>
-                            <div class="profile-hero">
-                                <img id="profilePhoto" src="/logo.png" alt="শিক্ষকের ছবি" class="profile-photo" onerror="this.src='/logo.png'">
-                                <div>
-                                    <h3 id="profileName" style="font-size:1.12rem; color:#0f172a;"></h3>
-                                    <p id="profileDesg" style="color:#475569; font-size:0.9rem;"></p>
-                                    <p id="profileIndex" style="color:#15803d; font-size:0.86rem; font-weight:700; margin-top:2px;"></p>
+                    <div class="ov-welcome">
+                        <div class="ov-welcome-identity">
+                            <img id="profilePhoto" src="/logo.png" alt="শিক্ষকের ছবি" class="ov-avatar" onerror="this.src='/logo.png'">
+                            <div style="min-width:0;">
+                                <div class="ov-kicker" id="ovTodayDate">স্বাগতম · শিক্ষক কর্মক্ষেত্র</div>
+                                <h2 class="ov-name" id="profileName"><%= teacherProfile.name %></h2>
+                                <div class="ov-meta-line">
+                                    <span id="profileDesg"><%= teacherProfile.designation || 'শিক্ষক' %></span>
+                                    <span aria-hidden="true">·</span>
+                                    <span id="profileIndex">ইনডেক্স নং: <%= teacherProfile.index_no %></span>
+                                    <span aria-hidden="true">·</span>
+                                    <span id="profileMobile">—</span>
                                 </div>
                             </div>
-                            <div style="margin-top:14px; font-size:0.9rem; color:#334155; display:grid; gap:6px;">
-                                <div><strong>মোবাইল:</strong> <span id="profileMobile">—</span></div>
-                                <div><strong>এমপিও তারিখ:</strong> <span id="profileMpo">—</span></div>
-                                <div>
-                                    <strong>মার্ক এন্ট্রি অনুমতির ধরন:</strong>
-                                    <div id="profileMarksRole" class="chip-list"></div>
-                                </div>
-                                <div>
-                                    <strong>নির্ধারিত বিষয়সমূহ (নম্বর আপডেটের অনুমতি):</strong>
-                                    <div id="profileSubjects" class="chip-list"></div>
-                                </div>
-                                <div>
-                                    <strong>নির্ধারিত শ্রেণি:</strong>
-                                    <div id="profileClasses" class="chip-list"></div>
-                                </div>
-                            </div>
-
-                            <hr style="margin:16px 0; border:none; border-top:1px solid rgba(15,23,42,0.08);">
-                            <h3 style="font-size:0.96rem; color:#14532d; margin-bottom:10px;"><%- iconSvg('lock', 'app-svg-icon', 16) %> পাসওয়ার্ড পরিবর্তন</h3>
-                            <form id="changePwForm">
-                                <div class="field">
-                                    <label for="curPw">বর্তমান পাসওয়ার্ড</label>
-                                    <input type="password" id="curPw" class="input" required>
-                                </div>
-                                <div class="field">
-                                    <label for="newPw">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
-                                    <input type="password" id="newPw" class="input" required minlength="6">
-                                </div>
-                                <button type="submit" class="btn btn-primary" style="width:100%;">পাসওয়ার্ড আপডেট করুন</button>
-                            </form>
                         </div>
 
-                        <div>
+                        <div class="ov-quick-actions">
+                            <button type="button" class="btn btn-primary" onclick="switchPanel('attendance')">
+                                <%- iconSvg('clipboard-check', 'app-svg-icon', 17) %> <span>শ্রেণি হাজিরা</span>
+                            </button>
+                            <button type="button" class="btn btn-secondary" onclick="switchPanel('results')">
+                                <%- iconSvg('award', 'app-svg-icon', 17) %> <span>নম্বর এন্ট্রি</span>
+                            </button>
+                            <button type="button" class="btn btn-secondary" onclick="switchPanel('homework')">
+                                <%- iconSvg('calendar', 'app-svg-icon', 17) %> <span>হোমওয়ার্ক ডায়েরি</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="tp-grid-stats">
+                        <button type="button" class="ov-kpi-btn" onclick="switchPanel('lessons')">
+                            <span>সক্রিয় পাঠ পরিকল্পনা</span>
+                            <strong id="statLessons">০</strong>
+                            <div class="ov-kpi-sub">ক্লাস ও পাঠ দেখুন</div>
+                        </button>
+                        <button type="button" class="ov-kpi-btn" onclick="switchPanel('reminders')">
+                            <span>আসন্ন রিমাইন্ডার</span>
+                            <strong id="statReminders">০</strong>
+                            <div class="ov-kpi-sub">রিমাইন্ডার পরিচালনা</div>
+                        </button>
+                        <button type="button" class="ov-kpi-btn" onclick="switchPanel('leaves')">
+                            <span>অবশিষ্ট নৈমিত্তিক ছুটি</span>
+                            <strong id="statClRemaining">২০ দিন</strong>
+                            <div class="ov-kpi-sub">ছুটির হিসাব ও আবেদন</div>
+                        </button>
+                        <button type="button" class="ov-kpi-btn" onclick="switchPanel('notes')">
+                            <span>সংরক্ষিত নোট</span>
+                            <strong id="statNotes">০</strong>
+                            <div class="ov-kpi-sub">ব্যক্তিগত নোটবুক</div>
+                        </button>
+                    </div>
+
+                    <div class="ov-feature-section">
+                        <div class="ov-section-head">
+                            <h3><%- iconSvg('grid-menu', 'app-svg-icon', 18) %> শিক্ষক পোর্টালের সকল ফিচার ও সেবা</h3>
+                            <span class="ov-section-hint">যেকোনো বাটনে ক্লিক করে সরাসরি কাজ শুরু করুন</span>
+                        </div>
+                        <div class="ov-feature-grid">
+                            <button type="button" class="ov-feature-btn" onclick="switchPanel('attendance')">
+                                <span class="ov-feature-ico"><%- iconSvg('clipboard-check', 'app-svg-icon', 20) %></span>
+                                <span class="ov-feature-text">
+                                    <span class="ov-feature-title">দৈনিক শ্রেণি হাজিরা</span>
+                                    <span class="ov-feature-meta" id="featMetaAttendance">০টি শিট সংরক্ষিত</span>
+                                </span>
+                            </button>
+                            <button type="button" class="ov-feature-btn" onclick="switchPanel('homework')">
+                                <span class="ov-feature-ico"><%- iconSvg('calendar', 'app-svg-icon', 20) %></span>
+                                <span class="ov-feature-text">
+                                    <span class="ov-feature-title">হোমওয়ার্ক ও ক্লাস ডায়েরি</span>
+                                    <span class="ov-feature-meta" id="featMetaHomework">০টি ডায়েরি</span>
+                                </span>
+                            </button>
+                            <button type="button" class="ov-feature-btn" onclick="switchPanel('conduct')">
+                                <span class="ov-feature-ico"><%- iconSvg('users', 'app-svg-icon', 20) %></span>
+                                <span class="ov-feature-text">
+                                    <span class="ov-feature-title">আচরণ ও অগ্রগতি</span>
+                                    <span class="ov-feature-meta" id="featMetaConduct">০টি পর্যবেক্ষণ</span>
+                                </span>
+                            </button>
+                            <button type="button" class="ov-feature-btn" onclick="switchPanel('results')">
+                                <span class="ov-feature-ico"><%- iconSvg('award', 'app-svg-icon', 20) %></span>
+                                <span class="ov-feature-text">
+                                    <span class="ov-feature-title">রেজাল্ট ও নম্বর এন্ট্রি</span>
+                                    <span class="ov-feature-meta" id="featMetaResults">০টি পরীক্ষার শিট</span>
+                                </span>
+                            </button>
+                            <button type="button" class="ov-feature-btn" onclick="switchPanel('lessons')">
+                                <span class="ov-feature-ico"><%- iconSvg('chalkboard', 'app-svg-icon', 20) %></span>
+                                <span class="ov-feature-text">
+                                    <span class="ov-feature-title">পাঠ পরিকল্পনা ও রুটিন</span>
+                                    <span class="ov-feature-meta" id="featMetaLessons">০টি পরিকল্পনা</span>
+                                </span>
+                            </button>
+                            <button type="button" class="ov-feature-btn" onclick="switchPanel('students')">
+                                <span class="ov-feature-ico"><%- iconSvg('grad-cap', 'app-svg-icon', 20) %></span>
+                                <span class="ov-feature-text">
+                                    <span class="ov-feature-title">শিক্ষার্থীদের তথ্য</span>
+                                    <span class="ov-feature-meta" id="featMetaStudents">০ জন শিক্ষার্থী</span>
+                                </span>
+                            </button>
+                            <button type="button" class="ov-feature-btn" onclick="switchPanel('reminders')">
+                                <span class="ov-feature-ico"><%- iconSvg('clock', 'app-svg-icon', 20) %></span>
+                                <span class="ov-feature-text">
+                                    <span class="ov-feature-title">ক্লাস রিমাইন্ডার</span>
+                                    <span class="ov-feature-meta" id="featMetaReminders">০টি আসন্ন</span>
+                                </span>
+                            </button>
+                            <button type="button" class="ov-feature-btn" onclick="switchPanel('syllabus')">
+                                <span class="ov-feature-ico"><%- iconSvg('book-open', 'app-svg-icon', 20) %></span>
+                                <span class="ov-feature-text">
+                                    <span class="ov-feature-title">বিষয়ভিত্তিক সিলেবাস</span>
+                                    <span class="ov-feature-meta" id="featMetaSyllabus">০টি সিলেবাস</span>
+                                </span>
+                            </button>
+                            <button type="button" class="ov-feature-btn" onclick="switchPanel('suggestions')">
+                                <span class="ov-feature-ico"><%- iconSvg('file-text', 'app-svg-icon', 20) %></span>
+                                <span class="ov-feature-text">
+                                    <span class="ov-feature-title">প্রশ্নপত্র ও সাজেশন</span>
+                                    <span class="ov-feature-meta" id="featMetaSuggestions">০টি ডকুমেন্ট</span>
+                                </span>
+                            </button>
+                            <button type="button" class="ov-feature-btn" onclick="switchPanel('leaves')">
+                                <span class="ov-feature-ico"><%- iconSvg('calendar-off', 'app-svg-icon', 20) %></span>
+                                <span class="ov-feature-text">
+                                    <span class="ov-feature-title">নৈমিত্তিক ছুটি (CL)</span>
+                                    <span class="ov-feature-meta" id="featMetaLeaves">২০ দিন অবশিষ্ট</span>
+                                </span>
+                            </button>
+                            <button type="button" class="ov-feature-btn" onclick="switchPanel('notices')">
+                                <span class="ov-feature-ico"><%- iconSvg('bell', 'app-svg-icon', 20) %></span>
+                                <span class="ov-feature-text">
+                                    <span class="ov-feature-title">মাদ্রাসার নোটিশ</span>
+                                    <span class="ov-feature-meta" id="featMetaNotices">০টি নোটিশ</span>
+                                </span>
+                            </button>
+                            <button type="button" class="ov-feature-btn" onclick="switchPanel('notes')">
+                                <span class="ov-feature-ico"><%- iconSvg('books', 'app-svg-icon', 20) %></span>
+                                <span class="ov-feature-text">
+                                    <span class="ov-feature-title">ব্যক্তিগত নোটবুক</span>
+                                    <span class="ov-feature-meta" id="featMetaNotes">০টি নোট</span>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="ov-grid-main">
+                        <div class="ov-col">
+                            <div class="tp-card">
+                                <div class="tp-card-head">
+                                    <h3><%- iconSvg('tie-user', 'app-svg-icon', 18) %> দায়িত্ব ও পাঠ্যক্রম পরিচিতি</h3>
+                                    <button type="button" class="btn btn-sm btn-secondary" onclick="openPwModal()">পাসওয়ার্ড পরিবর্তন</button>
+                                </div>
+                                <div class="ov-detail-rows">
+                                    <div class="ov-detail-row">
+                                        <span class="ov-detail-lbl">মার্ক এন্ট্রি অধিকার</span>
+                                        <div class="ov-detail-val" id="profileMarksRole">—</div>
+                                    </div>
+                                    <div class="ov-detail-row">
+                                        <span class="ov-detail-lbl">নির্ধারিত বিষয়সমূহ</span>
+                                        <div class="ov-detail-val" id="profileSubjects">—</div>
+                                    </div>
+                                    <div class="ov-detail-row">
+                                        <span class="ov-detail-lbl">নির্ধারিত শ্রেণি</span>
+                                        <div class="ov-detail-val" id="profileClasses">—</div>
+                                    </div>
+                                    <div class="ov-detail-row">
+                                        <span class="ov-detail-lbl">এমপিও তারিখ</span>
+                                        <div class="ov-detail-val" id="profileMpo">—</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tp-card">
+                                <div class="tp-card-head">
+                                    <h3><%- iconSvg('chalkboard', 'app-svg-icon', 18) %> ক্লাস রুটিন একনজরে</h3>
+                                    <button type="button" class="btn btn-sm btn-secondary" onclick="switchPanel('lessons')">পূর্ণ রুটিন</button>
+                                </div>
+                                <div id="overviewRoutines" class="ov-clean-list"></div>
+                            </div>
+                        </div>
+
+                        <div class="ov-col">
                             <div class="tp-card">
                                 <div class="tp-card-head">
                                     <h3><%- iconSvg('clock', 'app-svg-icon', 18) %> আসন্ন ক্লাস রিমাইন্ডার</h3>
                                     <button type="button" class="btn btn-sm btn-secondary" onclick="switchPanel('reminders')">সব দেখুন</button>
                                 </div>
-                                <div id="overviewReminders" class="item-list"></div>
+                                <div id="overviewReminders" class="ov-clean-list"></div>
                             </div>
 
                             <div class="tp-card">
@@ -604,7 +1025,7 @@
                                     <h3><%- iconSvg('bell', 'app-svg-icon', 18) %> সাম্প্রতিক মাদ্রাসার নোটিশ</h3>
                                     <button type="button" class="btn btn-sm btn-secondary" onclick="switchPanel('notices')">সব দেখুন</button>
                                 </div>
-                                <div id="overviewNotices" class="item-list"></div>
+                                <div id="overviewNotices" class="ov-clean-list"></div>
                             </div>
                         </div>
                     </div>
@@ -1084,7 +1505,242 @@
                         </div>
                     </div>
                 </section>
+
+                <!-- 11. DAILY CLASS ATTENDANCE -->
+                <section id="panel-attendance" class="tp-panel" hidden>
+                    <div class="tp-card">
+                        <div class="tp-card-head">
+                            <h2><%- iconSvg('clipboard-check', 'app-svg-icon', 18) %> দৈনিক শ্রেণি হাজিরা গ্রহণ</h2>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <button type="button" class="btn btn-sm btn-secondary" onclick="markAllAttendance('present')">সকল উপস্থিত</button>
+                                <button type="button" class="btn btn-sm btn-secondary" onclick="resetAttendanceEditor()">নতুন শিট</button>
+                                <button type="button" class="btn btn-sm btn-blue" onclick="printCurrentAttendance()">প্রিন্ট শিট</button>
+                            </div>
+                        </div>
+
+                        <input type="hidden" id="attId">
+                        <div class="marks-filter-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+                            <div class="field">
+                                <label for="attDate">তারিখ</label>
+                                <input type="date" id="attDate" class="input">
+                            </div>
+                            <div class="field">
+                                <label for="attClass">শ্রেণি নির্বাচন</label>
+                                <select id="attClass" class="select" onchange="onAttClassChange()"></select>
+                            </div>
+                            <div class="field">
+                                <label for="attSubject">বিষয় (ঐচ্ছিক)</label>
+                                <select id="attSubject" class="select"></select>
+                            </div>
+                        </div>
+
+                        <div class="att-summary-strip">
+                            <div class="att-summary-cell"><span>মোট শিক্ষার্থী</span><strong id="attTotalCount">০</strong></div>
+                            <div class="att-summary-cell"><span>উপস্থিত</span><strong id="attPresentCount" style="color:#15803d;">০</strong></div>
+                            <div class="att-summary-cell"><span>অনুপস্থিত</span><strong id="attAbsentCount" style="color:#b91c1c;">০</strong></div>
+                            <div class="att-summary-cell"><span>বিলম্ব</span><strong id="attLateCount" style="color:#b45309;">০</strong></div>
+                        </div>
+
+                        <div class="toolbar">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="loadStudentsForAttendance()">শ্রেণির শিক্ষার্থী লোড করুন</button>
+                            <input type="text" id="attManualRoll" class="input" style="width:110px; height:34px;" placeholder="রোল">
+                            <input type="text" id="attManualName" class="input" style="width:210px; height:34px;" placeholder="নতুন শিক্ষার্থীর নাম (ঐচ্ছিক)">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="addManualAttendanceRow()">+ তালিকায় যোগ</button>
+                            <button type="button" class="btn btn-primary" style="margin-left:auto;" onclick="saveAttendanceSheet()">হাজিরা সংরক্ষণ করুন</button>
+                        </div>
+
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th style="width:90px;">রোল</th>
+                                        <th>শিক্ষার্থীর নাম</th>
+                                        <th style="width:280px;">হাজিরা অবস্থা</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="attEditorBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="tp-card">
+                        <div class="tp-card-head">
+                            <h3>সংরক্ষিত শ্রেণি হাজিরা ইতিহাস</h3>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>তারিখ</th>
+                                        <th>শ্রেণি ও বিষয়</th>
+                                        <th>উপস্থিতি সারসংক্ষেপ</th>
+                                        <th style="text-align:right;">অ্যাকশন</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="attHistoryBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 12. HOMEWORK & CLASS DIARY -->
+                <section id="panel-homework" class="tp-panel" hidden>
+                    <div class="tp-grid-2">
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h2 id="hwFormTitle"><%- iconSvg('calendar', 'app-svg-icon', 18) %> হোমওয়ার্ক ও ক্লাস ডায়েরি</h2>
+                            </div>
+                            <form id="homeworkForm">
+                                <input type="hidden" id="hwId">
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="hwDate">ক্লাসের তারিখ</label>
+                                        <input type="date" id="hwDate" class="input" required>
+                                    </div>
+                                    <div class="field">
+                                        <label for="hwDueDate">জমা দেওয়ার তারিখ</label>
+                                        <input type="date" id="hwDueDate" class="input">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="hwClass">শ্রেণি</label>
+                                        <select id="hwClass" class="select" required onchange="syncPortalSubjectSelect('hwClass', 'hwSubject')"></select>
+                                    </div>
+                                    <div class="field">
+                                        <label for="hwSubject">বিষয়</label>
+                                        <select id="hwSubject" class="select" required></select>
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="hwTitle">হোমওয়ার্ক / পড়ার শিরোনাম</label>
+                                    <input type="text" id="hwTitle" class="input" required placeholder="যেমন: অনুশীলনী ৩.২ ও সংক্ষিপ্ত প্রশ্ন">
+                                </div>
+                                <div class="field">
+                                    <label for="hwDetails">বিস্তারিত নির্দেশনা</label>
+                                    <textarea id="hwDetails" class="textarea" placeholder="ক্লাসে কী পড়ানো হয়েছে এবং বাড়িতে কী লিখে বা মুখস্থ করে আনতে হবে..."></textarea>
+                                </div>
+                                <div style="display:flex; gap:8px;">
+                                    <button type="submit" class="btn btn-primary" style="flex:1;">ডায়েরি সংরক্ষণ করুন</button>
+                                    <button type="button" id="hwResetBtn" class="btn btn-secondary" onclick="resetHomeworkForm()" hidden>বাতিল</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h3>ক্লাস ডায়েরি ও হোমওয়ার্ক তালিকা</h3>
+                                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                                    <select id="hwFilterClass" class="select" style="width:auto;" onchange="renderHomework()">
+                                        <option value="">সকল শ্রেণি</option>
+                                    </select>
+                                    <input type="search" id="hwSearchBox" class="input" style="width:180px;" placeholder="খুঁজুন..." oninput="renderHomework()">
+                                    <button type="button" class="btn btn-sm btn-blue" onclick="printHomeworkList()">প্রিন্ট ডায়েরি</button>
+                                </div>
+                            </div>
+                            <div id="homeworkList" class="item-list"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 13. STUDENT CONDUCT & PROGRESS OBSERVATIONS -->
+                <section id="panel-conduct" class="tp-panel" hidden>
+                    <div class="tp-grid-2">
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h2 id="obsFormTitle"><%- iconSvg('users', 'app-svg-icon', 18) %> আচরণ ও অগ্রগতি পর্যবেক্ষণ</h2>
+                            </div>
+                            <form id="observationForm">
+                                <input type="hidden" id="obsId">
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="obsDate">তারিখ</label>
+                                        <input type="date" id="obsDate" class="input" required>
+                                    </div>
+                                    <div class="field">
+                                        <label for="obsCategory">পর্যবেক্ষণের ধরন</label>
+                                        <select id="obsCategory" class="select">
+                                            <option value="উৎসাহব্যঞ্জক">উৎসাহব্যঞ্জক</option>
+                                            <option value="পড়াশোনা">পড়াশোনা</option>
+                                            <option value="আচরণ">আচরণ</option>
+                                            <option value="অভিভাবক যোগাযোগ">অভিভাবক যোগাযোগ</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="obsClass">শ্রেণি</label>
+                                    <select id="obsClass" class="select" required onchange="syncObsStudentPicker()"></select>
+                                </div>
+                                <div class="field">
+                                    <label for="obsStudentSelect">তালিকা থেকে শিক্ষার্থী বাছুন (ঐচ্ছিক)</label>
+                                    <select id="obsStudentSelect" class="select" onchange="pickObsStudent()">
+                                        <option value="">-- শ্রেণি অনুযায়ী শিক্ষার্থী --</option>
+                                    </select>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="obsStudentRoll">রোল নং</label>
+                                        <input type="text" id="obsStudentRoll" class="input" placeholder="রোল">
+                                    </div>
+                                    <div class="field">
+                                        <label for="obsStudentName">শিক্ষার্থীর নাম</label>
+                                        <input type="text" id="obsStudentName" class="input" required placeholder="শিক্ষার্থীর নাম">
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="obsNote">পর্যবেক্ষণ / মন্তব্য বিবরণ</label>
+                                    <textarea id="obsNote" class="textarea" required placeholder="শিক্ষার্থীর অগ্রগতি, উপস্থিতি বা আচরণগত মন্তব্য লিখুন..."></textarea>
+                                </div>
+                                <div style="display:flex; gap:8px;">
+                                    <button type="submit" class="btn btn-primary" style="flex:1;">পর্যবেক্ষণ সংরক্ষণ করুন</button>
+                                    <button type="button" id="obsResetBtn" class="btn btn-secondary" onclick="resetObservationForm()" hidden>বাতিল</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h3>শিক্ষার্থী পর্যবেক্ষণ রেকর্ড</h3>
+                                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                                    <select id="obsFilterCategory" class="select" style="width:auto;" onchange="renderObservations()">
+                                        <option value="">সকল ধরন</option>
+                                        <option value="উৎসাহব্যঞ্জক">উৎসাহব্যঞ্জক</option>
+                                        <option value="পড়াশোনা">পড়াশোনা</option>
+                                        <option value="আচরণ">আচরণ</option>
+                                        <option value="অভিভাবক যোগাযোগ">অভিভাবক যোগাযোগ</option>
+                                    </select>
+                                    <input type="search" id="obsSearchBox" class="input" style="width:170px;" placeholder="নাম বা রোল..." oninput="renderObservations()">
+                                    <button type="button" class="btn btn-sm btn-blue" onclick="printObservationsList()">প্রিন্ট রিপোর্ট</button>
+                                </div>
+                            </div>
+                            <div id="observationsList" class="item-list"></div>
+                        </div>
+                    </div>
+                </section>
             </div>
+        </div>
+    </div>
+
+    <div id="pwModal" class="tp-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pwModalTitle" onclick="if (event.target === this) closePwModal()">
+        <div class="tp-modal-dialog">
+            <div class="tp-modal-head">
+                <h3 id="pwModalTitle"><%- iconSvg('lock', 'app-svg-icon', 18) %> পাসওয়ার্ড পরিবর্তন</h3>
+                <button type="button" class="tp-modal-close" onclick="closePwModal()" aria-label="বন্ধ করুন">&times;</button>
+            </div>
+            <form id="changePwForm">
+                <div class="field">
+                    <label for="curPw">বর্তমান পাসওয়ার্ড</label>
+                    <input type="password" id="curPw" class="input" required autocomplete="current-password">
+                </div>
+                <div class="field">
+                    <label for="newPw">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
+                    <input type="password" id="newPw" class="input" required minlength="6" autocomplete="new-password">
+                </div>
+                <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+                    <button type="button" class="btn btn-secondary" onclick="closePwModal()">বাতিল</button>
+                    <button type="submit" class="btn btn-primary">পাসওয়ার্ড আপডেট করুন</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -1111,6 +1767,10 @@
             leaveRequests: [],
             leaveSummary: { quota: 20, approvedDays: 0, pendingDays: 0, remainingDays: 20 },
             notes: [],
+            attendanceRecords: [],
+            homeworkLogs: [],
+            studentObservations: [],
+            attDraftRows: [],
             selectedYearKey: '',
             selectedClassId: '',
             selectedExamId: '',
@@ -1121,6 +1781,9 @@
 
         var PANEL_TITLES = {
             overview: 'ড্যাশবোর্ড ও প্রোফাইল',
+            attendance: 'দৈনিক শ্রেণি হাজিরা',
+            homework: 'হোমওয়ার্ক ও ক্লাস ডায়েরি',
+            conduct: 'শিক্ষার্থী আচরণ ও অগ্রগতি পর্যবেক্ষণ',
             lessons: 'পাঠ পরিকল্পনা ও ক্লাস রুটিন',
             students: 'শিক্ষার্থীদের তথ্য',
             results: 'রেজাল্ট দেখা ও সাল/শ্রেণি/বিষয়ভিত্তিক নম্বর এন্ট্রি',
@@ -1303,6 +1966,14 @@
             if (fm) marksInp.value = bnNum(fm);
         }
 
+        function todayIsoLocal() {
+            var d = new Date();
+            var y = d.getFullYear();
+            var m = String(d.getMonth() + 1).padStart(2, '0');
+            var day = String(d.getDate()).padStart(2, '0');
+            return y + '-' + m + '-' + day;
+        }
+
         function populateAllCurriculumSelects() {
             populatePortalClassSelect('lpClass', false);
             syncPortalSubjectSelect('lpClass', 'lpSubject');
@@ -1312,11 +1983,39 @@
             syncPortalSubjectSelect('sylClass', 'sylSubject');
             populatePortalClassSelect('sugClass', false);
             syncPortalSubjectSelect('sugClass', 'sugSubject', 'sugMarks');
+            populatePortalClassSelect('attClass', false);
+            syncPortalSubjectSelect('attClass', 'attSubject');
+            populatePortalClassSelect('hwClass', false);
+            syncPortalSubjectSelect('hwClass', 'hwSubject');
+            populatePortalClassSelect('obsClass', false);
+
+            var hwFilter = document.getElementById('hwFilterClass');
+            if (hwFilter) {
+                var prevHwF = hwFilter.value;
+                var clsList = getTeacherAllowedClasses();
+                hwFilter.innerHTML = '<option value="">সকল শ্রেণি</option>'
+                    + clsList.map(function (c) { return '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>'; }).join('');
+                if (prevHwF) hwFilter.value = prevHwF;
+            }
         }
 
         function renderAll() {
             populateAllCurriculumSelects();
+            if (document.getElementById('attDate') && !document.getElementById('attDate').value) {
+                document.getElementById('attDate').value = todayIsoLocal();
+            }
+            if (document.getElementById('hwDate') && !document.getElementById('hwDate').value) {
+                document.getElementById('hwDate').value = todayIsoLocal();
+            }
+            if (document.getElementById('obsDate') && !document.getElementById('obsDate').value) {
+                document.getElementById('obsDate').value = todayIsoLocal();
+            }
             renderOverview();
+            renderAttendanceEditor();
+            renderAttendanceHistory();
+            renderHomework();
+            syncObsStudentPicker();
+            renderObservations();
             renderLessons();
             renderRoutines();
             renderStudentsFilters();
@@ -1331,37 +2030,52 @@
             renderNotes();
         }
 
+        function setFeatureMetaText(id, text) {
+            var el = document.getElementById(id);
+            if (el) el.textContent = text;
+        }
+
         function renderOverview() {
             var t = STATE.teacher || {};
             var photo = t.photo && /^https?:\/\//i.test(t.photo) ? t.photo : ('/' + (t.photo || 'logo.png'));
             document.getElementById('profilePhoto').src = photo;
             document.getElementById('profileName').textContent = t.name || '—';
-            document.getElementById('profileDesg').textContent = t.designation || '—';
+            document.getElementById('profileDesg').textContent = t.designation || 'শিক্ষক';
             document.getElementById('profileIndex').textContent = 'ইনডেক্স নং: ' + (t.index_no || '—');
-            document.getElementById('profileMobile').textContent = t.mobile || '—';
+            document.getElementById('profileMobile').textContent = 'মোবাইল: ' + (t.mobile || '—');
             document.getElementById('profileMpo').textContent = t.mpo_date || '—';
+
+            var todayEl = document.getElementById('ovTodayDate');
+            if (todayEl) {
+                try {
+                    todayEl.textContent = new Date().toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                } catch (_) {
+                    todayEl.textContent = 'শিক্ষক কর্মক্ষেত্র';
+                }
+            }
 
             var roleEl = document.getElementById('profileMarksRole');
             if (roleEl) {
-                roleEl.innerHTML = t.hasAllMarksAccess
-                    ? '<span class="chip">' + esc(t.marksRoleLabel || 'সকল শ্রেণি ও সকল বিষয় অনুমোদিত') + '</span>'
-                    : '<span class="chip is-blue">' + esc(t.marksRoleLabel || 'নির্ধারিত শ্রেণি ও বিষয়') + '</span>';
+                roleEl.textContent = t.hasAllMarksAccess
+                    ? (t.marksRoleLabel || 'সকল শ্রেণি ও সকল বিষয় অনুমোদিত')
+                    : (t.marksRoleLabel || 'নির্ধারিত শ্রেণি ও বিষয়');
+                roleEl.style.color = t.hasAllMarksAccess ? '#15803d' : '#1d4ed8';
             }
 
             var subs = Array.isArray(t.assignedSubjects) ? t.assignedSubjects : [];
+            var subEl = document.getElementById('profileSubjects');
             if (t.hasAllMarksAccess) {
-                document.getElementById('profileSubjects').innerHTML = '<span class="chip">সকল বিষয় অনুমোদিত (প্রশাসনিক / অফিস)</span>'
-                    + (subs.length ? subs.map(function (s) { return '<span class="chip is-slate">' + esc(s) + '</span>'; }).join('') : '');
+                subEl.textContent = 'সকল বিষয় অনুমোদিত (প্রশাসনিক / অফিস)' + (subs.length ? (' · ' + subs.join(', ')) : '');
+            } else if (subs.length) {
+                subEl.textContent = subs.join(' · ');
             } else {
-                document.getElementById('profileSubjects').innerHTML = subs.length
-                    ? subs.map(function (s) { return '<span class="chip">' + esc(s) + '</span>'; }).join('')
-                    : '<span class="chip is-amber">বিষয় নির্ধারিত নেই (অ্যাডমিন প্যানেল থেকে নির্ধারণযোগ্য)</span>';
+                subEl.innerHTML = '<span style="color:#b45309;">বিষয় নির্ধারিত নেই (অ্যাডমিন প্যানেল থেকে নির্ধারণযোগ্য)</span>';
             }
 
             var cls = Array.isArray(t.assignedClasses) ? t.assignedClasses : [];
-            document.getElementById('profileClasses').innerHTML = (!t.hasAllMarksAccess && cls.length)
-                ? cls.map(function (c) { return '<span class="chip is-blue">' + esc(c) + '</span>'; }).join('')
-                : '<span class="chip is-blue">সকল শ্রেণি</span>';
+            document.getElementById('profileClasses').textContent = (!t.hasAllMarksAccess && cls.length)
+                ? cls.join(' · ')
+                : 'সকল শ্রেণি';
 
             var activeLessons = (STATE.lessonPlans || []).filter(function (x) { return x.status !== 'completed'; }).length;
             var activeRems = (STATE.reminders || []).filter(function (x) { return !x.done; }).length;
@@ -1372,17 +2086,53 @@
             document.getElementById('statClRemaining').textContent = bnNum(clRem) + ' দিন';
             document.getElementById('statNotes').textContent = bnNum((STATE.notes || []).length);
 
+            setFeatureMetaText('featMetaAttendance', bnNum((STATE.attendanceRecords || []).length) + 'টি শিট সংরক্ষিত');
+            setFeatureMetaText('featMetaHomework', bnNum((STATE.homeworkLogs || []).length) + 'টি ডায়েরি এন্ট্রি');
+            setFeatureMetaText('featMetaConduct', bnNum((STATE.studentObservations || []).length) + 'টি পর্যবেক্ষণ');
+            setFeatureMetaText('featMetaResults', bnNum((STATE.exams || []).length) + 'টি পরীক্ষার শিট');
+            setFeatureMetaText('featMetaLessons', bnNum((STATE.lessonPlans || []).length) + 'টি পাঠ পরিকল্পনা');
+            setFeatureMetaText('featMetaStudents', bnNum((STATE.students || []).length) + ' জন শিক্ষার্থী');
+            setFeatureMetaText('featMetaReminders', bnNum(activeRems) + 'টি আসন্ন');
+            setFeatureMetaText('featMetaSyllabus', bnNum((STATE.syllabusEntries || []).length) + 'টি সিলেবাস');
+            setFeatureMetaText('featMetaSuggestions', bnNum((STATE.suggestions || []).length) + 'টি ডকুমেন্ট');
+            setFeatureMetaText('featMetaLeaves', bnNum(clRem) + ' দিন অবশিষ্ট');
+            setFeatureMetaText('featMetaNotices', bnNum((STATE.notices || []).length) + 'টি নোটিশ');
+            setFeatureMetaText('featMetaNotes', bnNum((STATE.notes || []).length) + 'টি নোট');
+
             var remBadge = document.getElementById('navBadgeReminders');
             if (remBadge) {
                 remBadge.hidden = activeRems <= 0;
                 remBadge.textContent = bnNum(activeRems);
             }
 
+            var ovRout = document.getElementById('overviewRoutines');
+            if (ovRout) {
+                var allRoutines = Array.isArray(STATE.routines) ? STATE.routines : [];
+                var tName = normPortalToken(t.name || '');
+                var myRoutines = tName
+                    ? allRoutines.filter(function (r) { return normPortalToken(r.teacher || '').indexOf(tName) !== -1; })
+                    : [];
+                var displayRoutines = (myRoutines.length ? myRoutines : allRoutines).slice(0, 4);
+                ovRout.innerHTML = displayRoutines.length
+                    ? displayRoutines.map(function (r) {
+                        return '<div class="ov-clean-item">'
+                            + '<div><div class="ov-clean-title">' + esc(r.subject || r.className || 'ক্লাস') + '</div>'
+                            + '<div class="ov-clean-meta">' + esc([r.className, r.teacher, r.room].filter(Boolean).join(' · ')) + '</div></div>'
+                            + '<span class="ov-clean-time">' + esc([r.day, r.time].filter(Boolean).join(' · ') || '—') + '</span>'
+                            + '</div>';
+                    }).join('')
+                    : '<p style="color:#64748b; font-size:0.9rem;">এখনো কোনো ক্লাস রুটিন যুক্ত করা হয়নি।</p>';
+            }
+
             var ovRem = document.getElementById('overviewReminders');
             var pendingRems = (STATE.reminders || []).filter(function (x) { return !x.done; }).slice(0, 4);
             ovRem.innerHTML = pendingRems.length
                 ? pendingRems.map(function (r) {
-                    return '<div class="item-card"><div class="item-card-top"><h4>' + esc(r.title) + '</h4><span class="chip is-amber">' + esc(r.remindDate) + ' ' + esc(r.remindTime || '') + '</span></div><div class="item-meta">' + esc([r.className, r.subject].filter(Boolean).join(' · ') || 'সাধারণ রিমাইন্ডার') + '</div></div>';
+                    return '<div class="ov-clean-item">'
+                        + '<div><div class="ov-clean-title">' + esc(r.title) + '</div>'
+                        + '<div class="ov-clean-meta">' + esc([r.className, r.subject].filter(Boolean).join(' · ') || 'সাধারণ রিমাইন্ডার') + '</div></div>'
+                        + '<span class="ov-clean-time is-warn">' + esc([r.remindDate, r.remindTime].filter(Boolean).join(' ')) + '</span>'
+                        + '</div>';
                 }).join('')
                 : '<p style="color:#64748b; font-size:0.9rem;">কোনো আসন্ন রিমাইন্ডার নেই।</p>';
 
@@ -1390,7 +2140,10 @@
             var topNotices = (STATE.notices || []).slice(0, 4);
             ovNot.innerHTML = topNotices.length
                 ? topNotices.map(function (n) {
-                    return '<div class="item-card"><div class="item-card-top"><h4>' + esc(n.subject) + '</h4><span class="chip is-slate">' + esc(n.date || '') + '</span></div></div>';
+                    return '<div class="ov-clean-item">'
+                        + '<div class="ov-clean-title">' + esc(n.subject) + '</div>'
+                        + '<span class="ov-clean-meta" style="white-space:nowrap;">' + esc(n.date || '') + '</span>'
+                        + '</div>';
                 }).join('')
                 : '<p style="color:#64748b; font-size:0.9rem;">কোনো নোটিশ পাওয়া যায়নি।</p>';
         }
@@ -2402,6 +3155,482 @@
             } catch (err) { showToast(err.message, true); }
         }
 
+        function openPwModal() {
+            var modal = document.getElementById('pwModal');
+            if (!modal) return;
+            toggleMobileSidebar(false);
+            modal.hidden = false;
+            var cur = document.getElementById('curPw');
+            if (cur) setTimeout(function () { cur.focus(); }, 20);
+        }
+
+        function closePwModal() {
+            var modal = document.getElementById('pwModal');
+            if (modal) modal.hidden = true;
+            var form = document.getElementById('changePwForm');
+            if (form) form.reset();
+        }
+
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape') closePwModal();
+        });
+
+        // DAILY CLASS ATTENDANCE
+        function getStudentsByClassName(clsName) {
+            var target = normPortalToken(clsName);
+            if (!target) return [];
+            var matched = (STATE.students || []).filter(function (s) {
+                var sc = normPortalToken(s.className || '');
+                var sid = normPortalToken(s.classId || '');
+                return sc === target || sid === target || (sc && (sc.indexOf(target) !== -1 || target.indexOf(sc) !== -1));
+            });
+            return matched.slice().sort(function (a, b) {
+                var ra = Number(enNumStr(a.roll || ''));
+                var rb = Number(enNumStr(b.roll || ''));
+                if (!Number.isNaN(ra) && !Number.isNaN(rb) && ra !== rb) return ra - rb;
+                return String(a.roll || '').localeCompare(String(b.roll || ''));
+            });
+        }
+
+        function onAttClassChange() {
+            syncPortalSubjectSelect('attClass', 'attSubject');
+            var subSel = document.getElementById('attSubject');
+            if (subSel && subSel.options.length > 0 && subSel.options[0].value === '') {
+                subSel.options[0].textContent = '-- বিষয় (ঐচ্ছিক) --';
+            }
+            loadStudentsForAttendance();
+        }
+
+        function loadStudentsForAttendance() {
+            var cls = (document.getElementById('attClass').value || '').trim();
+            if (!cls) {
+                STATE.attDraftRows = [];
+                renderAttendanceEditor();
+                return;
+            }
+            var students = getStudentsByClassName(cls);
+            STATE.attDraftRows = students.map(function (s) {
+                return { roll: s.roll || '', name: s.name || '', status: 'present' };
+            });
+            renderAttendanceEditor();
+            if (!students.length) {
+                showToast('এই শ্রেণির শিক্ষার্থী তালিকা খালি আছে। নিচে ম্যানুয়ালি যোগ করতে পারেন।');
+            }
+        }
+
+        function addManualAttendanceRow() {
+            var roll = (document.getElementById('attManualRoll').value || '').trim();
+            var name = (document.getElementById('attManualName').value || '').trim();
+            if (!name && !roll) {
+                showToast('শিক্ষার্থীর রোল বা নাম লিখুন।', true);
+                return;
+            }
+            STATE.attDraftRows.push({ roll: roll, name: name || ('রোল ' + roll), status: 'present' });
+            document.getElementById('attManualRoll').value = '';
+            document.getElementById('attManualName').value = '';
+            renderAttendanceEditor();
+        }
+
+        function setAttendanceRowStatus(idx, status) {
+            if (!STATE.attDraftRows[idx]) return;
+            STATE.attDraftRows[idx].status = status;
+            renderAttendanceEditor();
+        }
+
+        function markAllAttendance(status) {
+            if (!STATE.attDraftRows.length) {
+                showToast('আগে শ্রেণি নির্বাচন করে শিক্ষার্থী লোড করুন।', true);
+                return;
+            }
+            STATE.attDraftRows.forEach(function (r) { r.status = status; });
+            renderAttendanceEditor();
+        }
+
+        function resetAttendanceEditor() {
+            document.getElementById('attId').value = '';
+            document.getElementById('attDate').value = todayIsoLocal();
+            STATE.attDraftRows = [];
+            renderAttendanceEditor();
+        }
+
+        function renderAttendanceEditor() {
+            var rows = STATE.attDraftRows || [];
+            var present = rows.filter(function (r) { return r.status === 'present'; }).length;
+            var absent = rows.filter(function (r) { return r.status === 'absent'; }).length;
+            var late = rows.filter(function (r) { return r.status === 'late'; }).length;
+
+            document.getElementById('attTotalCount').textContent = bnNum(rows.length);
+            document.getElementById('attPresentCount').textContent = bnNum(present);
+            document.getElementById('attAbsentCount').textContent = bnNum(absent);
+            document.getElementById('attLateCount').textContent = bnNum(late);
+
+            var tbody = document.getElementById('attEditorBody');
+            if (!rows.length) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:22px; color:#64748b;">হাজিরা নিতে উপর থেকে শ্রেণি নির্বাচন করে "শ্রেণির শিক্ষার্থী লোড করুন" বাটনে ক্লিক করুন।</td></tr>';
+                return;
+            }
+            tbody.innerHTML = rows.map(function (r, idx) {
+                return '<tr>'
+                    + '<td><strong>' + esc(bnNum(r.roll || '—')) + '</strong></td>'
+                    + '<td>' + esc(r.name) + '</td>'
+                    + '<td><div class="att-status-group">'
+                    + '<button type="button" class="att-btn is-present' + (r.status === 'present' ? ' active' : '') + '" onclick="setAttendanceRowStatus(' + idx + ', \'present\')">উপস্থিত</button>'
+                    + '<button type="button" class="att-btn is-absent' + (r.status === 'absent' ? ' active' : '') + '" onclick="setAttendanceRowStatus(' + idx + ', \'absent\')">অনুপস্থিত</button>'
+                    + '<button type="button" class="att-btn is-late' + (r.status === 'late' ? ' active' : '') + '" onclick="setAttendanceRowStatus(' + idx + ', \'late\')">বিলম্ব</button>'
+                    + '</div></td>'
+                    + '</tr>';
+            }).join('');
+        }
+
+        async function saveAttendanceSheet() {
+            var date = document.getElementById('attDate').value;
+            var className = document.getElementById('attClass').value.trim();
+            var subject = document.getElementById('attSubject').value.trim();
+            if (!date || !className) {
+                showToast('তারিখ ও শ্রেণি নির্বাচন করুন।', true);
+                return;
+            }
+            if (!STATE.attDraftRows.length) {
+                showToast('হাজিরা তালিকায় অন্তত একজন শিক্ষার্থী লোড করুন।', true);
+                return;
+            }
+            try {
+                var data = await apiJson('/api/teacher/attendance', 'POST', {
+                    id: document.getElementById('attId').value || undefined,
+                    date: date,
+                    className: className,
+                    subject: subject,
+                    records: STATE.attDraftRows,
+                });
+                STATE.attendanceRecords = data.attendanceRecords || [];
+                if (data.record && data.record.id) {
+                    document.getElementById('attId').value = data.record.id;
+                }
+                renderAttendanceHistory();
+                renderOverview();
+                showToast('শ্রেণি হাজিরা সংরক্ষণ করা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        }
+
+        function renderAttendanceHistory() {
+            var tbody = document.getElementById('attHistoryBody');
+            var list = STATE.attendanceRecords || [];
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:20px; color:#64748b;">এখনো কোনো হাজিরা শিট সংরক্ষিত নেই।</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(function (item) {
+                var summaryText = 'মোট ' + bnNum(item.totalCount || 0)
+                    + ' · উপস্থিত ' + bnNum(item.presentCount || 0)
+                    + ' · অনুপস্থিত ' + bnNum(item.absentCount || 0)
+                    + (item.lateCount ? (' · বিলম্ব ' + bnNum(item.lateCount)) : '');
+                return '<tr>'
+                    + '<td>' + esc(item.date) + '</td>'
+                    + '<td><strong>' + esc(item.className) + '</strong>' + (item.subject ? (' · ' + esc(item.subject)) : '') + '</td>'
+                    + '<td>' + esc(summaryText) + '</td>'
+                    + '<td style="text-align:right; white-space:nowrap;">'
+                    + '<button type="button" class="btn btn-sm btn-secondary" onclick="loadAttendanceRecord(\'' + esc(item.id) + '\')">লোড / এডিট</button> '
+                    + '<button type="button" class="btn btn-sm btn-blue" onclick="printAttendanceRecord(\'' + esc(item.id) + '\')">প্রিন্ট</button> '
+                    + '<button type="button" class="btn btn-sm btn-red" onclick="deleteAttendanceRecord(\'' + esc(item.id) + '\')">ডিলিট</button>'
+                    + '</td></tr>';
+            }).join('');
+        }
+
+        function loadAttendanceRecord(id) {
+            var item = (STATE.attendanceRecords || []).find(function (x) { return x.id === id; });
+            if (!item) return;
+            document.getElementById('attId').value = item.id;
+            document.getElementById('attDate').value = item.date || todayIsoLocal();
+            var clsSel = document.getElementById('attClass');
+            if (item.className && !Array.from(clsSel.options).some(function (o) { return o.value === item.className; })) {
+                var opt = document.createElement('option');
+                opt.value = item.className;
+                opt.textContent = item.className;
+                clsSel.appendChild(opt);
+            }
+            clsSel.value = item.className || '';
+            syncPortalSubjectSelect('attClass', 'attSubject', null, item.subject || '');
+            STATE.attDraftRows = (item.records || []).map(function (r) {
+                return { roll: r.roll || '', name: r.name || '', status: r.status || 'present' };
+            });
+            renderAttendanceEditor();
+            showToast('সংরক্ষিত হাজিরা শিট লোড করা হয়েছে।');
+        }
+
+        async function deleteAttendanceRecord(id) {
+            try {
+                var data = await apiJson('/api/teacher/attendance/' + encodeURIComponent(id), 'DELETE');
+                STATE.attendanceRecords = data.attendanceRecords || [];
+                if (document.getElementById('attId').value === id) resetAttendanceEditor();
+                renderAttendanceHistory();
+                renderOverview();
+                showToast('হাজিরা শিট মুছে ফেলা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        }
+
+        function printAttendanceSheetObj(sheet) {
+            var rows = sheet.records || [];
+            var statusBn = { present: 'উপস্থিত', absent: 'অনুপস্থিত', late: 'বিলম্ব' };
+            var area = document.getElementById('printSheetArea');
+            area.innerHTML = '<div style="font-family:Nikosh,Kalpurush,sans-serif; padding:12px;">'
+                + '<div style="text-align:center; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:14px;">'
+                + '<h2 style="margin:0; font-size:20px;">নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা</h2>'
+                + '<div style="font-size:15px; font-weight:700; margin-top:4px;">দৈনিক শ্রেণি হাজিরা বিবরণী</div>'
+                + '<div style="font-size:13px; margin-top:4px;">শ্রেণি: ' + esc(sheet.className) + (sheet.subject ? (' | বিষয়: ' + esc(sheet.subject)) : '') + ' | তারিখ: ' + esc(sheet.date) + '</div>'
+                + '<div style="font-size:13px; margin-top:2px;">শিক্ষক: ' + esc((STATE.teacher && STATE.teacher.name) || '') + ' | মোট: ' + bnNum(rows.length) + ' | উপস্থিত: ' + bnNum(rows.filter(function (r) { return r.status === 'present'; }).length) + ' | অনুপস্থিত: ' + bnNum(rows.filter(function (r) { return r.status === 'absent'; }).length) + '</div>'
+                + '</div>'
+                + '<table style="width:100%; border-collapse:collapse; font-size:13px;">'
+                + '<thead><tr><th style="border:1px solid #000; padding:6px; text-align:left;">রোল</th><th style="border:1px solid #000; padding:6px; text-align:left;">শিক্ষার্থীর নাম</th><th style="border:1px solid #000; padding:6px; text-align:left;">অবস্থা</th></tr></thead>'
+                + '<tbody>' + rows.map(function (r) {
+                    return '<tr><td style="border:1px solid #000; padding:6px;">' + esc(bnNum(r.roll || '—')) + '</td>'
+                        + '<td style="border:1px solid #000; padding:6px;">' + esc(r.name) + '</td>'
+                        + '<td style="border:1px solid #000; padding:6px;">' + esc(statusBn[r.status] || 'উপস্থিত') + '</td></tr>';
+                }).join('') + '</tbody></table></div>';
+            window.print();
+        }
+
+        function printAttendanceRecord(id) {
+            var item = (STATE.attendanceRecords || []).find(function (x) { return x.id === id; });
+            if (item) printAttendanceSheetObj(item);
+        }
+
+        function printCurrentAttendance() {
+            var cls = document.getElementById('attClass').value.trim();
+            var date = document.getElementById('attDate').value;
+            if (!STATE.attDraftRows.length) {
+                showToast('প্রিন্ট করার আগে শ্রেণির শিক্ষার্থী লোড করুন।', true);
+                return;
+            }
+            printAttendanceSheetObj({
+                date: date || todayIsoLocal(),
+                className: cls || 'শ্রেণি',
+                subject: document.getElementById('attSubject').value.trim(),
+                records: STATE.attDraftRows,
+            });
+        }
+
+        // HOMEWORK & CLASS DIARY
+        function renderHomework() {
+            var clsFilter = document.getElementById('hwFilterClass').value || '';
+            var q = (document.getElementById('hwSearchBox').value || '').trim().toLowerCase();
+            var list = (STATE.homeworkLogs || []).filter(function (hw) {
+                if (clsFilter && hw.className !== clsFilter) return false;
+                if (q && ![hw.title, hw.className, hw.subject, hw.details].join(' ').toLowerCase().includes(q)) return false;
+                return true;
+            });
+            var wrap = document.getElementById('homeworkList');
+            if (!list.length) {
+                wrap.innerHTML = '<p style="color:#64748b;">এখনো কোনো হোমওয়ার্ক বা ক্লাস ডায়েরি যুক্ত করা হয়নি।</p>';
+                return;
+            }
+            wrap.innerHTML = list.map(function (hw) {
+                return '<div class="item-card">'
+                    + '<div class="item-card-top">'
+                    + '<div><h4>' + esc(hw.title) + '</h4>'
+                    + '<div class="item-meta">' + esc(hw.className + ' · ' + hw.subject + ' · তারিখ: ' + hw.date + (hw.dueDate ? (' · জমা: ' + hw.dueDate) : '')) + '</div></div>'
+                    + '</div>'
+                    + (hw.details ? '<div class="item-body">' + esc(hw.details) + '</div>' : '')
+                    + '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">'
+                    + '<button type="button" class="btn btn-sm btn-blue" onclick="editHomework(\'' + esc(hw.id) + '\')">এডিট</button>'
+                    + '<button type="button" class="btn btn-sm btn-red" onclick="deleteHomework(\'' + esc(hw.id) + '\')">ডিলিট</button>'
+                    + '</div></div>';
+            }).join('');
+        }
+
+        function editHomework(id) {
+            var hw = (STATE.homeworkLogs || []).find(function (x) { return x.id === id; });
+            if (!hw) return;
+            document.getElementById('hwId').value = hw.id;
+            document.getElementById('hwDate').value = hw.date || todayIsoLocal();
+            document.getElementById('hwDueDate').value = hw.dueDate || '';
+            var clsSel = document.getElementById('hwClass');
+            if (hw.className && !Array.from(clsSel.options).some(function (o) { return o.value === hw.className; })) {
+                var opt = document.createElement('option');
+                opt.value = hw.className;
+                opt.textContent = hw.className;
+                clsSel.appendChild(opt);
+            }
+            clsSel.value = hw.className || '';
+            syncPortalSubjectSelect('hwClass', 'hwSubject', null, hw.subject || '');
+            document.getElementById('hwTitle').value = hw.title || '';
+            document.getElementById('hwDetails').value = hw.details || '';
+            document.getElementById('hwFormTitle').textContent = 'ক্লাস ডায়েরি এডিট করুন';
+            document.getElementById('hwResetBtn').hidden = false;
+        }
+
+        function resetHomeworkForm() {
+            document.getElementById('homeworkForm').reset();
+            document.getElementById('hwId').value = '';
+            document.getElementById('hwDate').value = todayIsoLocal();
+            populatePortalClassSelect('hwClass', false);
+            syncPortalSubjectSelect('hwClass', 'hwSubject');
+            document.getElementById('hwFormTitle').textContent = 'হোমওয়ার্ক ও ক্লাস ডায়েরি';
+            document.getElementById('hwResetBtn').hidden = true;
+        }
+
+        async function deleteHomework(id) {
+            try {
+                var data = await apiJson('/api/teacher/homework/' + encodeURIComponent(id), 'DELETE');
+                STATE.homeworkLogs = data.homeworkLogs || [];
+                renderHomework();
+                renderOverview();
+                showToast('ডায়েরি এন্ট্রি মুছে ফেলা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        }
+
+        function printHomeworkList() {
+            var clsFilter = document.getElementById('hwFilterClass').value || '';
+            var list = (STATE.homeworkLogs || []).filter(function (hw) {
+                return !clsFilter || hw.className === clsFilter;
+            });
+            if (!list.length) {
+                showToast('প্রিন্ট করার মতো কোনো ডায়েরি এন্ট্রি নেই।', true);
+                return;
+            }
+            var area = document.getElementById('printSheetArea');
+            area.innerHTML = '<div style="font-family:Nikosh,Kalpurush,sans-serif; padding:12px;">'
+                + '<div style="text-align:center; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:14px;">'
+                + '<h2 style="margin:0; font-size:20px;">নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা</h2>'
+                + '<div style="font-size:15px; font-weight:700; margin-top:4px;">হোমওয়ার্ক ও ক্লাস ডায়েরি বিবরণী</div>'
+                + '<div style="font-size:13px; margin-top:2px;">শিক্ষক: ' + esc((STATE.teacher && STATE.teacher.name) || '') + (clsFilter ? (' | শ্রেণি: ' + esc(clsFilter)) : '') + '</div>'
+                + '</div>'
+                + list.map(function (hw) {
+                    return '<div style="border:1px solid #444; padding:10px; margin-bottom:10px;">'
+                        + '<div style="font-weight:700; font-size:14px;">' + esc(hw.title) + '</div>'
+                        + '<div style="font-size:12px; margin-top:2px;">শ্রেণি: ' + esc(hw.className) + ' | বিষয়: ' + esc(hw.subject) + ' | তারিখ: ' + esc(hw.date) + (hw.dueDate ? (' | জমা: ' + esc(hw.dueDate)) : '') + '</div>'
+                        + (hw.details ? ('<div style="font-size:13px; margin-top:6px; white-space:pre-wrap;">' + esc(hw.details) + '</div>') : '')
+                        + '</div>';
+                }).join('')
+                + '</div>';
+            window.print();
+        }
+
+        // STUDENT CONDUCT & PROGRESS OBSERVATIONS
+        function syncObsStudentPicker() {
+            var clsName = (document.getElementById('obsClass') && document.getElementById('obsClass').value) || '';
+            var picker = document.getElementById('obsStudentSelect');
+            if (!picker) return;
+            var students = getStudentsByClassName(clsName);
+            picker.innerHTML = '<option value="">-- শ্রেণি অনুযায়ী শিক্ষার্থী বাছুন --</option>'
+                + students.map(function (s) {
+                    var label = (s.roll ? ('রোল ' + bnNum(s.roll) + ' · ') : '') + (s.name || '');
+                    return '<option value="' + esc(JSON.stringify({ roll: s.roll || '', name: s.name || '' })) + '">' + esc(label) + '</option>';
+                }).join('');
+        }
+
+        function pickObsStudent() {
+            var picker = document.getElementById('obsStudentSelect');
+            if (!picker || !picker.value) return;
+            try {
+                var parsed = JSON.parse(picker.value);
+                document.getElementById('obsStudentRoll').value = parsed.roll || '';
+                document.getElementById('obsStudentName').value = parsed.name || '';
+            } catch (_) {}
+        }
+
+        function renderObservations() {
+            var catFilter = document.getElementById('obsFilterCategory').value || '';
+            var q = (document.getElementById('obsSearchBox').value || '').trim().toLowerCase();
+            var list = (STATE.studentObservations || []).filter(function (ob) {
+                if (catFilter && ob.category !== catFilter) return false;
+                if (q && ![ob.studentName, ob.studentRoll, ob.className, ob.category, ob.note].join(' ').toLowerCase().includes(q)) return false;
+                return true;
+            });
+            var wrap = document.getElementById('observationsList');
+            if (!list.length) {
+                wrap.innerHTML = '<p style="color:#64748b;">এখনো কোনো শিক্ষার্থী পর্যবেক্ষণ সংরক্ষিত নেই।</p>';
+                return;
+            }
+            var catStyles = {
+                'উৎসাহব্যঞ্জক': 'color:#15803d;',
+                'পড়াশোনা': 'color:#1d4ed8;',
+                'আচরণ': 'color:#b45309;',
+                'অভিভাবক যোগাযোগ': 'color:#7c3aed;',
+            };
+            wrap.innerHTML = list.map(function (ob) {
+                var catStyle = catStyles[ob.category] || 'color:#334155;';
+                return '<div class="item-card">'
+                    + '<div class="item-card-top">'
+                    + '<div><h4>' + esc(ob.studentName) + (ob.studentRoll ? (' (রোল ' + esc(bnNum(ob.studentRoll)) + ')') : '') + '</h4>'
+                    + '<div class="item-meta">' + esc(ob.className + ' · তারিখ: ' + ob.date) + ' · <strong style="' + catStyle + '">' + esc(ob.category) + '</strong></div></div>'
+                    + '</div>'
+                    + '<div class="item-body">' + esc(ob.note) + '</div>'
+                    + '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">'
+                    + '<button type="button" class="btn btn-sm btn-blue" onclick="editObservation(\'' + esc(ob.id) + '\')">এডিট</button>'
+                    + '<button type="button" class="btn btn-sm btn-red" onclick="deleteObservation(\'' + esc(ob.id) + '\')">ডিলিট</button>'
+                    + '</div></div>';
+            }).join('');
+        }
+
+        function editObservation(id) {
+            var ob = (STATE.studentObservations || []).find(function (x) { return x.id === id; });
+            if (!ob) return;
+            document.getElementById('obsId').value = ob.id;
+            document.getElementById('obsDate').value = ob.date || todayIsoLocal();
+            document.getElementById('obsCategory').value = ob.category || 'পড়াশোনা';
+            var clsSel = document.getElementById('obsClass');
+            if (ob.className && !Array.from(clsSel.options).some(function (o) { return o.value === ob.className; })) {
+                var opt = document.createElement('option');
+                opt.value = ob.className;
+                opt.textContent = ob.className;
+                clsSel.appendChild(opt);
+            }
+            clsSel.value = ob.className || '';
+            syncObsStudentPicker();
+            document.getElementById('obsStudentRoll').value = ob.studentRoll || '';
+            document.getElementById('obsStudentName').value = ob.studentName || '';
+            document.getElementById('obsNote').value = ob.note || '';
+            document.getElementById('obsFormTitle').textContent = 'পর্যবেক্ষণ এডিট করুন';
+            document.getElementById('obsResetBtn').hidden = false;
+        }
+
+        function resetObservationForm() {
+            document.getElementById('observationForm').reset();
+            document.getElementById('obsId').value = '';
+            document.getElementById('obsDate').value = todayIsoLocal();
+            populatePortalClassSelect('obsClass', false);
+            syncObsStudentPicker();
+            document.getElementById('obsFormTitle').textContent = 'আচরণ ও অগ্রগতি পর্যবেক্ষণ';
+            document.getElementById('obsResetBtn').hidden = true;
+        }
+
+        async function deleteObservation(id) {
+            try {
+                var data = await apiJson('/api/teacher/observations/' + encodeURIComponent(id), 'DELETE');
+                STATE.studentObservations = data.studentObservations || [];
+                renderObservations();
+                renderOverview();
+                showToast('পর্যবেক্ষণ রেকর্ড মুছে ফেলা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        }
+
+        function printObservationsList() {
+            var catFilter = document.getElementById('obsFilterCategory').value || '';
+            var list = (STATE.studentObservations || []).filter(function (ob) {
+                return !catFilter || ob.category === catFilter;
+            });
+            if (!list.length) {
+                showToast('প্রিন্ট করার মতো কোনো পর্যবেক্ষণ রেকর্ড নেই।', true);
+                return;
+            }
+            var area = document.getElementById('printSheetArea');
+            area.innerHTML = '<div style="font-family:Nikosh,Kalpurush,sans-serif; padding:12px;">'
+                + '<div style="text-align:center; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:14px;">'
+                + '<h2 style="margin:0; font-size:20px;">নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা</h2>'
+                + '<div style="font-size:15px; font-weight:700; margin-top:4px;">শিক্ষার্থী আচরণ ও অগ্রগতি পর্যবেক্ষণ রিপোর্ট</div>'
+                + '<div style="font-size:13px; margin-top:2px;">শিক্ষক: ' + esc((STATE.teacher && STATE.teacher.name) || '') + (catFilter ? (' | ধরন: ' + esc(catFilter)) : '') + '</div>'
+                + '</div>'
+                + list.map(function (ob) {
+                    return '<div style="border:1px solid #444; padding:10px; margin-bottom:10px;">'
+                        + '<div style="font-weight:700; font-size:14px;">' + esc(ob.studentName) + (ob.studentRoll ? (' (রোল ' + esc(bnNum(ob.studentRoll)) + ')') : '') + '</div>'
+                        + '<div style="font-size:12px; margin-top:2px;">শ্রেণি: ' + esc(ob.className) + ' | ধরন: ' + esc(ob.category) + ' | তারিখ: ' + esc(ob.date) + '</div>'
+                        + '<div style="font-size:13px; margin-top:6px; white-space:pre-wrap;">' + esc(ob.note) + '</div>'
+                        + '</div>';
+                }).join('')
+                + '</div>';
+            window.print();
+        }
+
         // FORM SUBMISSIONS
         document.getElementById('changePwForm').addEventListener('submit', async function (e) {
             e.preventDefault();
@@ -2410,8 +3639,48 @@
                     currentPassword: document.getElementById('curPw').value,
                     newPassword: document.getElementById('newPw').value,
                 });
-                e.target.reset();
+                closePwModal();
                 showToast(data.message || 'পাসওয়ার্ড পরিবর্তন হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        });
+
+        document.getElementById('homeworkForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            try {
+                var data = await apiJson('/api/teacher/homework', 'POST', {
+                    id: document.getElementById('hwId').value || undefined,
+                    date: document.getElementById('hwDate').value,
+                    dueDate: document.getElementById('hwDueDate').value,
+                    className: document.getElementById('hwClass').value.trim(),
+                    subject: document.getElementById('hwSubject').value.trim(),
+                    title: document.getElementById('hwTitle').value.trim(),
+                    details: document.getElementById('hwDetails').value.trim(),
+                });
+                STATE.homeworkLogs = data.homeworkLogs || [];
+                resetHomeworkForm();
+                renderHomework();
+                renderOverview();
+                showToast('হোমওয়ার্ক ও ক্লাস ডায়েরি সংরক্ষণ করা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        });
+
+        document.getElementById('observationForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            try {
+                var data = await apiJson('/api/teacher/observations', 'POST', {
+                    id: document.getElementById('obsId').value || undefined,
+                    date: document.getElementById('obsDate').value,
+                    className: document.getElementById('obsClass').value.trim(),
+                    studentRoll: document.getElementById('obsStudentRoll').value.trim(),
+                    studentName: document.getElementById('obsStudentName').value.trim(),
+                    category: document.getElementById('obsCategory').value,
+                    note: document.getElementById('obsNote').value.trim(),
+                });
+                STATE.studentObservations = data.studentObservations || [];
+                resetObservationForm();
+                renderObservations();
+                renderOverview();
+                showToast('শিক্ষার্থী পর্যবেক্ষণ সংরক্ষণ করা হয়েছে।');
             } catch (err) { showToast(err.message, true); }
         });
 

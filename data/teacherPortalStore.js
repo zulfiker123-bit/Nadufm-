@@ -19,6 +19,9 @@ function createDefaultTeacherPortalStore() {
     suggestions: [],
     leaveRequests: [],
     notes: [],
+    attendanceRecords: [],
+    homeworkLogs: [],
+    studentObservations: [],
   };
 }
 
@@ -39,6 +42,9 @@ export function loadTeacherPortalStore() {
       suggestions: Array.isArray(parsed?.suggestions) ? parsed.suggestions : [],
       leaveRequests: Array.isArray(parsed?.leaveRequests) ? parsed.leaveRequests : [],
       notes: Array.isArray(parsed?.notes) ? parsed.notes : [],
+      attendanceRecords: Array.isArray(parsed?.attendanceRecords) ? parsed.attendanceRecords : [],
+      homeworkLogs: Array.isArray(parsed?.homeworkLogs) ? parsed.homeworkLogs : [],
+      studentObservations: Array.isArray(parsed?.studentObservations) ? parsed.studentObservations : [],
     };
   } catch (err) {
     console.warn('Could not read teacher portal store, resetting defaults:', err.message);
