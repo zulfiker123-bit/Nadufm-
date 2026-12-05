@@ -270,11 +270,10 @@
                 <span class="hl-head-ico"><%- icon3dSvg('trophy', 'app-3d-icon', 28) %></span>
                 <div>
                     <h1 class="hl-title">ইভেন্ট, বিদায়ী শিক্ষক, কৃতি শিক্ষার্থী ও সম্মাননা</h1>
-                    <p class="hl-sub">হোমপেজ ও সংরক্ষণাগার পাতায় প্রদর্শনের জন্য ৪টি বিভাগের তথ্য ব্যবস্থাপনা</p>
                 </div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <a href="/highlights.php" target="_blank" rel="noopener" class="btn btn-green btn-sm">হোমপেজ প্রিভিউ ও সংরক্ষণাগার</a>
+                <a href="/highlights.php" target="_blank" rel="noopener" class="btn btn-green btn-sm">ওয়েবসাইট পাতা</a>
             </div>
         </div>
 
@@ -361,7 +360,7 @@
                     <div class="field">
                         <label class="check-row">
                             <input type="checkbox" id="hlActive" checked>
-                            <span>হোমপেজে প্রকাশ করুন</span>
+                            <span>ওয়েবসাইটে প্রকাশ করুন</span>
                         </label>
                     </div>
 
@@ -567,7 +566,7 @@
                     + (h.description ? '<div class="item-desc">' + esc(h.description) + '</div>' : '')
                     + '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">'
                     + '<button type="button" class="btn btn-blue btn-sm" onclick="editHighlight(\'' + esc(h.id) + '\')">এডিট</button>'
-                    + '<button type="button" class="btn btn-green btn-sm" onclick="toggleHighlight(\'' + esc(h.id) + '\')">' + (isOn ? 'হোমপেজ থেকে লুকান' : 'প্রকাশ করুন') + '</button>'
+                    + '<button type="button" class="btn btn-green btn-sm" onclick="toggleHighlight(\'' + esc(h.id) + '\')">' + (isOn ? 'লুকান' : 'প্রকাশ করুন') + '</button>'
                     + '<button type="button" class="btn btn-red btn-sm" onclick="deleteHighlight(\'' + esc(h.id) + '\')">মুছুন</button>'
                     + '</div>'
                     + '</div>'
@@ -676,7 +675,7 @@
                 STATE.highlights = data.highlights || [];
                 resetForm();
                 renderList();
-                showStatus('তথ্য সফলভাবে সংরক্ষণ ও হোমপেজে প্রকাশিত হয়েছে।', false);
+                showStatus('তথ্য সফলভাবে সংরক্ষণ করা হয়েছে।', false);
             } catch (err) {
                 showStatus(err.message, true);
             } finally {

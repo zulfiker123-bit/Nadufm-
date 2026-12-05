@@ -356,10 +356,9 @@
                 <span class="cl-head-ico"><%- icon3dSvg('clubs-hub', 'app-3d-icon', 30) %></span>
                 <div>
                     <h1 class="cl-title">ক্লাব, স্কাউট, ডিবেট ও সহশিক্ষা সংগঠন</h1>
-                    <p class="cl-sub">মাধ্যমিক ও উচ্চ মাধ্যমিক পর্যায়ের সরকার নির্দেশিত ক্লাব ও সংগঠন তৈরি করুন, শিক্ষার্থী সদস্য যুক্ত করুন এবং হোমপেজে প্রকাশ করুন।</p>
                 </div>
             </div>
-            <a href="/clubs.php" target="_blank" rel="noopener" class="btn btn-blue">হোমপেজ / ওয়েবসাইট পাতা দেখুন</a>
+            <a href="/clubs.php" target="_blank" rel="noopener" class="btn btn-blue">ওয়েবসাইট পাতা</a>
         </div>
 
         <div id="statusMsg" class="status-msg" role="status" aria-live="polite"></div>
@@ -370,7 +369,7 @@
                 <strong id="statTotal" class="stat-val">০</strong>
             </div>
             <div class="stat-card">
-                <span class="stat-label">হোমপেজে প্রকাশিত (সক্রিয়)</span>
+                <span class="stat-label">সক্রিয় সংগঠন</span>
                 <strong id="statActive" class="stat-val" style="color:#15803d;">০</strong>
             </div>
             <div class="stat-card">
@@ -386,7 +385,6 @@
         <section class="card" style="margin-bottom:16px;">
             <div class="card-head">
                 <h2>সরকারি ও বোর্ড নির্দেশিত দ্রুত টেমপ্লেট</h2>
-                <span class="card-note">যেকোনো টেমপ্লেটে ক্লিক করে ১-ক্লিকে নতুন ক্লাব ফরমে বসান</span>
             </div>
             <div id="presetBar" class="preset-bar"></div>
         </section>
@@ -454,7 +452,7 @@
                     <div class="field">
                         <label class="check-row">
                             <input type="checkbox" id="clubActive" checked>
-                            <span>সক্রিয় রাখুন (হোমপেজ ও ওয়েবসাইটে দেখাবে)</span>
+                            <span>সক্রিয় রাখুন (ওয়েবসাইটে দেখাবে)</span>
                         </label>
                     </div>
                     <div style="display:flex; gap:8px;">
@@ -788,14 +786,14 @@
                     + '<div class="club-name">' + esc(c.name) + '</div>'
                     + '<div class="club-meta">' + esc(metaParts.join(' · ')) + '</div>'
                     + '</div>'
-                    + '<span class="club-state ' + (c.active !== false ? 'is-on' : 'is-off') + '">' + (c.active !== false ? 'হোমপেজে প্রকাশিত' : 'গোপন (অপ্রকাশিত)') + '</span>'
+                    + '<span class="club-state ' + (c.active !== false ? 'is-on' : 'is-off') + '">' + (c.active !== false ? 'প্রকাশিত' : 'গোপন (অপ্রকাশিত)') + '</span>'
                     + '</div>'
                     + (c.highlights ? '<div class="club-topics">বিষয়সমূহ: ' + esc(c.highlights) + '</div>' : '')
                     + (c.activities ? '<div class="club-desc">' + esc(c.activities) + '</div>' : '')
                     + rosterPreview
                     + '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:9px;">'
                     + '<button type="button" class="btn btn-sm btn-teal" onclick="openMemberModal(\'' + esc(c.id) + '\')">সদস্য যুক্ত করুন (' + bnNum(members.length) + ')</button>'
-                    + '<button type="button" class="btn btn-sm btn-green" onclick="toggleClub(\'' + esc(c.id) + '\')">' + (c.active !== false ? 'অপ্রকাশিত করুন' : 'হোমপেজে চালু করুন') + '</button>'
+                    + '<button type="button" class="btn btn-sm btn-green" onclick="toggleClub(\'' + esc(c.id) + '\')">' + (c.active !== false ? 'অপ্রকাশিত করুন' : 'প্রকাশ করুন') + '</button>'
                     + '<button type="button" class="btn btn-sm btn-blue" onclick="editClub(\'' + esc(c.id) + '\')">এডিট</button>'
                     + '<button type="button" class="btn btn-sm btn-red" onclick="deleteClub(\'' + esc(c.id) + '\')">মুছে ফেলুন</button>'
                     + '</div>'
@@ -1015,7 +1013,7 @@
                 STATE.clubs = data.clubs || [];
                 resetForm();
                 renderList();
-                showStatus('ক্লাব ও সংগঠনের তথ্য সফলভাবে সংরক্ষণ এবং হোমপেজে প্রকাশিত হয়েছে।', false);
+                showStatus('ক্লাব ও সংগঠনের তথ্য সফলভাবে সংরক্ষণ করা হয়েছে।', false);
             } catch (err) {
                 showStatus(err.message, true);
             }

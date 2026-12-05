@@ -5,7 +5,6 @@
                 <h3>নোটিশ বোর্ড</h3>
                 <span class="notice-count-badge" data-notice-badge="pill" hidden></span>
             </div>
-            <p class="app-card-sub">সর্বশেষ প্রাতিষ্ঠানিক বিজ্ঞপ্তি ও ঘোষণা</p>
         </div>
         <div class="notice-search-box">
             <input type="search" id="noticeSearchInput" placeholder="নোটিশ খুঁজুন..." aria-label="নোটিশ খুঁজুন">
@@ -46,7 +45,7 @@
         {
             key: 'dme',
             title: 'মাদ্রাসা শিক্ষা অধিদপ্তরের নোটিশ',
-            subtitle: 'স্বয়ংক্রিয় আপডেট · dme.gov.bd',
+            subtitle: 'dme.gov.bd',
             boardUrl: 'https://dme.gov.bd/site/view/notices',
             tone: 'emerald',
             icon: 'bank',
@@ -54,7 +53,7 @@
         {
             key: 'bmeb',
             title: 'বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ডের নোটিশ',
-            subtitle: 'স্বয়ংক্রিয় আপডেট · bmeb.gov.bd',
+            subtitle: 'bmeb.gov.bd',
             boardUrl: 'https://bmeb.gov.bd/site/view/notices',
             tone: 'blue',
             icon: 'grad-cap',
@@ -62,7 +61,7 @@
         {
             key: 'iau',
             title: 'ইসলামি আরবি বিশ্ববিদ্যালয়ের নোটিশ',
-            subtitle: 'স্বয়ংক্রিয় আপডেট · iau.edu.bd',
+            subtitle: 'iau.edu.bd',
             boardUrl: 'http://iau.edu.bd/allnotice/exam-related/',
             tone: 'violet',
             icon: 'mosque',
@@ -206,8 +205,7 @@
             const items = Array.isArray(src.items) ? src.items : [];
             const isExpanded = Boolean(expandedExternalSections[meta.key]);
             const visibleItems = isExpanded ? items : items.slice(0, 5);
-            const updatedStr = formatSyncTimeBn(src.lastSuccessAt || (externalNoticeState && externalNoticeState.updatedAt));
-            const subLine = updatedStr ? `সর্বশেষ আপডেট: ${updatedStr}` : meta.subtitle;
+            const subLine = meta.subtitle;
             const headIcon = noticeSvgMap[meta.icon] || noticeSvgMap.bell;
             const boardUrl = src.boardUrl || meta.boardUrl;
 

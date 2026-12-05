@@ -2285,7 +2285,6 @@
             <div class="card-head">
                 <div>
                     <h2 class="card-title"><i class="fas fa-user-graduate" aria-hidden="true"></i> শিক্ষার্থী তথ্য Excel আপলোড ও সংরক্ষণ</h2>
-                    <p class="card-sub">আপনার তৈরি .xlsx, .xls বা .csv ফাইল আপলোড করুন, শ্রেণি অনুযায়ী দেখুন ও সম্পাদনা শেষে সংরক্ষণ করুন।</p>
                 </div>
                 <div class="btn-group">
                     <span id="studentsDirtyNote" class="dirty-note"><i class="fas fa-circle" style="font-size:0.5rem;" aria-hidden="true"></i> অসংরক্ষিত পরিবর্তন</span>
@@ -2295,55 +2294,12 @@
                 </div>
             </div>
 
-            <details class="result-guide-box" open>
-                <summary class="result-guide-summary">
-                    <span class="result-guide-title">
-                        <i class="fas fa-book-reader" aria-hidden="true"></i>
-                        <span>শিক্ষার্থীদের তথ্য ইনপুট নির্দেশনা (ধাপে ধাপে)</span>
-                    </span>
-                    <span class="result-guide-toggle">
-                        <span>সংক্ষিপ্ত / বিস্তারিত</span>
-                        <i class="fas fa-chevron-down" aria-hidden="true"></i>
-                    </span>
-                </summary>
-                <div class="result-guide-grid">
-                    <div class="result-guide-item">
-                        <span class="result-guide-num">১</span>
-                        <div class="result-guide-body">
-                            <h3>নমুনা Excel অথবা সরাসরি এন্ট্রি</h3>
-                            <p>একসাথে অনেক শিক্ষার্থী যোগ করতে <span class="result-guide-code">নমুনা Excel</span> ডাউনলোড করে পূরণ করুন ও নিচে আপলোড দিন। কম সংখ্যক শিক্ষার্থীর জন্য সরাসরি <span class="result-guide-code">+ নতুন শিক্ষার্থী</span> বাটনে ক্লিক করে লিখতে পারবেন।</p>
-                        </div>
-                    </div>
-                    <div class="result-guide-item">
-                        <span class="result-guide-num">২</span>
-                        <div class="result-guide-body">
-                            <h3>আবশ্যিক কলাম ও সংখ্যার নিয়ম</h3>
-                            <p>শিটে অবশ্যই <span class="result-guide-code">শ্রেণি</span>, <span class="result-guide-code">রোল</span> এবং <span class="result-guide-code">শিক্ষার্থীর নাম</span> কলাম রাখুন। রোল, জন্ম তারিখ ও মোবাইল নম্বর বাংলা (<span class="result-guide-code">১, ২</span>) বা ইংরেজি (<span class="result-guide-code">1, 2</span>) যেকোনো অঙ্কে লেখা যাবে।</p>
-                        </div>
-                    </div>
-                    <div class="result-guide-item">
-                        <span class="result-guide-num">৩</span>
-                        <div class="result-guide-body">
-                            <h3>সঠিক শ্রেণির নাম ও ফিল্ড ম্যাপিং</h3>
-                            <p><span class="result-guide-code">শ্রেণি</span> কলামের নাম যেন প্রতিষ্ঠানের পাঠ্যক্রম (বিষয়, শ্রেণি ও সাল ব্যবস্থাপনা)-এর সাথে মিলে যায়। প্রয়োজনে নিচের <span class="result-guide-code">ফিল্ড ম্যাপিং</span> খুলে পিতা/মাতা, জন্ম তারিখ, রেজিস্ট্রেশন ও ছবি কলাম মিলিয়ে নিন।</p>
-                        </div>
-                    </div>
-                    <div class="result-guide-item">
-                        <span class="result-guide-num">৪</span>
-                        <div class="result-guide-body">
-                            <h3>সংরক্ষণ করলে সব মেনুতে সিঙ্ক হবে</h3>
-                            <p>আপলোড বা কোনো তথ্য সম্পাদনার পর অবশ্যই <span class="result-guide-code">সংরক্ষণ করুন</span> বাটনে ক্লিক করুন। সংরক্ষণ করলে শিক্ষার্থী তালিকা স্বয়ংক্রিয়ভাবে রেজাল্ট শিট, এডমিট কার্ড, আইডি কার্ড ও সনদ হাবে পাওয়া যাবে।</p>
-                        </div>
-                    </div>
-                </div>
-            </details>
-
             <div class="upload-zone" id="studentsDropZone">
                 <div class="upload-zone-info">
                     <div class="upload-zone-icon"><i class="fas fa-cloud-upload-alt" aria-hidden="true"></i></div>
                     <div>
                         <div style="font-weight: 700; font-size: 0.96rem;">শিক্ষার্থী তথ্যের Excel ফাইল আপলোড করুন</div>
-                        <div style="font-size: 0.82rem; color: var(--muted);">এখানে ফাইল টেনে আনুন অথবা বাটনে ক্লিক করে নির্বাচন করুন (.xlsx, .xls, .csv)।</div>
+                        <div style="font-size: 0.82rem; color: var(--muted);">.xlsx, .xls, .csv</div>
                     </div>
                 </div>
                 <div class="btn-group">
@@ -2389,7 +2345,6 @@
             <div class="card-head">
                 <div>
                     <h2 class="card-title"><i class="fas fa-table" aria-hidden="true"></i> শ্রেণি ভিত্তিক রেজাল্ট শিট ও অটো GPA</h2>
-                    <p class="card-sub">এক্সেল ছাড়াই সরাসরি অ্যাপের শ্রেণি-ভিত্তিক শিটে নম্বর এন্ট্রি করুন — স্বয়ংক্রিয় GPA, মেধা তালিকা, কমপ্লিট রেজাল্ট ডাউনলোড ও ব্যাকআপ সুবিধা।</p>
                 </div>
                 <div class="btn-group">
                     <span id="resultsDirtyNote" class="dirty-note"><i class="fas fa-circle" style="font-size:0.5rem;" aria-hidden="true"></i> অসংরক্ষিত পরিবর্তন</span>
@@ -2401,56 +2356,6 @@
                     <button type="button" id="resultsSaveBtnTop" class="btn btn-primary btn-sm" onclick="saveResultsSheet()"><i class="fas fa-save" aria-hidden="true"></i> ফলাফল সংরক্ষণ</button>
                 </div>
             </div>
-
-            <details class="result-guide-box" open>
-                <summary class="result-guide-summary">
-                    <span class="result-guide-title">
-                        <i class="fas fa-book-open" aria-hidden="true"></i>
-                        <span>রেজাল্ট ও নম্বর ইনপুট নির্দেশনা (ধাপে ধাপে)</span>
-                    </span>
-                    <span class="result-guide-toggle">
-                        <span>সংক্ষিপ্ত / বিস্তারিত</span>
-                        <i class="fas fa-chevron-down" aria-hidden="true"></i>
-                    </span>
-                </summary>
-                <div class="result-guide-grid">
-                    <div class="result-guide-item">
-                        <span class="result-guide-num">১</span>
-                        <div class="result-guide-body">
-                            <h3>সাল, পরীক্ষার ধরন ও শ্রেণি নির্বাচন</h3>
-                            <p>প্রথমে <span class="result-guide-code">১. সাল (শিক্ষাবর্ষ)</span> ও <span class="result-guide-code">২. পরীক্ষার ধরন</span> বেছে নিন, তারপর শ্রেণি বার থেকে কাঙ্ক্ষিত <span class="result-guide-code">শ্রেণি</span> নির্বাচন করুন।</p>
-                        </div>
-                    </div>
-                    <div class="result-guide-item">
-                        <span class="result-guide-num">২</span>
-                        <div class="result-guide-body">
-                            <h3>শিক্ষার্থী তালিকা ও বিষয় সেট করুন</h3>
-                            <p>শিটে নাম না থাকলে <span class="result-guide-code">শিক্ষার্থী আনুন</span> (অথবা <span class="result-guide-code">সব শ্রেণিতে শিক্ষার্থী সিঙ্ক</span>) চাপুন। বিষয় ও পূর্ণমান অটো বসাতে <span class="result-guide-code">বিষয়সমূহ...</span> খুলে <span class="result-guide-code">পাঠ্যক্রম থেকে বিষয় সেট করুন</span> ব্যবহার করুন।</p>
-                        </div>
-                    </div>
-                    <div class="result-guide-item">
-                        <span class="result-guide-num">৩</span>
-                        <div class="result-guide-body">
-                            <h3>নম্বর এন্ট্রি, অনুপস্থিত (AB) ও ৪র্থ বিষয়</h3>
-                            <p>বিষয়ের ঘরে বাংলা বা ইংরেজিতে প্রাপ্ত নম্বর লিখুন; পরীক্ষার্থী অনুপস্থিত থাকলে <span class="result-guide-code">AB</span> লিখুন। ৪র্থ বিষয় নির্ধারিত থাকলে টিক রাখুন — মোট নম্বর, GPA, গ্রেড ও মেধাক্রম স্বয়ংক্রিয়ভাবে হিসাব হবে।</p>
-                        </div>
-                    </div>
-                    <div class="result-guide-item">
-                        <span class="result-guide-num">৪</span>
-                        <div class="result-guide-body">
-                            <h3>দ্রুত নম্বর এন্ট্রি বা Excel ইমপোর্ট</h3>
-                            <p>একসাথে একটি বিষয়ের নম্বর দ্রুত বসাতে <span class="result-guide-code">দ্রুত নম্বর এন্ট্রি</span> ভিউ বেছে নিন। চাইলে আগে তৈরি করা ফাইল <span class="result-guide-code">ঐচ্ছিক: Excel / CSV ইমপোর্ট</span> অংশ থেকে আপলোড করতে পারবেন।</p>
-                        </div>
-                    </div>
-                    <div class="result-guide-item">
-                        <span class="result-guide-num">৫</span>
-                        <div class="result-guide-body">
-                            <h3>সংরক্ষণ ও ওয়েবসাইটে প্রকাশ</h3>
-                            <p>নম্বর বসানো শেষে অবশ্যই <span class="result-guide-code">ফলাফল সংরক্ষণ</span> বাটনে ক্লিক করুন। শিক্ষার্থী ও অভিভাবকদের জন্য ফলাফল ও মেধা তালিকা দৃশ্যমান করতে <span class="result-guide-code">প্রকাশ</span> স্টেটাস চালু রাখুন।</p>
-                        </div>
-                    </div>
-                </div>
-            </details>
 
             <div class="exam-context-bar" aria-label="সাল, পরীক্ষার ধরন ও প্রকাশ নিয়ন্ত্রণ">
                 <div class="field">
@@ -2489,7 +2394,7 @@
             <!-- Class-wise In-App Sheet Selector Bar -->
             <div class="class-sheet-bar-wrap">
                 <div class="class-sheet-bar-head">
-                    <span><i class="fas fa-layer-group" aria-hidden="true"></i> শ্রেণি নির্বাচন করে সরাসরি শিট খুলুন (নির্ধারিত সক্রিয় শ্রেণিসমূহ)</span>
+                    <span><i class="fas fa-layer-group" aria-hidden="true"></i> শ্রেণি নির্বাচন করুন</span>
                     <span id="examArchiveSummary"></span>
                 </div>
                 <div class="class-sheet-bar" id="classSheetTabsBar" role="tablist" aria-label="শ্রেণি ভিত্তিক রেজাল্ট শিট"></div>
@@ -2497,8 +2402,7 @@
 
             <div class="exam-archive-wrap" id="examArchiveWrap">
                 <div class="exam-archive-head">
-                    <span><i class="fas fa-history" aria-hidden="true"></i> সংরক্ষিত পরীক্ষা ও আর্কাইভ (১-ক্লিকে সুইচ করুন)</span>
-                    <span style="font-size:0.78rem; color:var(--muted);">যেকোনো সাল বা পরীক্ষার ফলাফল এখান থেকে দেখতে পারবেন</span>
+                    <span><i class="fas fa-history" aria-hidden="true"></i> সংরক্ষিত পরীক্ষা</span>
                 </div>
                 <div class="exam-archive-pills" id="examArchivePills"></div>
                 <div class="uploaded-cls-strip" id="uploadedClassesStrip"></div>
@@ -2544,7 +2448,7 @@
                         <div class="upload-zone-icon"><i class="fas fa-file-excel" aria-hidden="true"></i></div>
                         <div>
                             <div id="unifiedUploadTargetTitle" style="font-weight: 700; font-size: 0.94rem; color: var(--brand);">Excel / CSV ইমপোর্ট</div>
-                            <div id="unifiedUploadTargetSub" style="font-size: 0.82rem; color: var(--muted);">চাইলে বাইরে তৈরি করা Excel বা CSV ফাইল টেনে আনুন অথবা বাটনে ক্লিক করুন।</div>
+                            <div id="unifiedUploadTargetSub" style="font-size: 0.82rem; color: var(--muted);">.xlsx, .xls, .csv</div>
                         </div>
                     </div>
                     <div class="btn-group">
@@ -2633,7 +2537,6 @@
             <div class="card-head">
                 <div>
                     <h2 class="card-title"><i class="fas fa-folder-open" aria-hidden="true"></i> সকল ডকুমেন্টস Excel আপলোড ও সংরক্ষণ</h2>
-                    <p class="card-sub">প্রশংসা পত্র ও প্রত্যায়ন পত্রের তথ্য Excel-এ আপলোড করুন, শ্রেণি অনুযায়ী দেখুন এবং সরাসরি A4 ডকুমেন্ট তৈরি করুন।</p>
                 </div>
                 <div class="btn-group">
                     <span id="documentsDirtyNote" class="dirty-note"><i class="fas fa-circle" style="font-size:0.5rem;" aria-hidden="true"></i> অসংরক্ষিত পরিবর্তন</span>
@@ -2648,7 +2551,7 @@
                     <div class="upload-zone-icon"><i class="fas fa-folder-plus" aria-hidden="true"></i></div>
                     <div>
                         <div style="font-weight: 700; font-size: 0.96rem;">সকল ডকুমেন্টস Excel ফাইল আপলোড করুন</div>
-                        <div style="font-size: 0.82rem; color: var(--muted);">এখানে ফাইল টেনে আনুন অথবা বাটনে ক্লিক করে নির্বাচন করুন (.xlsx, .xls, .csv)।</div>
+                        <div style="font-size: 0.82rem; color: var(--muted);">.xlsx, .xls, .csv</div>
                     </div>
                 </div>
                 <div class="btn-group">
@@ -2798,8 +2701,7 @@
                 <div class="card no-print">
                     <div class="card-head" style="margin-bottom: 10px; padding-bottom: 10px;">
                         <div>
-                            <h3 class="card-title"><i class="fas fa-file-invoice" aria-hidden="true"></i> A4 প্রিভিউ ও প্রিন্ট (একই সুতোয় গাঁথা ডকুমেন্ট)</h3>
-                            <p class="card-sub">একজন শিক্ষার্থী নির্বাচন করে নিচের যেকোনো ডকুমেন্টে ক্লিক করলে সাথে সাথেই প্রিভিউ ও প্রিন্ট প্রস্তুত হবে।</p>
+                            <h3 class="card-title"><i class="fas fa-file-invoice" aria-hidden="true"></i> A4 প্রিভিউ ও প্রিন্ট</h3>
                         </div>
                         <div class="btn-group">
                             <% if (hideTabs && initialTab !== 'docstudio') { %>
@@ -2837,7 +2739,6 @@
         <div class="card-head" style="margin-bottom:14px; padding-bottom:10px;">
             <div>
                 <h3 id="backupModalTitle" class="card-title"><i class="fas fa-database" aria-hidden="true"></i> রেজাল্ট ও তথ্য ব্যাকআপ ও রিস্টোর</h3>
-                <p class="card-sub">সকল শ্রেণির রেজাল্ট শিট ও শিক্ষার্থীর তথ্য অ্যাপের সার্ভারে স্ন্যাপশট হিসেবে অথবা ডিভাইসে ফাইল হিসেবে সংরক্ষণ করুন।</p>
             </div>
             <button type="button" class="btn btn-outline btn-sm" onclick="closeBackupModal()" aria-label="বন্ধ করুন">&times; বন্ধ</button>
         </div>
