@@ -276,6 +276,265 @@ export function resolveCurriculumSubjectMatch(portal, classId = '', subjectLabel
   return null;
 }
 
+export const CLUB_CATEGORIES = [
+  'স্বাস্থ্য ও স্কাউট সংগঠন',
+  'সাহিত্য, ডিবেট ও বিজ্ঞান ক্লাব',
+  'ইসলামিক সাংস্কৃতিক ও ক্বিরাত সংগঠন',
+  'ক্রীড়া ও শারীরিক শিক্ষা ক্লাব',
+];
+
+export const CLUB_LEVELS = [
+  'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+  'মাধ্যমিক',
+  'উচ্চ মাধ্যমিক',
+];
+
+export function createDefaultCoCurricularClubs() {
+  return [
+    {
+      id: 'club_khude_doctor',
+      name: 'ক্ষুদে ডাক্তার দল',
+      category: 'স্বাস্থ্য ও স্কাউট সংগঠন',
+      level: 'মাধ্যমিক',
+      govtDirective: 'স্বাস্থ্য অধিদপ্তর ও মাউশি নির্দেশিত',
+      advisorTeacher: 'সহকারী শিক্ষক (বিজ্ঞান ও স্বাস্থ্য)',
+      studentLeader: 'শ্রেণি প্রতিনিধি দলনেতা',
+      schedule: 'প্রতি সপ্তাহে স্বাস্থ্য পর্যবেক্ষণ · বৃহস্পতিবার',
+      memberCount: 24,
+      highlights: 'প্রাথমিক স্বাস্থ্য পরীক্ষা, ওজন ও উচ্চতা পরিমাপ, কৃমিনাশক ও ভিটামিন-এ সহায়তা, ফার্স্ট এইড ও পরিচ্ছন্নতা',
+      activities: 'সরকার নির্দেশিত ক্ষুদে ডাক্তার কার্যক্রমের আওতায় শিক্ষার্থীদের নিয়মিত স্বাস্থ্য সচেতনতা, প্রাথমিক চিকিৎসা বক্স পরিচালনা, নিরাপদ পানি ও স্যানিটেশন পর্যবেক্ষণ।',
+      icon: 'first-aid',
+      tone: 'ic-rose',
+      active: true,
+      order: 1,
+    },
+    {
+      id: 'club_bd_scouts',
+      name: 'বাংলাদেশ স্কাউটস (বয়েজ ও রোভার স্কাউট)',
+      category: 'স্বাস্থ্য ও স্কাউট সংগঠন',
+      level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+      govtDirective: 'বাংলাদেশ স্কাউটস ও শিক্ষা বোর্ড নির্দেশিত',
+      advisorTeacher: 'স্কাউট ইউনিট লিডার / রোভার লিডার',
+      studentLeader: 'সিনিয়র পেট্রোল ও রোভার মেট',
+      schedule: 'প্রতি বৃহস্পতিবার · দুপুর ১:৩০টা',
+      memberCount: 36,
+      highlights: 'বয়েজ স্কাউট, রোভার স্কাউট, শৃঙ্খলা ও প্যারেড, ক্যাম্পিং, সমাজসেবা, দুর্যোগ মোকাবেলা',
+      activities: 'মাধ্যমিক পর্যায়ে বয়েজ স্কাউট ও উচ্চ মাধ্যমিক পর্যায়ে রোভার স্কাউটিংয়ের মাধ্যমে নৈতিক চরিত্র গঠন, শৃঙ্খলা, ক্যাম্পিং, প্রাথমিক উদ্ধার ও জাতীয় দিবস পরিচালনা।',
+      icon: 'scout',
+      tone: 'ic-green',
+      active: true,
+      order: 2,
+    },
+    {
+      id: 'club_girls_guide',
+      name: 'গার্লস গাইড ও রেঞ্জার দল',
+      category: 'স্বাস্থ্য ও স্কাউট সংগঠন',
+      level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+      govtDirective: 'বাংলাদেশ গার্ল গাইডস অ্যাসোসিয়েশন',
+      advisorTeacher: 'মহিলা গাইডার ও সহকারী শিক্ষিকা',
+      studentLeader: 'গাইড ও রেঞ্জার দলনেত্রী',
+      schedule: 'প্রতি বৃহস্পতিবার · দুপুর ১:৩০টা',
+      memberCount: 28,
+      highlights: 'গার্লস গাইড, রেঞ্জার, আত্মরক্ষা ও নেতৃত্ব, হাতের কাজ, স্বাস্থ্য ও পুষ্টি সচেতনতা',
+      activities: 'ছাত্রীদের আত্মবিশ্বাস, শৃঙ্খলা, সামাজিক সচেতনতা ও সেবাধর্মী কার্যক্রমে অংশগ্রহণের জন্য গাইড ও রেঞ্জার ইউনিটের নিয়মিত প্রশিক্ষণ ও ক্যাম্প।',
+      icon: 'special-care',
+      tone: 'ic-teal',
+      active: true,
+      order: 3,
+    },
+    {
+      id: 'club_green_env',
+      name: 'পরিবেশ ও বৃক্ষরোপণ ক্লাব',
+      category: 'স্বাস্থ্য ও স্কাউট সংগঠন',
+      level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+      govtDirective: 'শিক্ষা মন্ত্রণালয় পরিচ্ছন্ন ক্যাম্পাস নির্দেশনা',
+      advisorTeacher: 'সহকারী শিক্ষক (কৃষি ও পরিবেশ)',
+      studentLeader: 'ক্যাম্পাস সবুজায়ন টিম',
+      schedule: 'মাসিক পরিচ্ছন্নতা ও বৃক্ষরোপণ অভিযান',
+      memberCount: 22,
+      highlights: 'বৃক্ষরোপণ, প্লাস্টিকমুক্ত ক্যাম্পাস, বাগান পরিচর্যা, জলবায়ু ও পানি সংরক্ষণ সচেতনতা',
+      activities: 'প্রতিষ্ঠানের আঙিনায় ওষুধি ও ফলদ বৃক্ষরোপণ, বাগান সংরক্ষণ এবং নিয়মিত পরিষ্কার-পরিচ্ছন্নতা কর্মসূচি পরিচালনা।',
+      icon: 'clubs-hub',
+      tone: 'ic-green',
+      active: true,
+      order: 4,
+    },
+    {
+      id: 'club_debate',
+      name: 'ডিবেট ও বক্তৃতা ক্লাব (বিতর্ক সংসদ)',
+      category: 'সাহিত্য, ডিবেট ও বিজ্ঞান ক্লাব',
+      level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+      govtDirective: 'জাতীয় শিক্ষা সপ্তাহ ও বিতর্ক নির্দেশিকা',
+      advisorTeacher: 'প্রভাষক / সহকারী শিক্ষক (বাংলা ও ইংরেজি)',
+      studentLeader: 'স্পিকার ও বিতর্ক সম্পাদক',
+      schedule: 'প্রতি বুধবার · টিফিন ও সহশিক্ষা পিরিয়ড',
+      memberCount: 30,
+      highlights: 'সংসদীয় বিতর্ক, উপস্থিত বক্তৃতা, বাংলা ও ইংরেজি ডিবেট, নির্ধারিত বক্তৃতা',
+      activities: 'যুক্তিবাদী মানসিকতা ও বাগ্মিতা বিকাশে বাংলা ও ইংরেজি সংসদীয় বিতর্ক, আন্তঃশ্রেণি বিতর্ক প্রতিযোগিতা ও জাতীয় শিক্ষা সপ্তাহের বক্তৃতা অনুশীলন।',
+      icon: 'debate',
+      tone: 'ic-indigo',
+      active: true,
+      order: 5,
+    },
+    {
+      id: 'club_science_ict',
+      name: 'বিজ্ঞান, গণিত ও আইসিটি ক্লাব',
+      category: 'সাহিত্য, ডিবেট ও বিজ্ঞান ক্লাব',
+      level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+      govtDirective: 'জাতীয় বিজ্ঞান ও প্রযুক্তি মেলা নির্দেশিকা',
+      advisorTeacher: 'প্রভাষক (পদার্থ / তথ্য ও যোগাযোগ প্রযুক্তি)',
+      studentLeader: 'বিজ্ঞান প্রজেক্ট সমন্বয়ক',
+      schedule: 'প্রতি মঙ্গলবার · বিজ্ঞান ল্যাব ও আইসিটি কক্ষ',
+      memberCount: 26,
+      highlights: 'বিজ্ঞান প্রজেক্ট, গণিত অলিম্পিয়াড, ডিজিটাল ও আইসিটি দক্ষতা, দেয়ালিকা প্রকাশ',
+      activities: 'উপজেলা ও জেলা পর্যায়ের বিজ্ঞান মেলায় উদ্ভাবনী প্রজেক্ট উপস্থাপন, গণিত অলিম্পিয়াড ও কম্পিউটার ল্যাবভিত্তিক ব্যবহারিক অনুশীলন।',
+      icon: 'atom',
+      tone: 'ic-blue',
+      active: true,
+      order: 6,
+    },
+    {
+      id: 'club_quran_qirat',
+      name: 'কুরআন তেলাওয়াত ও ক্বিরাত সংসদ',
+      category: 'ইসলামিক সাংস্কৃতিক ও ক্বিরাত সংগঠন',
+      level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+      govtDirective: 'বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড ও জাতীয় শিক্ষা সপ্তাহ',
+      advisorTeacher: 'সিনিয়র কারী ও আরবি প্রভাষক',
+      studentLeader: 'প্রধান ক্বিরাত সম্পাদক',
+      schedule: 'প্রতি সোমবার ও বৃহস্পতিবার · জোহর পর',
+      memberCount: 40,
+      highlights: 'কুরআন তেলাওয়াত, তাজবিদ ও মাখরাজ, হিফজুল কুরআন, শুদ্ধ আযান প্রশিক্ষণ',
+      activities: 'সহীহ তাজবিদসহ কুরআন তেলাওয়াত, ক্বিরাত, আযান এবং উপজেলা ও বিভাগীয় জাতীয় শিক্ষা সপ্তাহ প্রতিযোগিতার নিবিড় প্রস্তুতি।',
+      icon: 'quran-culture',
+      tone: 'ic-green',
+      active: true,
+      order: 7,
+    },
+    {
+      id: 'club_hamd_naat',
+      name: 'হামদ, নাত ও ইসলামী সংগীত ক্লাব',
+      category: 'ইসলামিক সাংস্কৃতিক ও ক্বিরাত সংগঠন',
+      level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+      govtDirective: 'জাতীয় শিক্ষা সপ্তাহ ও সাংস্কৃতিক কার্যক্রম',
+      advisorTeacher: 'সাংস্কৃতিক ও ইসলামিক স্টাডিজ শিক্ষক',
+      studentLeader: 'সাংস্কৃতিক সম্পাদক',
+      schedule: 'প্রতি বুধবার · সহশিক্ষা ও সাংস্কৃতিক আসর',
+      memberCount: 32,
+      highlights: 'হামদ-ই-বারি তাআলা, নাতে রাসূল (সা.), গজল ও ইসলামী সংগীত, কবিতা আবৃত্তি',
+      activities: 'সাপ্তাহিক সাংস্কৃতিক আসরে হামদ, নাত, ইসলামী গজল ও আবৃত্তি অনুশীলন এবং জাতীয় ও ধর্মীয় দিবস উপলক্ষে বিশেষ পরিবেশনা।',
+      icon: 'mosque',
+      tone: 'ic-amber',
+      active: true,
+      order: 8,
+    },
+    {
+      id: 'club_football_cricket',
+      name: 'ফুটবল ও ক্রিকেট একাডেমি দল',
+      category: 'ক্রীড়া ও শারীরিক শিক্ষা ক্লাব',
+      level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+      govtDirective: 'জাতীয় স্কুল, মাদ্রাসা ও কারিগরি ক্রীড়া সমিতি',
+      advisorTeacher: 'শারীরিক শিক্ষা শিক্ষক',
+      studentLeader: 'ফুটবল ও ক্রিকেট অধিনায়ক',
+      schedule: 'প্রতি রবি ও মঙ্গলবার · বিকেল ৪:০০টা (মাদ্রাসা মাঠ)',
+      memberCount: 38,
+      highlights: 'ফুটবল, ক্রিকেট, আন্তঃশ্রেণি টুর্নামেন্ট, শারীরিক ফিটনেস ও টিমওয়ার্ক',
+      activities: 'গ্রীষ্মকালীন ফুটবল ও শীতকালীন ক্রিকেট প্রতিযোগিতার জন্য নিয়মিত অনুশীলন, ম্যাচ আয়োজন ও শৃঙ্খলাবদ্ধ দলীয় ক্রীড়া চর্চা।',
+      icon: 'sports',
+      tone: 'ic-blue',
+      active: true,
+      order: 9,
+    },
+    {
+      id: 'club_athletics_run',
+      name: 'দৌড় ও অ্যাথলেটিক্স দল',
+      category: 'ক্রীড়া ও শারীরিক শিক্ষা ক্লাব',
+      level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+      govtDirective: 'জাতীয় শীতকালীন ও গ্রীষ্মকালীন ক্রীড়া',
+      advisorTeacher: 'শারীরিক শিক্ষা শিক্ষক',
+      studentLeader: 'অ্যাথলেটিক্স দলনেতা',
+      schedule: 'প্রতি সোম ও বৃহস্পতিবার · বিকেল ৪:০০টা',
+      memberCount: 25,
+      highlights: '১০০ মি. ও ২০০ মি. দৌড়, ৪০০ মি. ও রিলে দৌড়, দীর্ঘ লম্ফ, উচ্চ লম্ফ, গোলক নিক্ষেপ',
+      activities: 'বার্ষিক ক্রীড়া প্রতিযোগিতা এবং উপজেলা-জেলা পর্যায়ের অ্যাথলেটিক্স ইভেন্টের জন্য স্প্রিন্ট দৌড়, রিলে ও ফিল্ড ইভেন্টের অনুশীলন।',
+      icon: 'trophy',
+      tone: 'ic-amber',
+      active: true,
+      order: 10,
+    },
+    {
+      id: 'club_swimming',
+      name: 'সাঁতার ও জলক্রীড়া দল',
+      category: 'ক্রীড়া ও শারীরিক শিক্ষা ক্লাব',
+      level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+      govtDirective: 'জাতীয় গ্রীষ্মকালীন ক্রীড়া ও জীবনরক্ষাকারী সাঁতার কর্মসূচি',
+      advisorTeacher: 'শারীরিক শিক্ষা ও ক্রীড়া শিক্ষক',
+      studentLeader: 'সাঁতার দলনেতা',
+      schedule: 'সাপ্তাহিক তত্ত্বাবধানে সাঁতার অনুশীলন সেশন',
+      memberCount: 18,
+      highlights: 'ফ্রি-স্টাইল সাঁতার, ব্যাকস্ট্রোক, দূরপাল্লার সাঁতার, পানিতে নিরাপত্তা ও জীবনরক্ষা কৌশল',
+      activities: 'জাতীয় গ্রীষ্মকালীন ক্রীড়া আসরের সাঁতার ইভেন্ট প্রস্তুতি এবং শিক্ষার্থীদের জীবনরক্ষাকারী নিরাপদ সাঁতার কৌশল প্রশিক্ষণ।',
+      icon: 'swimming',
+      tone: 'ic-teal',
+      active: true,
+      order: 11,
+    },
+  ];
+}
+
+export function normalizeCoCurricularClub(raw, idx = 0) {
+  const allowedCategories = new Set(CLUB_CATEGORIES);
+  const allowedLevels = new Set(CLUB_LEVELS);
+  const allowedIcons = new Set([
+    'first-aid', 'scout', 'special-care', 'clubs-hub', 'debate', 'atom',
+    'quran-culture', 'mosque', 'sports', 'trophy', 'swimming', 'book-open',
+    'users', 'award', 'grad-cap', 'globe',
+  ]);
+  const allowedTones = new Set(['ic-green', 'ic-blue', 'ic-amber', 'ic-teal', 'ic-indigo', 'ic-rose', 'ic-slate']);
+
+  const category = allowedCategories.has(String(raw?.category || '').trim())
+    ? String(raw.category).trim()
+    : CLUB_CATEGORIES[0];
+  const level = allowedLevels.has(String(raw?.level || '').trim())
+    ? String(raw.level).trim()
+    : CLUB_LEVELS[0];
+  const icon = allowedIcons.has(String(raw?.icon || '').trim())
+    ? String(raw.icon).trim()
+    : 'clubs-hub';
+  const tone = allowedTones.has(String(raw?.tone || '').trim())
+    ? String(raw.tone).trim()
+    : 'ic-green';
+  const memberNum = Number(raw?.memberCount);
+  const orderNum = Number(raw?.order);
+
+  return {
+    id: String(raw?.id ?? `club_${idx + 1}`).trim(),
+    name: String(raw?.name ?? '').trim().slice(0, 120),
+    category,
+    level,
+    govtDirective: String(raw?.govtDirective ?? '').trim().slice(0, 140),
+    advisorTeacher: String(raw?.advisorTeacher ?? '').trim().slice(0, 120),
+    studentLeader: String(raw?.studentLeader ?? '').trim().slice(0, 120),
+    schedule: String(raw?.schedule ?? '').trim().slice(0, 140),
+    memberCount: Number.isFinite(memberNum) && memberNum >= 0 && memberNum <= 5000 ? Math.round(memberNum) : 0,
+    highlights: String(raw?.highlights ?? '').trim().slice(0, 260),
+    activities: String(raw?.activities ?? '').trim().slice(0, 800),
+    icon,
+    tone,
+    active: raw?.active !== false,
+    order: Number.isFinite(orderNum) && orderNum > 0 ? Math.round(orderNum) : idx + 1,
+  };
+}
+
+export function getActiveCoCurricularClubs(portal) {
+  const list = Array.isArray(portal?.coCurricularClubs)
+    ? portal.coCurricularClubs
+    : createDefaultCoCurricularClubs();
+  return list
+    .map((item, idx) => normalizeCoCurricularClub(item, idx))
+    .filter((item) => item.active !== false && item.name)
+    .sort((a, b) => a.order - b.order);
+}
+
 function createDefaultPortalStore() {
   return {
     notices: initialNotices.map((n) => ({ ...n })),
@@ -348,6 +607,7 @@ function createDefaultPortalStore() {
     academicClasses: createDefaultAcademicClasses(),
     academicSubjects: createDefaultAcademicSubjects(),
     academicYears: createDefaultAcademicYears(),
+    coCurricularClubs: createDefaultCoCurricularClubs(),
   };
 }
 
@@ -398,6 +658,9 @@ export function loadPortalStore() {
       academicYears: Array.isArray(parsed.academicYears) && parsed.academicYears.length > 0
         ? parsed.academicYears.map((y) => normalizeCurriculumYear(y)).filter(Boolean).sort((a, b) => Number(b.key) - Number(a.key))
         : defaults.academicYears,
+      coCurricularClubs: Array.isArray(parsed.coCurricularClubs)
+        ? parsed.coCurricularClubs.map((cl, idx) => normalizeCoCurricularClub(cl, idx)).filter((cl) => cl.name).sort((a, b) => a.order - b.order)
+        : defaults.coCurricularClubs,
     };
   } catch (err) {
     console.warn('Could not read portal store, resetting defaults:', err.message);

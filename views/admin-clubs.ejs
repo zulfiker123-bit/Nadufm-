@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ক্লাব, স্কাউট, ডিবেট ও সহশিক্ষা ব্যবস্থাপনা - <%= institutionName %></title>
+    <link rel="icon" href="/pwa-192x192.png" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#15803d">
+    <link rel="stylesheet" href="/fonts.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Kalpurush', sans-serif;
+            background: #f6f8f7;
+            color: #0f172a;
+            padding: 18px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+        button, input, select, textarea { font-family: inherit; }
+        :focus-visible { outline: 2px solid #15803d; outline-offset: 2px; }
+
+        .cl-shell { max-width: 1240px; margin: 0 auto; }
+
+        .cl-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .cl-head-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .cl-head-ico {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: linear-gradient(145deg, #14b8a6 0%, #0f766e 58%, #115e59 100%);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            border: 1px solid rgba(255, 255, 255, 0.36);
+            box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), 0 4px 10px rgba(15, 118, 110, 0.24);
+        }
+        .cl-title { font-size: 1.2rem; font-weight: 700; color: #14532d; line-height: 1.25; }
+        .cl-sub { font-size: 0.86rem; color: #475569; margin-top: 2px; }
+
+        .cl-stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+            font-variant-numeric: tabular-nums;
+        }
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.09);
+            border-radius: 12px;
+            padding: 13px 15px;
+        }
+        .stat-label { font-size: 0.82rem; font-weight: 600; color: #475569; display: block; }
+        .stat-val { font-size: 1.48rem; font-weight: 700; color: #0f172a; line-height: 1.2; margin-top: 2px; display: block; }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.09);
+            border-radius: 14px;
+            padding: 18px;
+        }
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .card-head h2 {
+            font-size: 1.03rem;
+            font-weight: 700;
+            color: #14532d;
+        }
+        .card-note { font-size: 0.82rem; color: #64748b; font-weight: 600; }
+
+        .preset-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .preset-btn {
+            min-height: 36px;
+            padding: 0 12px;
+            border-radius: 9px;
+            border: 1px solid rgba(15, 23, 42, 0.14);
+            background: #f8faf9;
+            color: #0f172a;
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.14s ease, background 0.14s ease;
+        }
+        .preset-btn:hover {
+            transform: translateY(-1px);
+            border-color: rgba(21, 128, 61, 0.45);
+            background: #f0fdf4;
+            color: #14532d;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 18px;
+            align-items: start;
+        }
+
+        .field { margin-bottom: 11px; }
+        .field label { display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 4px; }
+        .input, .select, .textarea {
+            width: 100%;
+            min-height: 40px;
+            padding: 0 11px;
+            border: 1px solid rgba(15, 23, 42, 0.15);
+            border-radius: 9px;
+            background: #f8faf9;
+            font-size: 0.9rem;
+            color: #0f172a;
+        }
+        .textarea {
+            min-height: 82px;
+            padding: 9px 11px;
+            resize: vertical;
+            line-height: 1.45;
+        }
+        .input:focus, .select:focus, .textarea:focus {
+            border-color: #15803d;
+            background: #ffffff;
+            outline: none;
+        }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .check-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.88rem;
+            color: #1e293b;
+            cursor: pointer;
+        }
+        .check-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: #15803d; }
+
+        .btn {
+            min-height: 40px;
+            padding: 0 15px;
+            border: 1px solid transparent;
+            border-radius: 9px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+            transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), filter 0.14s ease;
+        }
+        .btn:hover { transform: translateY(-1px); filter: brightness(1.03); }
+        .btn:active { transform: translateY(1px); }
+        .btn-sm { min-height: 33px; padding: 0 11px; font-size: 0.82rem; }
+        .btn-primary { background: #15803d; color: #ffffff; border-color: #14532d; }
+        .btn-secondary { background: #f1f5f9; color: #334155; border-color: rgba(15, 23, 42, 0.14); }
+        .btn-blue { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+        .btn-green { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+        .btn-red { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .toolbar h2 { font-size: 1.03rem; font-weight: 700; color: #14532d; }
+        .filter-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .filter-row .select, .filter-row .input { width: auto; min-height: 36px; height: 36px; font-size: 0.85rem; }
+
+        .club-list { display: grid; font-variant-numeric: tabular-nums; }
+        .club-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 13px;
+            padding: 14px 2px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .club-row:last-child { border-bottom: none; padding-bottom: 4px; }
+
+        .club-ico {
+            position: relative;
+            width: 46px;
+            height: 46px;
+            border-radius: 13px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.36);
+            box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), 0 4px 10px rgba(15, 23, 42, 0.16);
+        }
+        .ic-green { background: linear-gradient(145deg, #22c55e 0%, #15803d 58%, #14532d 100%); color: #ffffff; }
+        .ic-blue { background: linear-gradient(145deg, #3b82f6 0%, #1d4ed8 58%, #1e3a8a 100%); color: #ffffff; }
+        .ic-amber { background: linear-gradient(145deg, #f59e0b 0%, #d97706 58%, #92400e 100%); color: #ffffff; }
+        .ic-slate { background: linear-gradient(145deg, #64748b 0%, #334155 58%, #1e293b 100%); color: #ffffff; }
+        .ic-teal { background: linear-gradient(145deg, #14b8a6 0%, #0f766e 58%, #115e59 100%); color: #ffffff; }
+        .ic-indigo { background: linear-gradient(145deg, #6366f1 0%, #4338ca 58%, #312e81 100%); color: #ffffff; }
+        .ic-rose { background: linear-gradient(145deg, #fb7185 0%, #e11d48 58%, #9f1239 100%); color: #ffffff; }
+
+        .club-body { flex: 1; min-width: 0; }
+        .club-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .club-name { font-size: 0.98rem; font-weight: 700; color: #0f172a; }
+        .club-meta { font-size: 0.82rem; color: #475569; margin-top: 2px; }
+        .club-topics { font-size: 0.83rem; color: #14532d; font-weight: 600; margin-top: 4px; }
+        .club-desc { font-size: 0.88rem; color: #334155; margin-top: 4px; line-height: 1.48; }
+        .club-state { font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+        .club-state.is-on { color: #15803d; }
+        .club-state.is-off { color: #b91c1c; }
+
+        .status-msg {
+            padding: 10px 13px;
+            border-radius: 9px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            margin-bottom: 14px;
+            display: none;
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+        .status-msg.is-err { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+
+        @media (max-width: 980px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .cl-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+    </style>
+</head>
+<body>
+    <div class="cl-shell">
+        <div class="cl-head">
+            <div class="cl-head-title">
+                <span class="cl-head-ico"><%- icon3dSvg('clubs-hub', 'app-3d-icon', 30) %></span>
+                <div>
+                    <h1 class="cl-title">ক্লাব, স্কাউট, ডিবেট ও সহশিক্ষা সংগঠন</h1>
+                    <p class="cl-sub">মাধ্যমিক ও উচ্চ মাধ্যমিক পর্যায়ের সরকার নির্দেশিত ক্লাব, স্কাউট, ক্ষুদে ডাক্তার, ক্রীড়া ও ইসলামিক সাংস্কৃতিক সংগঠন তৈরি ও হোমপেজে প্রকাশ করুন।</p>
+                </div>
+            </div>
+            <a href="/clubs.php" target="_blank" rel="noopener" class="btn btn-blue">হোমপেজ / ওয়েবসাইট পাতা দেখুন</a>
+        </div>
+
+        <div id="statusMsg" class="status-msg" role="status" aria-live="polite"></div>
+
+        <section class="cl-stats" aria-label="সহশিক্ষা সংগঠনের সারসংক্ষেপ">
+            <div class="stat-card">
+                <span class="stat-label">মোট তৈরি সংগঠন</span>
+                <strong id="statTotal" class="stat-val">০</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">হোমপেজে প্রকাশিত (সক্রিয়)</span>
+                <strong id="statActive" class="stat-val" style="color:#15803d;">০</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">মোট সক্রিয় সদস্য শিক্ষার্থী</span>
+                <strong id="statMembers" class="stat-val" style="color:#1d4ed8;">০</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">বিভাগ / ক্যাটাগরি</span>
+                <strong id="statCats" class="stat-val">০</strong>
+            </div>
+        </section>
+
+        <section class="card" style="margin-bottom:16px;">
+            <div class="card-head">
+                <h2>সরকারি ও বোর্ড নির্দেশিত দ্রুত টেমপ্লেট</h2>
+                <span class="card-note">যেকোনো টেমপ্লেটে ক্লিক করে ১-ক্লিকে নতুন ক্লাব ফরমে বসান</span>
+            </div>
+            <div id="presetBar" class="preset-bar"></div>
+        </section>
+
+        <div class="main-grid">
+            <section class="card">
+                <div class="card-head">
+                    <h2 id="formTitle">নতুন ক্লাব বা সংগঠন তৈরি করুন</h2>
+                </div>
+                <form id="clubForm">
+                    <input type="hidden" id="clubId">
+                    <div class="field">
+                        <label for="clubName">ক্লাব / সংগঠনের নাম</label>
+                        <input type="text" id="clubName" class="input" required placeholder="যেমন: ক্ষুদে ডাক্তার দল / ডিবেট ক্লাব">
+                    </div>
+                    <div class="grid-2">
+                        <div class="field">
+                            <label for="clubCategory">বিভাগ / ক্যাটাগরি</label>
+                            <select id="clubCategory" class="select">
+                                <% (categories || []).forEach(function (cat) { %>
+                                    <option value="<%= cat %>"><%= cat %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="clubLevel">শিক্ষাস্তর</label>
+                            <select id="clubLevel" class="select">
+                                <% (levels || []).forEach(function (lvl) { %>
+                                    <option value="<%= lvl %>"><%= lvl %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="clubDirective">সরকারি নির্দেশনা / সংশ্লিষ্ট সংস্থা</label>
+                        <input type="text" id="clubDirective" class="input" placeholder="যেমন: স্বাস্থ্য অধিদপ্তর / বাংলাদেশ স্কাউটস / মাউশি">
+                    </div>
+                    <div class="grid-2">
+                        <div class="field">
+                            <label for="clubTeacher">দায়িত্বপ্রাপ্ত শিক্ষক</label>
+                            <input type="text" id="clubTeacher" class="input" list="teacherSuggestList" placeholder="শিক্ষকের নাম">
+                            <datalist id="teacherSuggestList">
+                                <% (teachers || []).forEach(function (t) { %>
+                                    <option value="<%= t.name %>"><%= t.designation ? (t.name + ' (' + t.designation + ')') : t.name %></option>
+                                <% }); %>
+                            </datalist>
+                        </div>
+                        <div class="field">
+                            <label for="clubLeader">শিক্ষার্থী দলনেতা / ক্যাপ্টেন</label>
+                            <input type="text" id="clubLeader" class="input" placeholder="যেমন: সিনিয়র পেট্রোল লিডার">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="clubSchedule">অনুশীলন ও সভার সময়সূচি</label>
+                        <input type="text" id="clubSchedule" class="input" placeholder="যেমন: প্রতি বৃহস্পতিবার · দুপুর ১:৩০টা">
+                    </div>
+                    <div class="grid-2">
+                        <div class="field">
+                            <label for="clubMembers">সদস্য সংখ্যা</label>
+                            <input type="number" id="clubMembers" class="input" min="0" max="5000" value="25">
+                        </div>
+                        <div class="field">
+                            <label for="clubOrder">তালিকার ক্রম</label>
+                            <input type="number" id="clubOrder" class="input" min="1" max="500" value="1">
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="field">
+                            <label for="clubIcon">৩ডি আইকন নির্বাচন</label>
+                            <select id="clubIcon" class="select">
+                                <option value="first-aid">ক্ষুদে ডাক্তার / চিকিৎসা</option>
+                                <option value="scout">স্কাউট ও কম্পাস</option>
+                                <option value="special-care">গার্লস গাইড / সেবা</option>
+                                <option value="clubs-hub">সবুজ ও সংগঠন পতাকা</option>
+                                <option value="debate">ডিবেট ও মাইক্রোফোন</option>
+                                <option value="atom">বিজ্ঞান ও আইসিটি</option>
+                                <option value="quran-culture">কুরআন তেলাওয়াত ও ক্বিরাত</option>
+                                <option value="mosque">হামদ, নাত ও সংস্কৃতি</option>
+                                <option value="sports">ফুটবল ও ক্রিকেট</option>
+                                <option value="trophy">দৌড় ও অ্যাথলেটিক্স</option>
+                                <option value="swimming">সাঁতার ও জলক্রীড়া</option>
+                                <option value="book-open">সাহিত্য ও দেয়ালিকা</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="clubTone">আইকনের রঙ</label>
+                            <select id="clubTone" class="select">
+                                <option value="ic-green">সবুজ (Emerald)</option>
+                                <option value="ic-blue">নীল (Blue)</option>
+                                <option value="ic-teal">টিল (Teal)</option>
+                                <option value="ic-amber">সোনালি (Amber)</option>
+                                <option value="ic-indigo">ইন্ডিগো (Indigo)</option>
+                                <option value="ic-rose">রোজ (Rose)</option>
+                                <option value="ic-slate">স্লেট (Slate)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="clubHighlights">মূল ইভেন্ট / বিষয়সমূহ (কমা দিয়ে)</label>
+                        <input type="text" id="clubHighlights" class="input" placeholder="যেমন: ফুটবল, ক্রিকেট, দৌড়, সাঁতার বা হামদ, নাত, কুরআন তেলাওয়াত">
+                    </div>
+                    <div class="field">
+                        <label for="clubActivities">বিস্তারিত কার্যক্রম ও বিবরণ</label>
+                        <textarea id="clubActivities" class="textarea" placeholder="ক্লাব বা সংগঠনের লক্ষ্য, সাপ্তাহিক অনুশীলন ও প্রতিযোগিতার বিবরণ লিখুন..."></textarea>
+                    </div>
+                    <div class="field">
+                        <label class="check-row">
+                            <input type="checkbox" id="clubActive" checked>
+                            <span>সক্রিয় রাখুন (হোমপেজ ও ওয়েবসাইটে দেখাবে)</span>
+                        </label>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button type="submit" class="btn btn-primary" style="flex:1;">সংরক্ষণ করুন</button>
+                        <button type="button" id="resetBtn" class="btn btn-secondary" onclick="resetForm()" hidden>বাতিল</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card">
+                <div class="toolbar">
+                    <h2>তৈরিকৃত ক্লাব ও সংগঠন (<span id="listCount">০</span>)</h2>
+                    <div class="filter-row">
+                        <select id="filterCat" class="select" onchange="renderList()">
+                            <option value="">সকল বিভাগ</option>
+                            <% (categories || []).forEach(function (cat) { %>
+                                <option value="<%= cat %>"><%= cat %></option>
+                            <% }); %>
+                        </select>
+                        <select id="filterLevel" class="select" onchange="renderList()">
+                            <option value="">সকল স্তর</option>
+                            <% (levels || []).forEach(function (lvl) { %>
+                                <option value="<%= lvl %>"><%= lvl %></option>
+                            <% }); %>
+                        </select>
+                        <input type="search" id="searchBox" class="input" placeholder="ক্লাব বা বিষয় খুঁজুন..." oninput="renderList()">
+                    </div>
+                </div>
+                <div id="clubsList" class="club-list"></div>
+            </section>
+        </div>
+    </div>
+
+    <div id="iconBank" hidden>
+        <% ['first-aid','scout','special-care','clubs-hub','debate','atom','quran-culture','mosque','sports','trophy','swimming','book-open','users','award','grad-cap','globe'].forEach(function (icKey) { %>
+            <span data-icon-svg="<%= icKey %>"><%- icon3dSvg(icKey, 'app-3d-icon', 26) %></span>
+        <% }); %>
+    </div>
+
+    <script>
+        var STATE = {
+            clubs: <%- JSON.stringify(clubs || []).replace(/</g, '\\u003c') %>,
+            categories: <%- JSON.stringify(categories || []).replace(/</g, '\\u003c') %>,
+            levels: <%- JSON.stringify(levels || []).replace(/</g, '\\u003c') %>
+        };
+
+        var PRESETS = [
+            {
+                name: 'ক্ষুদে ডাক্তার দল',
+                category: 'স্বাস্থ্য ও স্কাউট সংগঠন',
+                level: 'মাধ্যমিক',
+                govtDirective: 'স্বাস্থ্য অধিদপ্তর ও মাউশি নির্দেশিত',
+                schedule: 'প্রতি বৃহস্পতিবার · টিফিন বিরতিতে',
+                memberCount: 24,
+                icon: 'first-aid',
+                tone: 'ic-rose',
+                highlights: 'প্রাথমিক স্বাস্থ্য পরীক্ষা, ফার্স্ট এইড, কৃমিনাশক ও পরিচ্ছন্নতা',
+                activities: 'সরকার নির্দেশিত ক্ষুদে ডাক্তার কার্যক্রমের অধীনে প্রাথমিক চিকিৎসা, স্বাস্থ্য সচেতনতা ও পরিচ্ছন্ন ক্যাম্পাস পরিচালনা।'
+            },
+            {
+                name: 'বাংলাদেশ স্কাউটস (বয়েজ ও রোভার)',
+                category: 'স্বাস্থ্য ও স্কাউট সংগঠন',
+                level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+                govtDirective: 'বাংলাদেশ স্কাউটস ও শিক্ষা বোর্ড',
+                schedule: 'প্রতি বৃহস্পতিবার · দুপুর ১:৩০টা',
+                memberCount: 36,
+                icon: 'scout',
+                tone: 'ic-green',
+                highlights: 'বয়েজ স্কাউট, রোভার স্কাউট, প্যারেড, ক্যাম্পিং ও সমাজসেবা',
+                activities: 'শৃঙ্খলা, নৈতিক নেতৃত্ব, ক্যাম্পিং, দুর্যোগ মোকাবেলা ও সেবামূলক কর্মকাণ্ড পরিচালনা।'
+            },
+            {
+                name: 'ডিবেট ও বক্তৃতা ক্লাব',
+                category: 'সাহিত্য, ডিবেট ও বিজ্ঞান ক্লাব',
+                level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+                govtDirective: 'জাতীয় শিক্ষা সপ্তাহ ও বিতর্ক নির্দেশিকা',
+                schedule: 'প্রতি বুধবার · সহশিক্ষা পিরিয়ড',
+                memberCount: 30,
+                icon: 'debate',
+                tone: 'ic-indigo',
+                highlights: 'সংসদীয় বিতর্ক, উপস্থিত বক্তৃতা, বাংলা ও ইংরেজি ডিবেট',
+                activities: 'আন্তঃশ্রেণি বিতর্ক প্রতিযোগিতা, যুক্তিশীল চিন্তা ও জাতীয় পর্যায়ের বক্তৃতা আসরের প্রস্তুতি।'
+            },
+            {
+                name: 'ফুটবল দল',
+                category: 'ক্রীড়া ও শারীরিক শিক্ষা ক্লাব',
+                level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+                govtDirective: 'জাতীয় স্কুল ও মাদ্রাসা ক্রীড়া সমিতি',
+                schedule: 'প্রতি রবি ও মঙ্গলবার · বিকেল ৪:০০টা',
+                memberCount: 22,
+                icon: 'sports',
+                tone: 'ic-blue',
+                highlights: 'ফুটবল, আন্তঃশ্রেণি ও আন্তঃপ্রতিষ্ঠান টুর্নামেন্ট, ফিটনেস',
+                activities: 'গ্রীষ্মকালীন জাতীয় ফুটবল প্রতিযোগিতার নিয়মিত মাঠ অনুশীলন ও দল গঠন।'
+            },
+            {
+                name: 'ক্রিকেট দল',
+                category: 'ক্রীড়া ও শারীরিক শিক্ষা ক্লাব',
+                level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+                govtDirective: 'জাতীয় স্কুল ও মাদ্রাসা ক্রীড়া সমিতি',
+                schedule: 'প্রতি সোম ও বুধবার · বিকেল ৪:০০টা',
+                memberCount: 20,
+                icon: 'sports',
+                tone: 'ic-teal',
+                highlights: 'ক্রিকেট, ব্যাটিং-বোলিং অনুশীলন, শীতকালীন টুর্নামেন্ট',
+                activities: 'শীতকালীন আন্তঃমাদ্রাসা ও আন্তঃস্কুল ক্রিকেট প্রতিযোগিতার জন্য নিয়মিত নেট ও ম্যাচ অনুশীলন।'
+            },
+            {
+                name: 'দৌড় ও অ্যাথলেটিক্স দল',
+                category: 'ক্রীড়া ও শারীরিক শিক্ষা ক্লাব',
+                level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+                govtDirective: 'জাতীয় অ্যাথলেটিক্স ও ক্রীড়া কর্মসূচি',
+                schedule: 'প্রতি বৃহস্পতি ও শনিবার · বিকেল ৪:০০টা',
+                memberCount: 25,
+                icon: 'trophy',
+                tone: 'ic-amber',
+                highlights: '১০০ মি., ২০০ মি., ৪০০ মি. দৌড়, রিলে ও দীর্ঘ লম্ফ',
+                activities: 'জাতীয় ক্রীড়া প্রতিযোগিতার ট্র্যাক অ্যান্ড ফিল্ড ইভেন্টের প্রস্তুতি ও ফিটনেস অনুশীলন।'
+            },
+            {
+                name: 'সাঁতার ও জলক্রীড়া দল',
+                category: 'ক্রীড়া ও শারীরিক শিক্ষা ক্লাব',
+                level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+                govtDirective: 'জাতীয় গ্রীষ্মকালীন ক্রীড়া ও নিরাপদ সাঁতার',
+                schedule: 'সাপ্তাহিক তত্ত্বাবধানে অনুশীলন সেশন',
+                memberCount: 18,
+                icon: 'swimming',
+                tone: 'ic-blue',
+                highlights: 'ফ্রি-স্টাইল সাঁতার, ব্যাকস্ট্রোক, জীবনরক্ষা কৌশল',
+                activities: 'জীবনরক্ষাকারী সাঁতার দক্ষতা বৃদ্ধি এবং উপজেলা-জেলা সাঁতার প্রতিযোগিতার প্রস্তুতি।'
+            },
+            {
+                name: 'হামদ, নাত ও কুরআন তেলাওয়াত সংসদ',
+                category: 'ইসলামিক সাংস্কৃতিক ও ক্বিরাত সংগঠন',
+                level: 'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+                govtDirective: 'বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড ও জাতীয় শিক্ষা সপ্তাহ',
+                schedule: 'প্রতি সোম ও বৃহস্পতিবার · জোহর পর',
+                memberCount: 40,
+                icon: 'quran-culture',
+                tone: 'ic-green',
+                highlights: 'কুরআন তেলাওয়াত, ক্বিরাত, হামদ, নাত, আযান ও গজল',
+                activities: 'তাজবিদসহ কুরআন তেলাওয়াত, হামদ-ই-বারি তাআলা, নাতে রাসূল (সা.) ও ইসলামী সাংস্কৃতিক চর্চা।'
+            }
+        ];
+
+        var bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+        function bnNum(val) {
+            return String(val == null ? '' : val).replace(/[0-9]/g, function (d) { return bnDigits[Number(d)]; });
+        }
+
+        function esc(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getSvgMarkup(iconKey) {
+            var bank = document.getElementById('iconBank');
+            var holder = bank ? bank.querySelector('[data-icon-svg="' + iconKey + '"]') : null;
+            if (!holder && bank) holder = bank.querySelector('[data-icon-svg="clubs-hub"]');
+            return holder ? holder.innerHTML : '';
+        }
+
+        function showStatus(msg, isErr) {
+            var el = document.getElementById('statusMsg');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.toggle('is-err', Boolean(isErr));
+            el.style.display = 'block';
+            clearTimeout(window.__clMsgTimer);
+            window.__clMsgTimer = setTimeout(function () {
+                el.style.display = 'none';
+            }, 4200);
+        }
+
+        async function apiJson(url, method, body) {
+            var opts = { method: method || 'GET', headers: {} };
+            if (body !== undefined) {
+                opts.headers['Content-Type'] = 'application/json';
+                opts.body = JSON.stringify(body);
+            }
+            var res = await fetch(url, opts);
+            var data = await res.json().catch(function () { return {}; });
+            if (!res.ok) {
+                throw new Error(data.error || 'অনুরোধ সম্পন্ন করা যায়নি।');
+            }
+            return data;
+        }
+
+        function renderPresets() {
+            var bar = document.getElementById('presetBar');
+            if (!bar) return;
+            bar.innerHTML = PRESETS.map(function (p, idx) {
+                return '<button type="button" class="preset-btn" onclick="applyPreset(' + idx + ')">+ ' + esc(p.name) + '</button>';
+            }).join('');
+        }
+
+        function applyPreset(idx) {
+            var p = PRESETS[idx];
+            if (!p) return;
+            document.getElementById('clubId').value = '';
+            document.getElementById('clubName').value = p.name;
+            document.getElementById('clubCategory').value = p.category;
+            document.getElementById('clubLevel').value = p.level;
+            document.getElementById('clubDirective').value = p.govtDirective;
+            document.getElementById('clubSchedule').value = p.schedule;
+            document.getElementById('clubMembers').value = String(p.memberCount || 20);
+            document.getElementById('clubOrder').value = String((STATE.clubs || []).length + 1);
+            document.getElementById('clubIcon').value = p.icon;
+            document.getElementById('clubTone').value = p.tone;
+            document.getElementById('clubHighlights').value = p.highlights;
+            document.getElementById('clubActivities').value = p.activities;
+            document.getElementById('clubActive').checked = true;
+            document.getElementById('formTitle').textContent = 'টেমপ্লেট থেকে নতুন সংগঠন যুক্ত করুন';
+            document.getElementById('resetBtn').hidden = false;
+            document.getElementById('clubName').focus();
+            showStatus('সরকারি টেমপ্লেট ফরমে বসানো হয়েছে। প্রয়োজনমতো পরিবর্তন করে সংরক্ষণ করুন।', false);
+        }
+
+        function renderStats() {
+            var list = Array.isArray(STATE.clubs) ? STATE.clubs : [];
+            var activeList = list.filter(function (c) { return c.active !== false; });
+            var totalMembers = activeList.reduce(function (sum, c) { return sum + (Number(c.memberCount) || 0); }, 0);
+            var catSet = new Set(activeList.map(function (c) { return c.category; }));
+            document.getElementById('statTotal').textContent = bnNum(list.length);
+            document.getElementById('statActive').textContent = bnNum(activeList.length);
+            document.getElementById('statMembers').textContent = bnNum(totalMembers);
+            document.getElementById('statCats').textContent = bnNum(catSet.size);
+        }
+
+        function renderList() {
+            renderStats();
+            var list = Array.isArray(STATE.clubs) ? STATE.clubs : [];
+            var catF = document.getElementById('filterCat').value || '';
+            var lvlF = document.getElementById('filterLevel').value || '';
+            var q = (document.getElementById('searchBox').value || '').trim().toLowerCase();
+
+            var filtered = list.filter(function (c) {
+                if (catF && c.category !== catF) return false;
+                if (lvlF && c.level !== lvlF) return false;
+                if (q && ![c.name, c.category, c.level, c.govtDirective, c.advisorTeacher, c.highlights, c.activities].join(' ').toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            document.getElementById('listCount').textContent = bnNum(filtered.length);
+            var wrap = document.getElementById('clubsList');
+            if (!filtered.length) {
+                wrap.innerHTML = '<p style="color:#64748b; padding:12px 0;">এই ফিল্টারে কোনো ক্লাব বা সংগঠন পাওয়া যায়নি।</p>';
+                return;
+            }
+
+            wrap.innerHTML = filtered.map(function (c) {
+                var metaParts = [
+                    'ক্রম ' + bnNum(c.order),
+                    c.category,
+                    c.level,
+                    c.memberCount ? (bnNum(c.memberCount) + ' জন সদস্য') : '',
+                    c.schedule || '',
+                    c.advisorTeacher ? ('শিক্ষক: ' + c.advisorTeacher) : '',
+                    c.govtDirective || ''
+                ].filter(Boolean);
+
+                return '<div class="club-row">'
+                    + '<span class="club-ico ' + esc(c.tone || 'ic-green') + '">' + getSvgMarkup(c.icon || 'clubs-hub') + '</span>'
+                    + '<div class="club-body">'
+                    + '<div class="club-top">'
+                    + '<div>'
+                    + '<div class="club-name">' + esc(c.name) + '</div>'
+                    + '<div class="club-meta">' + esc(metaParts.join(' · ')) + '</div>'
+                    + '</div>'
+                    + '<span class="club-state ' + (c.active !== false ? 'is-on' : 'is-off') + '">' + (c.active !== false ? 'হোমপেজে প্রকাশিত' : 'গোপন (অপ্রকাশিত)') + '</span>'
+                    + '</div>'
+                    + (c.highlights ? '<div class="club-topics">বিষয়সমূহ: ' + esc(c.highlights) + '</div>' : '')
+                    + (c.activities ? '<div class="club-desc">' + esc(c.activities) + '</div>' : '')
+                    + '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:9px;">'
+                    + '<button type="button" class="btn btn-sm btn-green" onclick="toggleClub(\'' + esc(c.id) + '\')">' + (c.active !== false ? 'অপ্রকাশিত করুন' : 'হোমপেজে চালু করুন') + '</button>'
+                    + '<button type="button" class="btn btn-sm btn-blue" onclick="editClub(\'' + esc(c.id) + '\')">এডিট</button>'
+                    + '<button type="button" class="btn btn-sm btn-red" onclick="deleteClub(\'' + esc(c.id) + '\')">মুছে ফেলুন</button>'
+                    + '</div>'
+                    + '</div>'
+                    + '</div>';
+            }).join('');
+        }
+
+        function editClub(id) {
+            var c = (STATE.clubs || []).find(function (x) { return x.id === id; });
+            if (!c) return;
+            document.getElementById('clubId').value = c.id;
+            document.getElementById('clubName').value = c.name || '';
+            document.getElementById('clubCategory').value = c.category || STATE.categories[0];
+            document.getElementById('clubLevel').value = c.level || STATE.levels[0];
+            document.getElementById('clubDirective').value = c.govtDirective || '';
+            document.getElementById('clubTeacher').value = c.advisorTeacher || '';
+            document.getElementById('clubLeader').value = c.studentLeader || '';
+            document.getElementById('clubSchedule').value = c.schedule || '';
+            document.getElementById('clubMembers').value = String(c.memberCount != null ? c.memberCount : 0);
+            document.getElementById('clubOrder').value = String(c.order || 1);
+            document.getElementById('clubIcon').value = c.icon || 'clubs-hub';
+            document.getElementById('clubTone').value = c.tone || 'ic-green';
+            document.getElementById('clubHighlights').value = c.highlights || '';
+            document.getElementById('clubActivities').value = c.activities || '';
+            document.getElementById('clubActive').checked = c.active !== false;
+            document.getElementById('formTitle').textContent = 'সংগঠনের তথ্য সম্পাদনা করুন';
+            document.getElementById('resetBtn').hidden = false;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetForm() {
+            document.getElementById('clubForm').reset();
+            document.getElementById('clubId').value = '';
+            document.getElementById('clubOrder').value = String((STATE.clubs || []).length + 1);
+            document.getElementById('clubMembers').value = '25';
+            document.getElementById('clubActive').checked = true;
+            document.getElementById('formTitle').textContent = 'নতুন ক্লাব বা সংগঠন তৈরি করুন';
+            document.getElementById('resetBtn').hidden = true;
+        }
+
+        async function toggleClub(id) {
+            try {
+                var data = await apiJson('/api/admin/clubs/' + encodeURIComponent(id) + '/toggle', 'PATCH');
+                STATE.clubs = data.clubs || [];
+                renderList();
+                showStatus('প্রকাশনার অবস্থা হালনাগাদ করা হয়েছে।', false);
+            } catch (err) {
+                showStatus(err.message, true);
+            }
+        }
+
+        async function deleteClub(id) {
+            try {
+                var data = await apiJson('/api/admin/clubs/' + encodeURIComponent(id), 'DELETE');
+                STATE.clubs = data.clubs || [];
+                renderList();
+                showStatus('সংগঠনটি তালিকা থেকে মুছে ফেলা হয়েছে।', false);
+            } catch (err) {
+                showStatus(err.message, true);
+            }
+        }
+
+        document.getElementById('clubForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            try {
+                var data = await apiJson('/api/admin/clubs', 'POST', {
+                    id: document.getElementById('clubId').value || undefined,
+                    name: document.getElementById('clubName').value.trim(),
+                    category: document.getElementById('clubCategory').value,
+                    level: document.getElementById('clubLevel').value,
+                    govtDirective: document.getElementById('clubDirective').value.trim(),
+                    advisorTeacher: document.getElementById('clubTeacher').value.trim(),
+                    studentLeader: document.getElementById('clubLeader').value.trim(),
+                    schedule: document.getElementById('clubSchedule').value.trim(),
+                    memberCount: Number(document.getElementById('clubMembers').value) || 0,
+                    order: Number(document.getElementById('clubOrder').value) || 1,
+                    icon: document.getElementById('clubIcon').value,
+                    tone: document.getElementById('clubTone').value,
+                    highlights: document.getElementById('clubHighlights').value.trim(),
+                    activities: document.getElementById('clubActivities').value.trim(),
+                    active: document.getElementById('clubActive').checked
+                });
+                STATE.clubs = data.clubs || [];
+                resetForm();
+                renderList();
+                showStatus('ক্লাব ও সংগঠনের তথ্য সফলভাবে সংরক্ষণ এবং হোমপেজে প্রকাশিত হয়েছে।', false);
+            } catch (err) {
+                showStatus(err.message, true);
+            }
+        });
+
+        renderPresets();
+        renderList();
+    </script>
+</body>
+</html>

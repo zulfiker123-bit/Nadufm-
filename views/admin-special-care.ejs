@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>স্পেশাল কেয়ার স্টুডেন্ট - <%= institutionName %></title>
+    <link rel="icon" href="/pwa-192x192.png" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#15803d">
+    <link rel="stylesheet" href="/fonts.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Kalpurush', sans-serif;
+            background: #f6f8f7;
+            color: #0f172a;
+            padding: 18px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+        button, input, select, textarea { font-family: inherit; }
+        :focus-visible { outline: 2px solid #15803d; outline-offset: 2px; }
+
+        .sc-shell { max-width: 1240px; margin: 0 auto; }
+
+        .sc-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .sc-head-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .sc-head-ico {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: linear-gradient(145deg, #fb7185 0%, #e11d48 58%, #9f1239 100%);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            border: 1px solid rgba(255, 255, 255, 0.36);
+            box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), 0 4px 10px rgba(159, 18, 57, 0.24);
+        }
+        .sc-title { font-size: 1.2rem; font-weight: 700; color: #14532d; line-height: 1.25; }
+        .sc-sub { font-size: 0.86rem; color: #475569; margin-top: 2px; }
+
+        .sc-stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+            font-variant-numeric: tabular-nums;
+        }
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.09);
+            border-radius: 12px;
+            padding: 13px 15px;
+        }
+        .stat-label { font-size: 0.82rem; font-weight: 600; color: #475569; display: block; }
+        .stat-val { font-size: 1.48rem; font-weight: 700; color: #0f172a; line-height: 1.2; margin-top: 2px; display: block; }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.09);
+            border-radius: 14px;
+            padding: 18px;
+        }
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .card-head h2 {
+            font-size: 1.03rem;
+            font-weight: 700;
+            color: #14532d;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .card-note { font-size: 0.82rem; color: #64748b; font-weight: 600; }
+
+        .suggest-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 10px;
+        }
+        .suggest-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            background: #f8faf9;
+        }
+        .suggest-name { font-weight: 700; font-size: 0.92rem; color: #0f172a; }
+        .suggest-meta { font-size: 0.8rem; color: #475569; margin-top: 2px; }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 390px 1fr;
+            gap: 18px;
+            align-items: start;
+        }
+
+        .field { margin-bottom: 12px; }
+        .field label { display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 4px; }
+        .input, .select, .textarea {
+            width: 100%;
+            min-height: 40px;
+            padding: 0 11px;
+            border: 1px solid rgba(15, 23, 42, 0.15);
+            border-radius: 9px;
+            background: #f8faf9;
+            font-size: 0.9rem;
+            color: #0f172a;
+        }
+        .textarea {
+            min-height: 92px;
+            padding: 9px 11px;
+            resize: vertical;
+            line-height: 1.45;
+        }
+        .input:focus, .select:focus, .textarea:focus {
+            border-color: #15803d;
+            background: #ffffff;
+            outline: none;
+        }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .check-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.88rem;
+            color: #1e293b;
+            cursor: pointer;
+        }
+        .check-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: #15803d; }
+
+        .btn {
+            min-height: 40px;
+            padding: 0 15px;
+            border: 1px solid transparent;
+            border-radius: 9px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+            transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), filter 0.14s ease;
+        }
+        .btn:hover { transform: translateY(-1px); filter: brightness(1.03); }
+        .btn:active { transform: translateY(1px); }
+        .btn-sm { min-height: 33px; padding: 0 11px; font-size: 0.82rem; }
+        .btn-primary { background: #15803d; color: #ffffff; border-color: #14532d; }
+        .btn-secondary { background: #f1f5f9; color: #334155; border-color: rgba(15, 23, 42, 0.14); }
+        .btn-blue { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+        .btn-red { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .toolbar h2 { font-size: 1.03rem; font-weight: 700; color: #14532d; }
+        .filter-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .filter-row .select, .filter-row .input { width: auto; min-height: 36px; height: 36px; font-size: 0.85rem; }
+
+        .item-list { display: grid; gap: 11px; font-variant-numeric: tabular-nums; }
+        .item-card {
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+            padding: 12px 2px 14px 2px;
+        }
+        .item-card:last-child { border-bottom: none; padding-bottom: 4px; }
+        .item-card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .item-card h3 { font-size: 0.98rem; font-weight: 700; color: #0f172a; }
+        .item-meta { font-size: 0.82rem; color: #475569; margin-top: 2px; }
+        .item-body { font-size: 0.9rem; color: #1e293b; margin-top: 7px; line-height: 1.5; }
+
+        .sc-state-txt { font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+        .sc-state-active { color: #be123c; }
+        .sc-state-improving { color: #b45309; }
+        .sc-state-resolved { color: #15803d; }
+
+        .followup-box {
+            margin-top: 9px;
+            padding-left: 11px;
+            border-left: 2px solid rgba(21, 128, 61, 0.28);
+            display: grid;
+            gap: 4px;
+        }
+        .followup-row { font-size: 0.82rem; color: #334155; }
+        .followup-row strong { color: #0f172a; }
+
+        .status-msg {
+            padding: 10px 13px;
+            border-radius: 9px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            margin-bottom: 14px;
+            display: none;
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+        .status-msg.is-err { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+
+        /* Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.48);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 60;
+        }
+        .modal-backdrop[hidden] { display: none; }
+        .modal-dialog {
+            width: 100%;
+            max-width: 470px;
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            border-radius: 14px;
+            padding: 18px;
+        }
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .modal-head h3 { font-size: 1rem; font-weight: 700; color: #14532d; }
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            background: #f8faf9;
+            font-size: 1.1rem;
+            cursor: pointer;
+            color: #334155;
+        }
+
+        /* Print Sheet */
+        #printArea { display: none; }
+
+        @media (max-width: 980px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .sc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media print {
+            body { background: #ffffff; padding: 0; }
+            .sc-shell, .modal-backdrop { display: none !important; }
+            #printArea { display: block !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="sc-shell">
+        <div class="sc-head">
+            <div class="sc-head-title">
+                <span class="sc-head-ico"><%- icon3dSvg('special-care', 'app-3d-icon', 30) %></span>
+                <div>
+                    <h1 class="sc-title">স্পেশাল কেয়ার স্টুডেন্ট পর্যবেক্ষণ</h1>
+                    <p class="sc-sub">দুর্বল, নিয়মিত অনুপস্থিত ও বিশেষ সহায়তা প্রয়োজন এমন শিক্ষার্থীদের নিবিড় তদারকি ও ফলো-আপ ব্যবস্থাপনা।</p>
+                </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-blue" onclick="printSpecialCareReport()">প্রিন্ট রিপোর্ট</button>
+            </div>
+        </div>
+
+        <div id="statusMsg" class="status-msg" role="status" aria-live="polite"></div>
+
+        <section class="sc-stats" aria-label="স্পেশাল কেয়ার সারসংক্ষেপ">
+            <div class="stat-card">
+                <span class="stat-label">মোট তালিকাভুক্ত শিক্ষার্থী</span>
+                <strong id="statTotal" class="stat-val">০</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">জরুরি নিবিড় পর্যবেক্ষণ</span>
+                <strong id="statHigh" class="stat-val" style="color:#be123c;">০</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">উন্নতি হচ্ছে</span>
+                <strong id="statImproving" class="stat-val" style="color:#b45309;">০</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">লক্ষ্য অর্জিত / সম্পন্ন</span>
+                <strong id="statResolved" class="stat-val" style="color:#15803d;">০</strong>
+            </div>
+        </section>
+
+        <section id="suggestCard" class="card" style="margin-bottom:16px;" hidden>
+            <div class="card-head">
+                <h2>ফলাফল থেকে শনাক্তকৃত বিশেষ যত্নযোগ্য শিক্ষার্থী</h2>
+                <span class="card-note">অকৃতকার্য বা নিম্ন GPA প্রাপ্ত শিক্ষার্থীদের ১-ক্লিকে ফরমে বসান</span>
+            </div>
+            <div id="suggestionsWrap" class="suggest-grid"></div>
+        </section>
+
+        <div class="main-grid">
+            <section class="card">
+                <div class="card-head">
+                    <h2 id="formHeading">স্পেশাল কেয়ার শিক্ষার্থী যুক্ত করুন</h2>
+                </div>
+                <form id="specialCareForm">
+                    <input type="hidden" id="scId">
+                    <div class="field">
+                        <label for="scClass">শ্রেণি</label>
+                        <select id="scClass" class="select" required onchange="onClassChange()"></select>
+                    </div>
+                    <div class="field">
+                        <label for="scStudentPicker">তালিকা থেকে শিক্ষার্থী বাছুন (ঐচ্ছিক)</label>
+                        <select id="scStudentPicker" class="select" onchange="pickStudent()">
+                            <option value="">-- শ্রেণি অনুযায়ী শিক্ষার্থী বাছুন --</option>
+                        </select>
+                    </div>
+                    <div class="grid-2">
+                        <div class="field">
+                            <label for="scRoll">রোল নং</label>
+                            <input type="text" id="scRoll" class="input" placeholder="রোল">
+                        </div>
+                        <div class="field">
+                            <label for="scStudentName">শিক্ষার্থীর নাম</label>
+                            <input type="text" id="scStudentName" class="input" required placeholder="শিক্ষার্থীর নাম">
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="field">
+                            <label for="scGuardianMobile">অভিভাবকের মোবাইল</label>
+                            <input type="text" id="scGuardianMobile" class="input" placeholder="017...">
+                        </div>
+                        <div class="field">
+                            <label for="scTargetSubject">লক্ষ্য বিষয় (ঐচ্ছিক)</label>
+                            <select id="scTargetSubject" class="select"></select>
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="field">
+                            <label for="scCareType">বিশেষ যত্নের ধরন</label>
+                            <select id="scCareType" class="select">
+                                <option value="পড়াশোনায় দুর্বলতা">পড়াশোনায় দুর্বলতা</option>
+                                <option value="নিয়মিত অনুপস্থিতি">নিয়মিত অনুপস্থিতি</option>
+                                <option value="বিশেষ মেধা ও বৃত্তি প্রস্তুতি">বিশেষ মেধা ও বৃত্তি প্রস্তুতি</option>
+                                <option value="স্বাস্থ্য ও বিশেষ চাহিদা">স্বাস্থ্য ও বিশেষ চাহিদা</option>
+                                <option value="আচরণ ও মনোযোগ">আচরণ ও মনোযোগ</option>
+                                <option value="আর্থিক ও পারিবারিক সহায়তা">আর্থিক ও পারিবারিক সহায়তা</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="scPriority">গুরুত্বের স্তর</label>
+                            <select id="scPriority" class="select">
+                                <option value="high">জরুরি (নিবিড় যত্ন)</option>
+                                <option value="medium">মধ্যম</option>
+                                <option value="normal">নিয়মিত সহায়তা</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="scStatus">বর্তমান অবস্থা</label>
+                        <select id="scStatus" class="select">
+                            <option value="active">চলমান নিবিড় যত্ন</option>
+                            <option value="improving">উন্নতি হচ্ছে</option>
+                            <option value="resolved">লক্ষ্য অর্জিত / সম্পন্ন</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="scActionPlan">সহায়তা পরিকল্পনা ও করণীয়</label>
+                        <textarea id="scActionPlan" class="textarea" required placeholder="যেমন: সপ্তাহে ২ দিন অতিরিক্ত পাঠদান, ক্লাসে সামনের সারিতে বসা, অভিভাবকের সাথে সাপ্তাহিক ফলো-আপ..."></textarea>
+                    </div>
+                    <div class="field">
+                        <label class="check-row">
+                            <input type="checkbox" id="scGuardianContacted">
+                            <span>অভিভাবকের সাথে যোগাযোগ করা হয়েছে</span>
+                        </label>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button type="submit" class="btn btn-primary" style="flex:1;">তালিকায় সংরক্ষণ করুন</button>
+                        <button type="button" id="scResetBtn" class="btn btn-secondary" onclick="resetForm()" hidden>বাতিল</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card">
+                <div class="toolbar">
+                    <h2>তালিকাভুক্ত শিক্ষার্থী (<span id="listCount">০</span>)</h2>
+                    <div class="filter-row">
+                        <select id="filterStatus" class="select" onchange="renderList()">
+                            <option value="">সকল অবস্থা</option>
+                            <option value="active">চলমান নিবিড় যত্ন</option>
+                            <option value="improving">উন্নতি হচ্ছে</option>
+                            <option value="resolved">লক্ষ্য অর্জিত</option>
+                        </select>
+                        <select id="filterPriority" class="select" onchange="renderList()">
+                            <option value="">সকল গুরুত্ব</option>
+                            <option value="high">জরুরি</option>
+                            <option value="medium">মধ্যম</option>
+                            <option value="normal">নিয়মিত</option>
+                        </select>
+                        <input type="search" id="searchBox" class="input" placeholder="নাম, রোল বা শ্রেণি..." oninput="renderList()">
+                    </div>
+                </div>
+                <div id="specialCareList" class="item-list"></div>
+            </section>
+        </div>
+    </div>
+
+    <div id="followUpModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="fuModalTitle" onclick="if (event.target === this) closeFollowUpModal()">
+        <div class="modal-dialog">
+            <div class="modal-head">
+                <h3 id="fuModalTitle">ফলো-আপ ও অগ্রগতি যুক্ত করুন</h3>
+                <button type="button" class="modal-close" onclick="closeFollowUpModal()" aria-label="বন্ধ করুন">&times;</button>
+            </div>
+            <form id="followUpForm">
+                <input type="hidden" id="fuId">
+                <div id="fuStudentSummary" style="font-size:0.9rem; font-weight:700; color:#14532d; margin-bottom:10px;"></div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="fuDate">তারিখ</label>
+                        <input type="date" id="fuDate" class="input" required>
+                    </div>
+                    <div class="field">
+                        <label for="fuStatus">অবস্থা আপডেট</label>
+                        <select id="fuStatus" class="select">
+                            <option value="active">চলমান নিবিড় যত্ন</option>
+                            <option value="improving">উন্নতি হচ্ছে</option>
+                            <option value="resolved">লক্ষ্য অর্জিত</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="fuNote">অগ্রগতি / ফলো-আপ নোট</label>
+                    <textarea id="fuNote" class="textarea" required placeholder="অতিরিক্ত ক্লাসের ফলাফল, অভিভাবকের মতামত বা উন্নতির বিবরণ লিখুন..."></textarea>
+                </div>
+                <div class="field">
+                    <label class="check-row">
+                        <input type="checkbox" id="fuContacted">
+                        <span>অভিভাবকের সাথে যোগাযোগ হয়েছে</span>
+                    </label>
+                </div>
+                <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeFollowUpModal()">বাতিল</button>
+                    <button type="submit" class="btn btn-primary">ফলো-আপ সংরক্ষণ করুন</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="printArea"></div>
+
+    <script>
+        var STATE = {
+            specialCareStudents: <%- JSON.stringify(specialCareStudents || []).replace(/</g, '\\u003c') %>,
+            specialCareSuggestions: <%- JSON.stringify(specialCareSuggestions || []).replace(/</g, '\\u003c') %>,
+            students: <%- JSON.stringify(students || []).replace(/</g, '\\u003c') %>,
+            academicClasses: <%- JSON.stringify(academicClasses || []).replace(/</g, '\\u003c') %>,
+            academicSubjects: <%- JSON.stringify(academicSubjects || []).replace(/</g, '\\u003c') %>,
+            institutionName: <%- JSON.stringify(institutionName || '').replace(/</g, '\\u003c') %>
+        };
+
+        var bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+        function bnNum(val) {
+            return String(val == null ? '' : val).replace(/[0-9]/g, function (d) { return bnDigits[Number(d)]; });
+        }
+
+        function esc(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function todayIsoLocal() {
+            var d = new Date();
+            var m = String(d.getMonth() + 1).padStart(2, '0');
+            var day = String(d.getDate()).padStart(2, '0');
+            return d.getFullYear() + '-' + m + '-' + day;
+        }
+
+        function showStatus(msg, isErr) {
+            var el = document.getElementById('statusMsg');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.toggle('is-err', Boolean(isErr));
+            el.style.display = 'block';
+            clearTimeout(window.__scMsgTimer);
+            window.__scMsgTimer = setTimeout(function () {
+                el.style.display = 'none';
+            }, 4200);
+        }
+
+        async function apiJson(url, method, body) {
+            var opts = { method: method || 'GET', headers: {} };
+            if (body !== undefined) {
+                opts.headers['Content-Type'] = 'application/json';
+                opts.body = JSON.stringify(body);
+            }
+            var res = await fetch(url, opts);
+            var data = await res.json().catch(function () { return {}; });
+            if (!res.ok) {
+                throw new Error(data.error || 'অনুরোধ সম্পন্ন করা যায়নি।');
+            }
+            return data;
+        }
+
+        function getClassList() {
+            var seen = {};
+            var out = [];
+            (STATE.academicClasses || []).forEach(function (c) {
+                var n = String((c && (c.name || c)) || '').trim();
+                if (n && !seen[n]) {
+                    seen[n] = true;
+                    out.push(n);
+                }
+            });
+            (STATE.students || []).forEach(function (s) {
+                var n = String(s.className || '').trim();
+                if (n && !seen[n]) {
+                    seen[n] = true;
+                    out.push(n);
+                }
+            });
+            return out;
+        }
+
+        function populateClassSelect(selectedVal) {
+            var sel = document.getElementById('scClass');
+            if (!sel) return;
+            var classes = getClassList();
+            sel.innerHTML = '<option value="">-- শ্রেণি বাছুন --</option>'
+                + classes.map(function (c) {
+                    return '<option value="' + esc(c) + '">' + esc(c) + '</option>';
+                }).join('');
+            if (selectedVal) {
+                if (!classes.includes(selectedVal)) {
+                    var opt = document.createElement('option');
+                    opt.value = selectedVal;
+                    opt.textContent = selectedVal;
+                    sel.appendChild(opt);
+                }
+                sel.value = selectedVal;
+            } else if (classes.length === 1) {
+                sel.value = classes[0];
+            }
+        }
+
+        function syncStudentPicker() {
+            var clsName = (document.getElementById('scClass').value || '').trim().toLowerCase();
+            var picker = document.getElementById('scStudentPicker');
+            if (!picker) return;
+            var matches = (STATE.students || []).filter(function (s) {
+                return clsName && String(s.className || '').trim().toLowerCase() === clsName;
+            });
+            picker.innerHTML = '<option value="">-- শ্রেণি অনুযায়ী শিক্ষার্থী বাছুন --</option>'
+                + matches.map(function (s) {
+                    var label = (s.roll ? ('রোল ' + bnNum(s.roll) + ' · ') : '') + (s.name || '');
+                    return '<option value="' + esc(JSON.stringify({ roll: s.roll || '', name: s.name || '', mobile: s.mobile || '' })) + '">' + esc(label) + '</option>';
+                }).join('');
+        }
+
+        function pickStudent() {
+            var picker = document.getElementById('scStudentPicker');
+            if (!picker || !picker.value) return;
+            try {
+                var parsed = JSON.parse(picker.value);
+                document.getElementById('scRoll').value = parsed.roll || '';
+                document.getElementById('scStudentName').value = parsed.name || '';
+                if (parsed.mobile) document.getElementById('scGuardianMobile').value = parsed.mobile;
+            } catch (_) {}
+        }
+
+        function syncSubjectSelect(selectedSub) {
+            var clsName = (document.getElementById('scClass').value || '').trim().toLowerCase();
+            var sel = document.getElementById('scTargetSubject');
+            if (!sel) return;
+            var clsObj = (STATE.academicClasses || []).find(function (c) {
+                return String(c.name || '').trim().toLowerCase() === clsName || String(c.id || '').trim().toLowerCase() === clsName;
+            });
+            var clsId = clsObj ? String(clsObj.id || '').trim().toLowerCase() : '';
+
+            var subs = (STATE.academicSubjects || []).filter(function (sub) {
+                var targets = Array.isArray(sub.classIds) ? sub.classIds : [];
+                if (!targets.length || !clsName) return true;
+                return targets.some(function (t) {
+                    var tl = String(t || '').trim().toLowerCase();
+                    return tl === clsName || (clsId && tl === clsId);
+                });
+            });
+            if (!subs.length) subs = STATE.academicSubjects || [];
+
+            var names = [];
+            var seen = {};
+            subs.forEach(function (sub) {
+                var n = String((sub && sub.name) || '').trim();
+                if (n && !seen[n]) {
+                    seen[n] = true;
+                    names.push(n);
+                }
+            });
+            if (selectedSub && !seen[selectedSub]) {
+                names.unshift(selectedSub);
+            }
+
+            sel.innerHTML = '<option value="">-- সকল / প্রযোজ্য নয় --</option>'
+                + names.map(function (n) {
+                    return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+                }).join('');
+            if (selectedSub) sel.value = selectedSub;
+        }
+
+        function onClassChange() {
+            syncStudentPicker();
+            syncSubjectSelect('');
+        }
+
+        function renderSuggestions() {
+            var card = document.getElementById('suggestCard');
+            var wrap = document.getElementById('suggestionsWrap');
+            var list = Array.isArray(STATE.specialCareSuggestions) ? STATE.specialCareSuggestions : [];
+            if (!list.length) {
+                card.hidden = true;
+                wrap.innerHTML = '';
+                return;
+            }
+            card.hidden = false;
+            wrap.innerHTML = list.map(function (sg, idx) {
+                return '<div class="suggest-item">'
+                    + '<div style="min-width:0;">'
+                    + '<div class="suggest-name">' + esc(sg.studentName) + (sg.roll ? (' · রোল ' + esc(bnNum(sg.roll))) : '') + '</div>'
+                    + '<div class="suggest-meta">' + esc(sg.className) + ' · ' + esc(sg.reason) + '</div>'
+                    + '</div>'
+                    + '<button type="button" class="btn btn-sm btn-primary" onclick="applySuggestion(' + idx + ')">যুক্ত করুন</button>'
+                    + '</div>';
+            }).join('');
+        }
+
+        function applySuggestion(idx) {
+            var sg = (STATE.specialCareSuggestions || [])[idx];
+            if (!sg) return;
+            document.getElementById('scId').value = '';
+            populateClassSelect(sg.className || '');
+            syncStudentPicker();
+            syncSubjectSelect(sg.targetSubject || '');
+            document.getElementById('scRoll').value = sg.roll || '';
+            document.getElementById('scStudentName').value = sg.studentName || '';
+            document.getElementById('scGuardianMobile').value = sg.guardianMobile || '';
+            document.getElementById('scCareType').value = sg.suggestedCareType || 'পড়াশোনায় দুর্বলতা';
+            document.getElementById('scPriority').value = sg.priority || 'high';
+            document.getElementById('scStatus').value = 'active';
+            document.getElementById('scActionPlan').value = (sg.reason ? (sg.reason + ' — ') : '') + 'অতিরিক্ত পাঠদান, বাড়ির কাজ তদারকি এবং অভিভাবকের সাথে নিয়মিত যোগাযোগ।';
+            document.getElementById('scActionPlan').focus();
+            showStatus('শিক্ষার্থীর তথ্য ফরমে বসানো হয়েছে। এখন সংরক্ষণ করুন।', false);
+        }
+
+        function renderList() {
+            var allList = Array.isArray(STATE.specialCareStudents) ? STATE.specialCareStudents : [];
+            var highCount = allList.filter(function (x) { return x.status !== 'resolved' && x.priority === 'high'; }).length;
+            var improvingCount = allList.filter(function (x) { return x.status === 'improving'; }).length;
+            var resolvedCount = allList.filter(function (x) { return x.status === 'resolved'; }).length;
+
+            document.getElementById('statTotal').textContent = bnNum(allList.length);
+            document.getElementById('statHigh').textContent = bnNum(highCount);
+            document.getElementById('statImproving').textContent = bnNum(improvingCount);
+            document.getElementById('statResolved').textContent = bnNum(resolvedCount);
+
+            var statusFilter = document.getElementById('filterStatus').value || '';
+            var prioFilter = document.getElementById('filterPriority').value || '';
+            var q = (document.getElementById('searchBox').value || '').trim().toLowerCase();
+
+            var filtered = allList.filter(function (sc) {
+                if (statusFilter && sc.status !== statusFilter) return false;
+                if (prioFilter && sc.priority !== prioFilter) return false;
+                if (q && ![sc.studentName, sc.roll, sc.className, sc.careType, sc.targetSubject, sc.actionPlan, sc.teacherName].join(' ').toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            document.getElementById('listCount').textContent = bnNum(filtered.length);
+            var wrap = document.getElementById('specialCareList');
+            if (!filtered.length) {
+                wrap.innerHTML = '<p style="color:#64748b;">এই মুহূর্তে কোনো স্পেশাল কেয়ার শিক্ষার্থী তালিকাভুক্ত নেই।</p>';
+                return;
+            }
+
+            var prioLabel = { high: 'জরুরি নিবিড় যত্ন', medium: 'মধ্যম গুরুত্ব', normal: 'নিয়মিত সহায়তা' };
+            var statusLabel = { active: 'চলমান নিবিড় যত্ন', improving: 'উন্নতি হচ্ছে', resolved: 'লক্ষ্য অর্জিত' };
+            var statusCls = { active: 'sc-state-active', improving: 'sc-state-improving', resolved: 'sc-state-resolved' };
+
+            wrap.innerHTML = filtered.map(function (sc) {
+                var followUps = Array.isArray(sc.followUps) ? sc.followUps : [];
+                var metaParts = [
+                    sc.className,
+                    sc.careType,
+                    prioLabel[sc.priority] || sc.priority,
+                    sc.targetSubject ? ('বিষয়: ' + sc.targetSubject) : '',
+                    sc.guardianMobile ? ('অভিভাবক: ' + sc.guardianMobile + (sc.guardianContacted ? ' (যোগাযোগকৃত)' : '')) : (sc.guardianContacted ? 'অভিভাবকের সাথে কথা হয়েছে' : ''),
+                    sc.teacherName ? ('তত্ত্বাবধায়ক: ' + sc.teacherName) : ''
+                ].filter(Boolean);
+
+                return '<div class="item-card">'
+                    + '<div class="item-card-top">'
+                    + '<div><h3>' + esc(sc.studentName) + (sc.roll ? (' · রোল ' + esc(bnNum(sc.roll))) : '') + '</h3>'
+                    + '<div class="item-meta">' + esc(metaParts.join(' · ')) + '</div></div>'
+                    + '<span class="sc-state-txt ' + (statusCls[sc.status] || '') + '">' + esc(statusLabel[sc.status] || sc.status) + '</span>'
+                    + '</div>'
+                    + '<div class="item-body">' + esc(sc.actionPlan) + '</div>'
+                    + (followUps.length ? (
+                        '<div class="followup-box">'
+                        + followUps.slice(0, 4).map(function (fu) {
+                            return '<div class="followup-row"><strong>' + esc(fu.date) + ' (' + esc(fu.byName || 'শিক্ষক') + '):</strong> ' + esc(fu.note) + '</div>';
+                        }).join('')
+                        + '</div>'
+                    ) : '')
+                    + '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">'
+                    + '<button type="button" class="btn btn-sm btn-primary" onclick="openFollowUpModal(\'' + esc(sc.id) + '\')">ফলো-আপ নোট</button>'
+                    + '<button type="button" class="btn btn-sm btn-blue" onclick="editItem(\'' + esc(sc.id) + '\')">এডিট</button>'
+                    + '<button type="button" class="btn btn-sm btn-red" onclick="deleteItem(\'' + esc(sc.id) + '\')">ডিলিট</button>'
+                    + '</div></div>';
+            }).join('');
+        }
+
+        function editItem(id) {
+            var sc = (STATE.specialCareStudents || []).find(function (x) { return x.id === id; });
+            if (!sc) return;
+            document.getElementById('scId').value = sc.id;
+            populateClassSelect(sc.className || '');
+            syncStudentPicker();
+            syncSubjectSelect(sc.targetSubject || '');
+            document.getElementById('scRoll').value = sc.roll || '';
+            document.getElementById('scStudentName').value = sc.studentName || '';
+            document.getElementById('scGuardianMobile').value = sc.guardianMobile || '';
+            document.getElementById('scCareType').value = sc.careType || 'পড়াশোনায় দুর্বলতা';
+            document.getElementById('scPriority').value = sc.priority || 'high';
+            document.getElementById('scStatus').value = sc.status || 'active';
+            document.getElementById('scActionPlan').value = sc.actionPlan || '';
+            document.getElementById('scGuardianContacted').checked = Boolean(sc.guardianContacted);
+            document.getElementById('formHeading').textContent = 'স্পেশাল কেয়ার তথ্য এডিট করুন';
+            document.getElementById('scResetBtn').hidden = false;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetForm() {
+            document.getElementById('specialCareForm').reset();
+            document.getElementById('scId').value = '';
+            populateClassSelect('');
+            syncStudentPicker();
+            syncSubjectSelect('');
+            document.getElementById('formHeading').textContent = 'স্পেশাল কেয়ার শিক্ষার্থী যুক্ত করুন';
+            document.getElementById('scResetBtn').hidden = true;
+        }
+
+        async function deleteItem(id) {
+            try {
+                var data = await apiJson('/api/admin/special-care/' + encodeURIComponent(id), 'DELETE');
+                STATE.specialCareStudents = data.specialCareStudents || [];
+                STATE.specialCareSuggestions = data.specialCareSuggestions || [];
+                renderSuggestions();
+                renderList();
+                showStatus('স্পেশাল কেয়ার রেকর্ড মুছে ফেলা হয়েছে।', false);
+            } catch (err) {
+                showStatus(err.message, true);
+            }
+        }
+
+        function openFollowUpModal(id) {
+            var sc = (STATE.specialCareStudents || []).find(function (x) { return x.id === id; });
+            if (!sc) return;
+            document.getElementById('fuId').value = sc.id;
+            document.getElementById('fuStudentSummary').textContent = sc.studentName + (sc.roll ? (' (রোল ' + bnNum(sc.roll) + ')') : '') + ' · ' + sc.className;
+            document.getElementById('fuDate').value = todayIsoLocal();
+            document.getElementById('fuStatus').value = sc.status || 'active';
+            document.getElementById('fuNote').value = '';
+            document.getElementById('fuContacted').checked = Boolean(sc.guardianContacted);
+            document.getElementById('followUpModal').hidden = false;
+        }
+
+        function closeFollowUpModal() {
+            document.getElementById('followUpModal').hidden = true;
+        }
+
+        function printSpecialCareReport() {
+            var list = Array.isArray(STATE.specialCareStudents) ? STATE.specialCareStudents : [];
+            if (!list.length) {
+                showStatus('প্রিন্ট করার মতো কোনো স্পেশাল কেয়ার রেকর্ড নেই।', true);
+                return;
+            }
+            var statusLabel = { active: 'চলমান নিবিড় যত্ন', improving: 'উন্নতি হচ্ছে', resolved: 'লক্ষ্য অর্জিত' };
+            var area = document.getElementById('printArea');
+            area.innerHTML = '<div style="font-family:Nikosh,Kalpurush,sans-serif; padding:12px;">'
+                + '<div style="text-align:center; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:14px;">'
+                + '<h2 style="margin:0; font-size:20px;">' + esc(STATE.institutionName || 'প্রতিষ্ঠানের নাম') + '</h2>'
+                + '<div style="font-size:15px; font-weight:700; margin-top:4px;">স্পেশাল কেয়ার স্টুডেন্ট অগ্রগতি প্রতিবেদন (অ্যাডমিন)</div>'
+                + '<div style="font-size:13px; margin-top:2px;">মোট শিক্ষার্থী: ' + bnNum(list.length) + '</div>'
+                + '</div>'
+                + list.map(function (sc) {
+                    var fu = Array.isArray(sc.followUps) && sc.followUps[0] ? (sc.followUps[0].date + ': ' + sc.followUps[0].note) : '—';
+                    return '<div style="border:1px solid #444; padding:10px; margin-bottom:10px;">'
+                        + '<div style="font-weight:700; font-size:14px;">' + esc(sc.studentName) + (sc.roll ? (' (রোল ' + esc(bnNum(sc.roll)) + ')') : '') + ' — ' + esc(sc.className) + '</div>'
+                        + '<div style="font-size:12px; margin-top:3px;">ধরন: ' + esc(sc.careType) + ' | অবস্থা: ' + esc(statusLabel[sc.status] || sc.status) + (sc.guardianMobile ? (' | অভিভাবক: ' + esc(sc.guardianMobile)) : '') + (sc.teacherName ? (' | তত্ত্বাবধায়ক: ' + esc(sc.teacherName)) : '') + '</div>'
+                        + '<div style="font-size:13px; margin-top:6px;"><strong>পরিকল্পনা:</strong> ' + esc(sc.actionPlan) + '</div>'
+                        + '<div style="font-size:12px; margin-top:4px;"><strong>সর্বশেষ ফলো-আপ:</strong> ' + esc(fu) + '</div>'
+                        + '</div>';
+                }).join('')
+                + '</div>';
+            window.print();
+        }
+
+        document.getElementById('specialCareForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            try {
+                var data = await apiJson('/api/admin/special-care', 'POST', {
+                    id: document.getElementById('scId').value || undefined,
+                    className: document.getElementById('scClass').value.trim(),
+                    roll: document.getElementById('scRoll').value.trim(),
+                    studentName: document.getElementById('scStudentName').value.trim(),
+                    guardianMobile: document.getElementById('scGuardianMobile').value.trim(),
+                    targetSubject: document.getElementById('scTargetSubject').value.trim(),
+                    careType: document.getElementById('scCareType').value,
+                    priority: document.getElementById('scPriority').value,
+                    status: document.getElementById('scStatus').value,
+                    actionPlan: document.getElementById('scActionPlan').value.trim(),
+                    guardianContacted: document.getElementById('scGuardianContacted').checked
+                });
+                STATE.specialCareStudents = data.specialCareStudents || [];
+                STATE.specialCareSuggestions = data.specialCareSuggestions || [];
+                resetForm();
+                renderSuggestions();
+                renderList();
+                showStatus('স্পেশাল কেয়ার শিক্ষার্থীর তথ্য সংরক্ষণ করা হয়েছে।', false);
+            } catch (err) {
+                showStatus(err.message, true);
+            }
+        });
+
+        document.getElementById('followUpForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            try {
+                var id = document.getElementById('fuId').value;
+                var data = await apiJson('/api/admin/special-care/' + encodeURIComponent(id) + '/follow-up', 'POST', {
+                    date: document.getElementById('fuDate').value,
+                    status: document.getElementById('fuStatus').value,
+                    note: document.getElementById('fuNote').value.trim(),
+                    guardianContacted: document.getElementById('fuContacted').checked
+                });
+                STATE.specialCareStudents = data.specialCareStudents || [];
+                closeFollowUpModal();
+                renderList();
+                showStatus('ফলো-আপ অগ্রগতি সংরক্ষণ করা হয়েছে।', false);
+            } catch (err) {
+                showStatus(err.message, true);
+            }
+        });
+
+        populateClassSelect('');
+        syncStudentPicker();
+        syncSubjectSelect('');
+        renderSuggestions();
+        renderList();
+    </script>
+</body>
+</html>

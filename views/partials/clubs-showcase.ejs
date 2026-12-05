@@ -1,0 +1,220 @@
+<%
+    const clubsList = Array.isArray(coCurricularClubs) ? coCurricularClubs : [];
+    const catsList = Array.isArray(clubCategories) ? clubCategories : [
+        'স্বাস্থ্য ও স্কাউট সংগঠন',
+        'সাহিত্য, ডিবেট ও বিজ্ঞান ক্লাব',
+        'ইসলামিক সাংস্কৃতিক ও ক্বিরাত সংগঠন',
+        'ক্রীড়া ও শারীরিক শিক্ষা ক্লাব',
+    ];
+    const levelsList = Array.isArray(clubLevels) ? clubLevels : [
+        'মাধ্যমিক ও উচ্চ মাধ্যমিক',
+        'মাধ্যমিক',
+        'উচ্চ মাধ্যমিক',
+    ];
+    const isFullClubsPage = typeof isClubsPage !== 'undefined' && isClubsPage;
+    const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+    const toBnClubsNum = (val) => String(val == null ? '' : val).replace(/[0-9]/g, (d) => bnDigits[Number(d)]);
+    const shortCatLabel = (cat) => {
+        if (cat.includes('স্বাস্থ্য')) return 'ক্ষুদে ডাক্তার ও স্কাউট';
+        if (cat.includes('ডিবেট')) return 'ডিবেট ও বিজ্ঞান';
+        if (cat.includes('ইসলামিক')) return 'হামদ, নাত ও কুরআন';
+        if (cat.includes('ক্রীড়া')) return 'ফুটবল, ক্রিকেট, দৌড় ও সাঁতার';
+        return cat;
+    };
+%>
+<section class="clubs-showcase" id="coCurricularSection" aria-label="সরকারি নির্দেশিত ক্লাব, স্কাউট, ডিবেট ও সহশিক্ষা কার্যক্রম">
+    <div class="clubs-head">
+        <div class="clubs-title-row">
+            <span class="clubs-head-ico ic-teal"><%- icon3dSvg('clubs-hub', 'app-3d-icon', 28) %></span>
+            <div>
+                <h2 class="clubs-title">ক্লাব, স্কাউট, ডিবেট ও সহশিক্ষা সংগঠন</h2>
+                <p class="clubs-sub">মাধ্যমিক ও উচ্চ মাধ্যমিক পর্যায়ের সরকার নির্দেশিত সহশিক্ষা ও ক্রীড়া কার্যক্রম · মোট <%= toBnClubsNum(clubsList.length) %>টি সক্রিয় সংগঠন</p>
+            </div>
+        </div>
+        <div class="clubs-head-actions">
+            <% if (isFullClubsPage) { %>
+                <button type="button" class="clubs-all-link" onclick="window.print()">প্রিন্ট তালিকা</button>
+                <a href="/index.php" class="clubs-all-link">হোমপেজে ফিরুন</a>
+            <% } else { %>
+                <a href="/clubs.php" class="clubs-all-link">পূর্ণ তালিকা ও সময়সূচি &rarr;</a>
+            <% } %>
+        </div>
+    </div>
+
+    <div class="clubs-toolbar">
+        <div class="app-hub-tabs" role="tablist" aria-label="সংগঠনের বিভাগ নির্বাচন">
+            <button type="button" class="app-hub-tab active" data-club-cat="all" role="tab" aria-selected="true">সব কার্যক্রম</button>
+            <% catsList.forEach(function (cat) { %>
+                <button type="button" class="app-hub-tab" data-club-cat="<%= cat %>" role="tab" aria-selected="false"><%= shortCatLabel(cat) %></button>
+            <% }); %>
+        </div>
+
+        <div class="clubs-filter-group">
+            <select id="clubLevelFilter" class="clubs-level-select" aria-label="শিক্ষাস্তর ফিল্টার">
+                <option value="all">সকল স্তর (মাধ্যমিক ও উচ্চ মাধ্যমিক)</option>
+                <% levelsList.forEach(function (lvl) { %>
+                    <option value="<%= lvl %>"><%= lvl %></option>
+                <% }); %>
+            </select>
+            <div class="app-hub-search-wrap" style="width: 240px;">
+                <%- iconSvg('search', 'app-svg-icon', 16) %>
+                <input type="search" id="clubSearchInput" class="app-hub-search" placeholder="ক্ষুদে ডাক্তার, ফুটবল, হামদ..." aria-label="ক্লাব খুঁজুন">
+            </div>
+        </div>
+    </div>
+
+    <div class="clubs-grid" id="clubsGrid">
+        <% clubsList.forEach(function (club, idx) { %>
+            <button
+                type="button"
+                class="club-card"
+                data-club-idx="<%= idx %>"
+                data-club-cat="<%= club.category %>"
+                data-club-level="<%= club.level %>"
+                data-club-keywords="<%= [club.name, club.category, club.level, club.govtDirective, club.highlights, club.activities, club.advisorTeacher].join(' ').toLowerCase() %>"
+                onclick="openClubDetailModal(<%= idx %>)"
+            >
+                <span class="club-3d-ico <%= club.tone || 'ic-green' %>"><%- icon3dSvg(club.icon || 'clubs-hub', 'app-3d-icon', 28) %></span>
+                <span class="club-card-body">
+                    <span class="club-card-title" style="display:block;"><%= club.name %></span>
+                    <span class="club-card-meta" style="display:block;">
+                        <%= club.level %><% if (club.memberCount) { %> · <%= toBnClubsNum(club.memberCount) %> জন সদস্য<% } %><% if (club.schedule) { %> · <%= club.schedule %><% } %>
+                    </span>
+                    <% if (club.highlights) { %>
+                        <span class="club-card-topics" style="display:block;"><%= club.highlights %></span>
+                    <% } %>
+                    <% if (club.activities) { %>
+                        <span class="club-card-desc"><%= club.activities %></span>
+                    <% } %>
+                </span>
+            </button>
+        <% }); %>
+    </div>
+
+    <p id="clubsEmptyMsg" class="app-hub-empty" style="display:none;">আপনার বাছাইকৃত বিভাগ বা অনুসন্ধানের সাথে মিলে এমন কোনো ক্লাব পাওয়া যায়নি।</p>
+</section>
+
+<div id="clubDetailModal" class="club-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="clubModalTitle" onclick="if (event.target === this) closeClubDetailModal()">
+    <div class="club-modal-dialog">
+        <div class="club-modal-head">
+            <div class="club-modal-title-wrap">
+                <span id="clubModalIconSlot" class="club-3d-ico ic-green"></span>
+                <div>
+                    <h3 id="clubModalTitle"></h3>
+                    <div id="clubModalSub" class="club-modal-sub"></div>
+                </div>
+            </div>
+            <button type="button" class="app-drawer-close" onclick="closeClubDetailModal()" aria-label="বন্ধ করুন">
+                <%- iconSvg('close', 'app-svg-icon', 18) %>
+            </button>
+        </div>
+        <dl id="clubModalMetaDl" class="club-modal-dl"></dl>
+        <p id="clubModalDesc" class="club-modal-desc"></p>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var clubsData = <%- JSON.stringify(clubsList).replace(/</g, '\\u003c') %>;
+        var activeClubCat = 'all';
+        var catBtns = document.querySelectorAll('.app-hub-tab[data-club-cat]');
+        var levelSelect = document.getElementById('clubLevelFilter');
+        var searchInput = document.getElementById('clubSearchInput');
+        var emptyMsg = document.getElementById('clubsEmptyMsg');
+        var bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
+        function toBn(val) {
+            return String(val == null ? '' : val).replace(/[0-9]/g, function (d) { return bnDigits[Number(d)]; });
+        }
+
+        function escHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function filterClubs() {
+            var q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+            var lvl = levelSelect ? levelSelect.value : 'all';
+            var cards = document.querySelectorAll('.club-card[data-club-idx]');
+            var visibleCount = 0;
+
+            cards.forEach(function (card) {
+                var cCat = card.getAttribute('data-club-cat') || '';
+                var cLvl = card.getAttribute('data-club-level') || '';
+                var cKw = card.getAttribute('data-club-keywords') || '';
+                var matchCat = activeClubCat === 'all' || cCat === activeClubCat;
+                var matchLvl = lvl === 'all' || cLvl === lvl || cLvl === 'মাধ্যমিক ও উচ্চ মাধ্যমিক';
+                var matchSearch = !q || cKw.indexOf(q) !== -1;
+                var show = matchCat && matchLvl && matchSearch;
+                card.style.display = show ? 'flex' : 'none';
+                if (show) visibleCount++;
+            });
+
+            if (emptyMsg) {
+                emptyMsg.style.display = visibleCount === 0 ? 'block' : 'none';
+            }
+        }
+
+        catBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                activeClubCat = btn.getAttribute('data-club-cat') || 'all';
+                catBtns.forEach(function (b) {
+                    var isAct = b === btn;
+                    b.classList.toggle('active', isAct);
+                    b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+                });
+                filterClubs();
+            });
+        });
+
+        if (levelSelect) levelSelect.addEventListener('change', filterClubs);
+        if (searchInput) searchInput.addEventListener('input', filterClubs);
+
+        window.openClubDetailModal = function (idx) {
+            var club = clubsData[idx];
+            var modal = document.getElementById('clubDetailModal');
+            if (!club || !modal) return;
+            var card = document.querySelector('.club-card[data-club-idx="' + idx + '"]');
+            var iconEl = document.getElementById('clubModalIconSlot');
+            if (iconEl && card) {
+                var cardIco = card.querySelector('.club-3d-ico');
+                iconEl.className = cardIco ? cardIco.className : ('club-3d-ico ' + (club.tone || 'ic-green'));
+                iconEl.innerHTML = cardIco ? cardIco.innerHTML : '';
+            }
+            document.getElementById('clubModalTitle').textContent = club.name || '';
+            document.getElementById('clubModalSub').textContent = [club.category, club.level].filter(Boolean).join(' · ');
+
+            var rows = [
+                ['সরকারি নির্দেশনা', club.govtDirective || 'প্রতিষ্ঠান ও শিক্ষা বোর্ড অনুমোদিত'],
+                ['দায়িত্বপ্রাপ্ত শিক্ষক', club.advisorTeacher || 'নির্ধারিত শিক্ষক'],
+                ['শিক্ষার্থী দলনেতা', club.studentLeader || 'শ্রেণি প্রতিনিধি'],
+                ['অনুশীলন সময়সূচি', club.schedule || 'সাপ্তাহিক সহশিক্ষা কার্যক্রম'],
+                ['সদস্য সংখ্যা', club.memberCount ? (toBn(club.memberCount) + ' জন শিক্ষার্থী') : 'সকল আগ্রহী শিক্ষার্থী'],
+                ['মূল বিষয় ও ইভেন্ট', club.highlights || '—'],
+            ];
+            document.getElementById('clubModalMetaDl').innerHTML = rows.map(function (r) {
+                return '<div class="club-modal-row"><dt>' + escHtml(r[0]) + '</dt><dd>' + escHtml(r[1]) + '</dd></div>';
+            }).join('');
+            document.getElementById('clubModalDesc').textContent = club.activities || '';
+
+            modal.hidden = false;
+            document.body.style.overflow = 'hidden';
+        };
+
+        window.closeClubDetailModal = function () {
+            var modal = document.getElementById('clubDetailModal');
+            if (modal) modal.hidden = true;
+            document.body.style.overflow = '';
+        };
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                window.closeClubDetailModal();
+            }
+        });
+    })();
+</script>

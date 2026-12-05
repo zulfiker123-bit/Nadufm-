@@ -44,6 +44,10 @@ import {
   buildDynamicClassMap,
   getAcademicSubjectsForClass,
   resolveCurriculumSubjectMatch,
+  CLUB_CATEGORIES,
+  CLUB_LEVELS,
+  normalizeCoCurricularClub,
+  getActiveCoCurricularClubs,
 } from './data/portalStore.js';
 import {
   getUnifiedStudents,
@@ -54,7 +58,7 @@ import {
   normalizeYearKey,
   sanitizeImageUrl,
 } from './data/studentHub.js';
-import { ICONS, iconSvg } from './data/iconSet.js';
+import { ICONS, iconSvg, icon3dSvg } from './data/iconSet.js';
 import {
   getExternalNoticesSnapshot,
   isExternalCacheStale,
@@ -151,6 +155,7 @@ app.use(express.json({ limit: '25mb' }));
 app.use((req, res, next) => {
   res.locals.isEmbedded = req.query.embed === '1' || req.body?.embed === '1';
   res.locals.iconSvg = iconSvg;
+  res.locals.icon3dSvg = icon3dSvg;
   res.locals.ICONS = ICONS;
   res.locals.isAdmin = Boolean(getValidAdminSession(req));
   res.locals.isTeacher = Boolean(getValidTeacherSession(req));
@@ -779,6 +784,9 @@ app.get(['/', '/index.php'], (req, res) => {
     teachers: carouselTeachers,
     gallery: portal.gallery || [],
     galleryIntervalSec: portal.galleryIntervalSec || 12,
+    coCurricularClubs: getActiveCoCurricularClubs(portal),
+    clubCategories: CLUB_CATEGORIES,
+    clubLevels: CLUB_LEVELS,
   });
 });
 
@@ -928,6 +936,7 @@ app.get('/api/offline/bootstrap', (req, res) => {
       registrations: portal.registrations || [],
       studentStats: portal.studentStats || [],
     },
+    coCurricularClubs: getActiveCoCurricularClubs(portal),
   };
 
   if (isAdmin) {
@@ -1296,6 +1305,9 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
   const activeSubjectsList = getActiveAcademicSubjects(portal);
   const activeClassesCount = activeClassesList.length;
   const activeSubjectsCount = activeSubjectsList.length;
+  const tStore = loadTeacherPortalStore();
+  const specialCareActiveCount = (tStore.specialCareStudents || []).filter((x) => x.status !== 'resolved').length;
+  const coCurricularCount = getActiveCoCurricularClubs(portal).length;
 
   const categories = [
     { id: 'all', label: 'সব ক্যাটাগরি', icon: 'grid-menu' },
@@ -1342,6 +1354,15 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       icon: 'id-badge',
       tone: 'ic-teal',
       src: '/id-card.php?embed=1',
+    },
+    {
+      id: 'special-care',
+      category: 'students',
+      label: 'স্পেশাল কেয়ার স্টুডেন্ট',
+      meta: `${convertToBengali(specialCareActiveCount)} জন নিবিড় তত্ত্বাবধানে`,
+      icon: 'special-care',
+      tone: 'ic-rose',
+      src: '/admin-special-care.php?embed=1',
     },
     {
       id: 'student-stats',
@@ -1405,6 +1426,15 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       icon: 'book-open',
       tone: 'ic-green',
       src: '/admin-curriculum.php?embed=1',
+    },
+    {
+      id: 'clubs',
+      category: 'academic',
+      label: 'ক্লাব, স্কাউট, ডিবেট ও সংগঠন',
+      meta: `${convertToBengali(coCurricularCount)}টি সক্রিয় সংগঠন · হোমপেজে প্রকাশিত`,
+      icon: 'clubs-hub',
+      tone: 'ic-teal',
+      src: '/admin-clubs.php?embed=1',
     },
     {
       id: 'routine',
@@ -3902,6 +3932,12 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
   const studentObservations = (tStore.studentObservations || [])
     .filter((x) => String(x.teacherId) === tid)
     .sort((a, b) => `${b.date || ''} ${b.updatedAt || b.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
+  const specialCareStudents = getVisibleSpecialCareForTeacher(tStore, teacher, account);
+  const specialCareSuggestions = computeSpecialCareSuggestions(excelStore, portal, tStore, {
+    teacher,
+    account,
+    studentsList: students,
+  });
 
   res.setHeader('Cache-Control', 'no-store');
   res.json({
@@ -3926,6 +3962,8 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     attendanceRecords,
     homeworkLogs,
     studentObservations,
+    specialCareStudents,
+    specialCareSuggestions,
   });
 });
 
@@ -4902,6 +4940,531 @@ app.delete('/api/teacher/observations/:id', requireTeacherApi, verifySameOrigin,
     .filter((x) => String(x.teacherId) === tid)
     .sort((a, b2) => `${b2.date || ''} ${b2.updatedAt || b2.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
   res.json({ ok: true, studentObservations });
+});
+
+// Special Care Student Helpers & APIs (Teacher Portal & Admin Panel)
+const ALLOWED_SPECIAL_CARE_TYPES = [
+  'পড়াশোনায় দুর্বলতা',
+  'নিয়মিত অনুপস্থিতি',
+  'বিশেষ মেধা ও বৃত্তি প্রস্তুতি',
+  'স্বাস্থ্য ও বিশেষ চাহিদা',
+  'আচরণ ও মনোযোগ',
+  'আর্থিক ও পারিবারিক সহায়তা',
+];
+const ALLOWED_SPECIAL_CARE_PRIORITIES = ['high', 'medium', 'normal'];
+const ALLOWED_SPECIAL_CARE_STATUSES = ['active', 'improving', 'resolved'];
+
+function sortSpecialCareList(list) {
+  const rankStatus = { active: 0, improving: 1, resolved: 2 };
+  const rankPrio = { high: 0, medium: 1, normal: 2 };
+  return (Array.isArray(list) ? list : [])
+    .slice()
+    .sort((a, b) => {
+      const sDiff = (rankStatus[a.status] ?? 9) - (rankStatus[b.status] ?? 9);
+      if (sDiff !== 0) return sDiff;
+      const pDiff = (rankPrio[a.priority] ?? 9) - (rankPrio[b.priority] ?? 9);
+      if (pDiff !== 0) return pDiff;
+      return String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || ''));
+    });
+}
+
+function canAccessSpecialCareRecord(record, teacher, account) {
+  if (!record || !teacher) return false;
+  if (hasAllSubjectMarksPrivilege(teacher, account)) return true;
+  if (String(record.teacherId) === String(teacher.id)) return true;
+  const assignedClasses = getTeacherAssignedClasses(account);
+  if (assignedClasses.length === 0) return true;
+  const recCls = String(record.className || '').replace(/শ্রেণি|শ্রেণী/g, '').trim().toLowerCase();
+  return assignedClasses.some((c) => {
+    const cc = String(c || '').replace(/শ্রেণি|শ্রেণী/g, '').trim().toLowerCase();
+    return cc && (cc === recCls || recCls.includes(cc) || cc.includes(recCls));
+  });
+}
+
+function getVisibleSpecialCareForTeacher(tStore, teacher, account) {
+  const list = Array.isArray(tStore?.specialCareStudents) ? tStore.specialCareStudents : [];
+  return sortSpecialCareList(list.filter((rec) => canAccessSpecialCareRecord(rec, teacher, account)));
+}
+
+function computeSpecialCareSuggestions(excelStore, portal, tStore, opts = {}) {
+  const teacher = opts.teacher || null;
+  const account = opts.account || null;
+  const studentsList = Array.isArray(opts.studentsList) ? opts.studentsList : getUnifiedStudents(excelStore, portal);
+  const existingKeys = new Set(
+    (tStore?.specialCareStudents || [])
+      .filter((x) => x.status !== 'resolved')
+      .map((x) => `${String(x.className || '').trim().toLowerCase()}__${normalizeRollKey(x.roll || '')}__${String(x.studentName || '').trim().toLowerCase()}`)
+  );
+
+  const studentPhoneMap = new Map();
+  for (const s of studentsList) {
+    const cn = String(s.className || s.class_name || '').trim().toLowerCase();
+    const rk = normalizeRollKey(s.roll || '');
+    if (cn && rk) studentPhoneMap.set(`${cn}__${rk}`, s.mobile || '');
+  }
+
+  const examsMap = (excelStore?.results && excelStore.results.exams) || {};
+  const activeClassMap = buildDynamicClassMap(portal);
+  const out = [];
+  const seen = new Set();
+
+  for (const ex of Object.values(examsMap)) {
+    if (!ex || !Array.isArray(ex.rows) || ex.rows.length === 0) continue;
+    if (ex.classId && Object.keys(activeClassMap).length > 0 && !Object.prototype.hasOwnProperty.call(activeClassMap, String(ex.classId))) {
+      continue;
+    }
+    if (teacher && !isClassAllowedForTeacher(account, ex, teacher)) continue;
+    const className = ex.className || activeClassMap[ex.classId]?.name || '';
+    if (!className) continue;
+    const computed = computeResultSheet(ex, portal);
+    const records = Array.isArray(computed?.records) ? computed.records : [];
+    for (const rec of records) {
+      const gpaNum = Number(rec.gpa);
+      const isFailed = rec.status === 'Failed' || rec.status === 'Promoted';
+      const isLowGpa = Number.isFinite(gpaNum) && gpaNum > 0 && gpaNum < 2.25;
+      const failCount = Number(rec.failCount || 0);
+      if (!isFailed && !isLowGpa) continue;
+
+      const roll = String(rec.roll || '').trim();
+      const studentName = String(rec.name || '').trim();
+      if (!studentName) continue;
+      const key = `${className.trim().toLowerCase()}__${normalizeRollKey(roll)}__${studentName.toLowerCase()}`;
+      if (existingKeys.has(key) || seen.has(key)) continue;
+      seen.add(key);
+
+      const failedSubs = Array.isArray(rec.failedSubjects) ? rec.failedSubjects.slice(0, 3).join(', ') : '';
+      const reasonText = failCount > 0
+        ? `${ex.examName || 'পরীক্ষা'}${ex.year ? ` (${ex.year})` : ''}: ${convertToBengali(failCount)} বিষয়ে অকৃতকার্য${failedSubs ? ` (${failedSubs})` : ''}`
+        : `${ex.examName || 'পরীক্ষা'}${ex.year ? ` (${ex.year})` : ''}: নিম্ন GPA (${convertToBengali(rec.gpa || '০')})`;
+
+      out.push({
+        className,
+        roll,
+        studentName,
+        guardianMobile: studentPhoneMap.get(`${className.trim().toLowerCase()}__${normalizeRollKey(roll)}`) || '',
+        suggestedCareType: 'পড়াশোনায় দুর্বলতা',
+        priority: failCount >= 2 || rec.status === 'Failed' ? 'high' : 'medium',
+        targetSubject: failedSubs || '',
+        reason: reasonText,
+      });
+    }
+  }
+
+  return out.slice(0, 24);
+}
+
+function buildValidatedSpecialCarePayload(rawBody) {
+  const b = rawBody || {};
+  const className = String(b.className || '').trim().slice(0, 60);
+  const roll = String(b.roll || '').trim().slice(0, 40);
+  const studentName = String(b.studentName || '').trim().slice(0, 100);
+  const guardianMobile = String(b.guardianMobile || '').trim().slice(0, 30);
+  const rawType = String(b.careType || ALLOWED_SPECIAL_CARE_TYPES[0]).trim();
+  const careType = ALLOWED_SPECIAL_CARE_TYPES.includes(rawType) ? rawType : ALLOWED_SPECIAL_CARE_TYPES[0];
+  const rawPriority = String(b.priority || 'high').trim();
+  const priority = ALLOWED_SPECIAL_CARE_PRIORITIES.includes(rawPriority) ? rawPriority : 'medium';
+  const rawStatus = String(b.status || 'active').trim();
+  const status = ALLOWED_SPECIAL_CARE_STATUSES.includes(rawStatus) ? rawStatus : 'active';
+  const targetSubject = String(b.targetSubject || '').trim().slice(0, 80);
+  const actionPlan = String(b.actionPlan || '').trim().slice(0, 1000);
+  const guardianContacted = Boolean(b.guardianContacted);
+  return {
+    className,
+    roll,
+    studentName,
+    guardianMobile,
+    careType,
+    priority,
+    status,
+    targetSubject,
+    actionPlan,
+    guardianContacted,
+  };
+}
+
+app.post('/api/teacher/special-care', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const { teacher, account } = req.teacherSession;
+  const tid = String(teacher.id);
+  const payload = buildValidatedSpecialCarePayload(req.body);
+  if (!payload.className || !payload.studentName || !payload.actionPlan) {
+    return res.status(400).json({ error: 'শ্রেণি, শিক্ষার্থীর নাম এবং সহায়তা পরিকল্পনা লিখুন।' });
+  }
+
+  const tStore = loadTeacherPortalStore();
+  if (!Array.isArray(tStore.specialCareStudents)) tStore.specialCareStudents = [];
+  const now = new Date().toISOString();
+  const id = req.body?.id ? String(req.body.id).trim() : '';
+
+  if (id) {
+    const idx = tStore.specialCareStudents.findIndex((x) => String(x.id) === id);
+    if (idx === -1) return res.status(404).json({ error: 'স্পেশাল কেয়ার তথ্য পাওয়া যায়নি।' });
+    const existing = tStore.specialCareStudents[idx];
+    if (String(existing.teacherId) !== tid && !hasAllSubjectMarksPrivilege(teacher, account)) {
+      return res.status(403).json({ error: 'এই রেকর্ড সম্পাদনার অনুমতি কেবল তৈরি-কারী শিক্ষক বা অধ্যক্ষ/উপাধ্যক্ষের।' });
+    }
+    tStore.specialCareStudents[idx] = {
+      ...existing,
+      ...payload,
+      updatedBy: teacher.name || 'শিক্ষক',
+      updatedAt: now,
+    };
+  } else {
+    tStore.specialCareStudents.unshift({
+      id: `sc_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      teacherId: tid,
+      teacherName: teacher.name || 'শিক্ষক',
+      ...payload,
+      followUps: [],
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  saveTeacherPortalStore(tStore);
+  const excelStore = loadExcelStore();
+  const portal = loadPortalStore();
+  res.json({
+    ok: true,
+    specialCareStudents: getVisibleSpecialCareForTeacher(tStore, teacher, account),
+    specialCareSuggestions: computeSpecialCareSuggestions(excelStore, portal, tStore, { teacher, account }),
+  });
+});
+
+app.post('/api/teacher/special-care/:id/follow-up', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const { teacher, account } = req.teacherSession;
+  const id = String(req.params.id || '').trim();
+  const date = String(req.body?.date || new Date().toISOString().slice(0, 10)).trim();
+  const note = String(req.body?.note || '').trim().slice(0, 600);
+  const nextStatusRaw = req.body?.status ? String(req.body.status).trim() : '';
+  const guardianContacted = req.body?.guardianContacted;
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ error: 'সঠিক তারিখ (YYYY-MM-DD) দিন।' });
+  }
+  if (!note) {
+    return res.status(400).json({ error: 'ফলো-আপ অগ্রগতির নোট লিখুন।' });
+  }
+
+  const tStore = loadTeacherPortalStore();
+  if (!Array.isArray(tStore.specialCareStudents)) tStore.specialCareStudents = [];
+  const idx = tStore.specialCareStudents.findIndex((x) => String(x.id) === id);
+  if (idx === -1) return res.status(404).json({ error: 'স্পেশাল কেয়ার তথ্য পাওয়া যায়নি।' });
+  const existing = tStore.specialCareStudents[idx];
+  if (!canAccessSpecialCareRecord(existing, teacher, account)) {
+    return res.status(403).json({ error: 'এই শিক্ষার্থীর ফলো-আপ যোগ করার অনুমতি নেই।' });
+  }
+
+  const followUps = Array.isArray(existing.followUps) ? existing.followUps.slice() : [];
+  followUps.unshift({
+    id: `fu_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+    date,
+    note,
+    byName: teacher.name || 'শিক্ষক',
+    createdAt: new Date().toISOString(),
+  });
+  const nextStatus = ALLOWED_SPECIAL_CARE_STATUSES.includes(nextStatusRaw) ? nextStatusRaw : existing.status;
+
+  tStore.specialCareStudents[idx] = {
+    ...existing,
+    status: nextStatus,
+    guardianContacted: typeof guardianContacted === 'boolean' ? guardianContacted : existing.guardianContacted,
+    lastFollowUpDate: date,
+    followUps: followUps.slice(0, 40),
+    updatedAt: new Date().toISOString(),
+  };
+
+  saveTeacherPortalStore(tStore);
+  res.json({
+    ok: true,
+    specialCareStudents: getVisibleSpecialCareForTeacher(tStore, teacher, account),
+  });
+});
+
+app.delete('/api/teacher/special-care/:id', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const { teacher, account } = req.teacherSession;
+  const tid = String(teacher.id);
+  const id = String(req.params.id || '').trim();
+  const tStore = loadTeacherPortalStore();
+  if (!Array.isArray(tStore.specialCareStudents)) tStore.specialCareStudents = [];
+  const existing = tStore.specialCareStudents.find((x) => String(x.id) === id);
+  if (!existing) return res.status(404).json({ error: 'স্পেশাল কেয়ার তথ্য পাওয়া যায়নি।' });
+  if (String(existing.teacherId) !== tid && !hasAllSubjectMarksPrivilege(teacher, account)) {
+    return res.status(403).json({ error: 'এই রেকর্ড মুছে ফেলার অনুমতি নেই।' });
+  }
+
+  tStore.specialCareStudents = tStore.specialCareStudents.filter((x) => String(x.id) !== id);
+  saveTeacherPortalStore(tStore);
+  const excelStore = loadExcelStore();
+  const portal = loadPortalStore();
+  res.json({
+    ok: true,
+    specialCareStudents: getVisibleSpecialCareForTeacher(tStore, teacher, account),
+    specialCareSuggestions: computeSpecialCareSuggestions(excelStore, portal, tStore, { teacher, account }),
+  });
+});
+
+// Admin Panel Special Care Student Routes & APIs
+app.get(['/admin-special-care', '/admin-special-care.php'], requireAdminPage, (req, res) => {
+  const portal = loadPortalStore();
+  const excelStore = loadExcelStore();
+  const tStore = loadTeacherPortalStore();
+  const students = getUnifiedStudents(excelStore, portal).map((s) => ({
+    name: s.name_bn || s.name_en || '',
+    roll: s.roll || '',
+    className: s.class_name || '',
+    mobile: s.mobile || '',
+  }));
+  const activeClasses = getActiveAcademicClasses(portal);
+  const activeSubjects = getActiveAcademicSubjects(portal);
+  res.render('admin-special-care', {
+    specialCareStudents: sortSpecialCareList(tStore.specialCareStudents || []),
+    specialCareSuggestions: computeSpecialCareSuggestions(excelStore, portal, tStore, { studentsList: students }),
+    students,
+    academicClasses: activeClasses,
+    academicSubjects: activeSubjects,
+  });
+});
+
+app.get('/api/admin/special-care', requireAdminApi, (req, res) => {
+  const portal = loadPortalStore();
+  const excelStore = loadExcelStore();
+  const tStore = loadTeacherPortalStore();
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    ok: true,
+    specialCareStudents: sortSpecialCareList(tStore.specialCareStudents || []),
+    specialCareSuggestions: computeSpecialCareSuggestions(excelStore, portal, tStore),
+  });
+});
+
+app.post('/api/admin/special-care', requireAdminApi, verifySameOrigin, (req, res) => {
+  const payload = buildValidatedSpecialCarePayload(req.body);
+  if (!payload.className || !payload.studentName || !payload.actionPlan) {
+    return res.status(400).json({ error: 'শ্রেণি, শিক্ষার্থীর নাম এবং সহায়তা পরিকল্পনা লিখুন।' });
+  }
+  const tStore = loadTeacherPortalStore();
+  if (!Array.isArray(tStore.specialCareStudents)) tStore.specialCareStudents = [];
+  const now = new Date().toISOString();
+  const id = req.body?.id ? String(req.body.id).trim() : '';
+
+  if (id) {
+    const idx = tStore.specialCareStudents.findIndex((x) => String(x.id) === id);
+    if (idx === -1) return res.status(404).json({ error: 'স্পেশাল কেয়ার তথ্য পাওয়া যায়নি।' });
+    tStore.specialCareStudents[idx] = {
+      ...tStore.specialCareStudents[idx],
+      ...payload,
+      updatedBy: 'অ্যাডমিন প্যানেল',
+      updatedAt: now,
+    };
+  } else {
+    tStore.specialCareStudents.unshift({
+      id: `sc_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      teacherId: 'admin',
+      teacherName: 'অ্যাডমিন প্যানেল',
+      ...payload,
+      followUps: [],
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  saveTeacherPortalStore(tStore);
+  const excelStore = loadExcelStore();
+  const portal = loadPortalStore();
+  res.json({
+    ok: true,
+    specialCareStudents: sortSpecialCareList(tStore.specialCareStudents),
+    specialCareSuggestions: computeSpecialCareSuggestions(excelStore, portal, tStore),
+  });
+});
+
+app.post('/api/admin/special-care/:id/follow-up', requireAdminApi, verifySameOrigin, (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const date = String(req.body?.date || new Date().toISOString().slice(0, 10)).trim();
+  const note = String(req.body?.note || '').trim().slice(0, 600);
+  const nextStatusRaw = req.body?.status ? String(req.body.status).trim() : '';
+  const guardianContacted = req.body?.guardianContacted;
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ error: 'সঠিক তারিখ (YYYY-MM-DD) দিন।' });
+  }
+  if (!note) {
+    return res.status(400).json({ error: 'ফলো-আপ অগ্রগতির নোট লিখুন।' });
+  }
+
+  const tStore = loadTeacherPortalStore();
+  if (!Array.isArray(tStore.specialCareStudents)) tStore.specialCareStudents = [];
+  const idx = tStore.specialCareStudents.findIndex((x) => String(x.id) === id);
+  if (idx === -1) return res.status(404).json({ error: 'স্পেশাল কেয়ার তথ্য পাওয়া যায়নি।' });
+
+  const existing = tStore.specialCareStudents[idx];
+  const followUps = Array.isArray(existing.followUps) ? existing.followUps.slice() : [];
+  followUps.unshift({
+    id: `fu_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+    date,
+    note,
+    byName: 'অ্যাডমিন প্যানেল',
+    createdAt: new Date().toISOString(),
+  });
+  const nextStatus = ALLOWED_SPECIAL_CARE_STATUSES.includes(nextStatusRaw) ? nextStatusRaw : existing.status;
+
+  tStore.specialCareStudents[idx] = {
+    ...existing,
+    status: nextStatus,
+    guardianContacted: typeof guardianContacted === 'boolean' ? guardianContacted : existing.guardianContacted,
+    lastFollowUpDate: date,
+    followUps: followUps.slice(0, 40),
+    updatedAt: new Date().toISOString(),
+  };
+
+  saveTeacherPortalStore(tStore);
+  res.json({
+    ok: true,
+    specialCareStudents: sortSpecialCareList(tStore.specialCareStudents),
+  });
+});
+
+app.delete('/api/admin/special-care/:id', requireAdminApi, verifySameOrigin, (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const tStore = loadTeacherPortalStore();
+  if (!Array.isArray(tStore.specialCareStudents)) tStore.specialCareStudents = [];
+  const exists = tStore.specialCareStudents.some((x) => String(x.id) === id);
+  if (!exists) return res.status(404).json({ error: 'স্পেশাল কেয়ার তথ্য পাওয়া যায়নি।' });
+  tStore.specialCareStudents = tStore.specialCareStudents.filter((x) => String(x.id) !== id);
+  saveTeacherPortalStore(tStore);
+  const excelStore = loadExcelStore();
+  const portal = loadPortalStore();
+  res.json({
+    ok: true,
+    specialCareStudents: sortSpecialCareList(tStore.specialCareStudents),
+    specialCareSuggestions: computeSpecialCareSuggestions(excelStore, portal, tStore),
+  });
+});
+
+// Public & Admin Co-Curricular Clubs, Scouts, Debate & Organizations Routes & APIs
+app.get(['/clubs', '/clubs.php'], (req, res) => {
+  const portal = loadPortalStore();
+  res.render('clubs', {
+    pageTitle: 'ক্লাব, স্কাউট, ডিবেট ও সহশিক্ষা কার্যক্রম - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
+    coCurricularClubs: getActiveCoCurricularClubs(portal),
+    clubCategories: CLUB_CATEGORIES,
+    clubLevels: CLUB_LEVELS,
+  });
+});
+
+app.get('/api/clubs', (req, res) => {
+  const portal = loadPortalStore();
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    ok: true,
+    clubs: getActiveCoCurricularClubs(portal),
+    categories: CLUB_CATEGORIES,
+    levels: CLUB_LEVELS,
+  });
+});
+
+function serializeAdminClubs(portal) {
+  const list = Array.isArray(portal.coCurricularClubs) ? portal.coCurricularClubs : [];
+  return list
+    .map((item, idx) => normalizeCoCurricularClub(item, idx))
+    .filter((item) => item.name)
+    .sort((a, b) => a.order - b.order);
+}
+
+app.get(['/admin-clubs', '/admin-clubs.php'], requireAdminPage, (req, res) => {
+  const portal = loadPortalStore();
+  res.render('admin-clubs', {
+    clubs: serializeAdminClubs(portal),
+    categories: CLUB_CATEGORIES,
+    levels: CLUB_LEVELS,
+    teachers: (portal.teachers || []).map((t) => ({
+      id: t.id || '',
+      name: t.name || '',
+      designation: t.designation || '',
+    })),
+  });
+});
+
+app.get('/api/admin/clubs', requireAdminApi, (req, res) => {
+  const portal = loadPortalStore();
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    ok: true,
+    clubs: serializeAdminClubs(portal),
+  });
+});
+
+app.post('/api/admin/clubs', requireAdminApi, verifySameOrigin, (req, res) => {
+  const portal = loadPortalStore();
+  if (!Array.isArray(portal.coCurricularClubs)) portal.coCurricularClubs = [];
+  const rawBody = req.body || {};
+  const id = rawBody.id ? String(rawBody.id).trim() : '';
+  const name = String(rawBody.name || '').trim().slice(0, 120);
+  if (!name) {
+    return res.status(400).json({ error: 'ক্লাব বা সংগঠনের নাম লিখুন।' });
+  }
+
+  const normalized = normalizeCoCurricularClub(
+    {
+      ...rawBody,
+      id: id || `club_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+      name,
+    },
+    portal.coCurricularClubs.length
+  );
+
+  if (id) {
+    const idx = portal.coCurricularClubs.findIndex((c) => String(c.id) === id);
+    if (idx === -1) {
+      return res.status(404).json({ error: 'ক্লাব বা সংগঠনের তথ্য পাওয়া যায়নি।' });
+    }
+    portal.coCurricularClubs[idx] = normalized;
+  } else {
+    portal.coCurricularClubs.push(normalized);
+  }
+
+  portal.coCurricularClubs = serializeAdminClubs(portal);
+  savePortalStore(portal);
+  res.json({
+    ok: true,
+    clubs: portal.coCurricularClubs,
+  });
+});
+
+app.patch('/api/admin/clubs/:id/toggle', requireAdminApi, verifySameOrigin, (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const portal = loadPortalStore();
+  if (!Array.isArray(portal.coCurricularClubs)) portal.coCurricularClubs = [];
+  const idx = portal.coCurricularClubs.findIndex((c) => String(c.id) === id);
+  if (idx === -1) {
+    return res.status(404).json({ error: 'ক্লাব বা সংগঠনের তথ্য পাওয়া যায়নি।' });
+  }
+  const current = normalizeCoCurricularClub(portal.coCurricularClubs[idx], idx);
+  current.active = !current.active;
+  portal.coCurricularClubs[idx] = current;
+  portal.coCurricularClubs = serializeAdminClubs(portal);
+  savePortalStore(portal);
+  res.json({
+    ok: true,
+    clubs: portal.coCurricularClubs,
+  });
+});
+
+app.delete('/api/admin/clubs/:id', requireAdminApi, verifySameOrigin, (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const portal = loadPortalStore();
+  if (!Array.isArray(portal.coCurricularClubs)) portal.coCurricularClubs = [];
+  const exists = portal.coCurricularClubs.some((c) => String(c.id) === id);
+  if (!exists) {
+    return res.status(404).json({ error: 'ক্লাব বা সংগঠনের তথ্য পাওয়া যায়নি।' });
+  }
+  portal.coCurricularClubs = portal.coCurricularClubs.filter((c) => String(c.id) !== id);
+  portal.coCurricularClubs = serializeAdminClubs(portal);
+  savePortalStore(portal);
+  res.json({
+    ok: true,
+    clubs: portal.coCurricularClubs,
+  });
 });
 
 const server = app.listen(PORT, HOST, () => {

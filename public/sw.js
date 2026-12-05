@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'nadufm-pwa-v24';
+const CACHE_VERSION = 'nadufm-pwa-v26';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const ADMIN_PAGE_CACHE = `${CACHE_VERSION}-admin-pages`;
@@ -52,6 +52,7 @@ const PUBLIC_WARM_PAGES = [
   '/student-search.php',
   '/result.php',
   '/merit-list.php',
+  '/clubs.php',
   '/view_notice.php?offline_shell=1',
 ];
 
@@ -74,6 +75,8 @@ const ADMIN_WARM_PAGES = [
   '/admin-academic.php?embed=1',
   '/admin-curriculum.php?embed=1',
   '/admin-admissions.php?embed=1',
+  '/admin-special-care.php?embed=1',
+  '/admin-clubs.php?embed=1',
   '/accounting_entry.php?embed=1',
   '/accounting_report.php?embed=1',
 ];
@@ -99,6 +102,10 @@ const ADMIN_PATHS = [
   '/admin-curriculum.php',
   '/admin-admissions',
   '/admin-admissions.php',
+  '/admin-special-care',
+  '/admin-special-care.php',
+  '/admin-clubs',
+  '/admin-clubs.php',
   '/accounting_entry',
   '/accounting_entry.php',
   '/accounting_report',
