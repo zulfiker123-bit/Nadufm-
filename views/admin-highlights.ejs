@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ইভেন্ট, বিদায়ী শিক্ষক, কৃতি শিক্ষার্থী ও সম্মাননা ব্যবস্থাপনা - <%= institutionName %></title>
+    <link rel="icon" href="/pwa-192x192.png" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#15803d">
+    <link rel="stylesheet" href="/fonts.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Kalpurush', sans-serif;
+            background: #f6f8f7;
+            color: #0f172a;
+            padding: 18px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+        button, input, select, textarea { font-family: inherit; }
+        :focus-visible { outline: 2px solid #15803d; outline-offset: 2px; }
+
+        .hl-shell { max-width: 1240px; margin: 0 auto; }
+        .hl-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .hl-head-title { display: flex; align-items: center; gap: 12px; }
+        .hl-head-ico {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: linear-gradient(145deg, #f59e0b 0%, #d97706 58%, #92400e 100%);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            border: 1px solid rgba(255, 255, 255, 0.36);
+            box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), 0 4px 10px rgba(180, 83, 9, 0.24);
+        }
+        .hl-title { font-size: 1.2rem; font-weight: 700; color: #14532d; line-height: 1.25; }
+        .hl-sub { font-size: 0.86rem; color: #475569; margin-top: 2px; }
+
+        .hl-stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+            font-variant-numeric: tabular-nums;
+        }
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.09);
+            border-radius: 12px;
+            padding: 13px 15px;
+        }
+        .stat-label { font-size: 0.82rem; font-weight: 600; color: #475569; display: block; }
+        .stat-val { font-size: 1.48rem; font-weight: 700; color: #0f172a; line-height: 1.2; margin-top: 2px; display: block; }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.09);
+            border-radius: 14px;
+            padding: 18px;
+        }
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .card-head h2 { font-size: 1.03rem; font-weight: 700; color: #14532d; }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 390px 1fr;
+            gap: 18px;
+            align-items: start;
+        }
+
+        .field { margin-bottom: 11px; }
+        .field label { display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 4px; }
+        .input, .select, .textarea {
+            width: 100%;
+            min-height: 40px;
+            padding: 0 11px;
+            border: 1px solid rgba(15, 23, 42, 0.15);
+            border-radius: 9px;
+            background: #f8faf9;
+            font-size: 0.9rem;
+            color: #0f172a;
+        }
+        .textarea {
+            min-height: 86px;
+            padding: 9px 11px;
+            resize: vertical;
+            line-height: 1.45;
+        }
+        .input:focus, .select:focus, .textarea:focus {
+            border-color: #15803d;
+            background: #ffffff;
+            outline: none;
+        }
+        .check-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.88rem;
+            color: #1e293b;
+            cursor: pointer;
+        }
+        .check-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: #15803d; }
+
+        .photo-box {
+            border: 1px dashed rgba(15, 23, 42, 0.22);
+            border-radius: 10px;
+            padding: 10px 12px;
+            background: #f8faf9;
+        }
+        .photo-preview-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        .photo-preview-wrap[hidden] { display: none; }
+        .photo-preview-img {
+            width: 60px;
+            height: 60px;
+            border-radius: 9px;
+            object-fit: cover;
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            background: #e2e8f0;
+        }
+
+        .btn {
+            min-height: 40px;
+            padding: 0 15px;
+            border: 1px solid transparent;
+            border-radius: 9px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+            text-decoration: none;
+            transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), filter 0.14s ease;
+        }
+        .btn:hover { transform: translateY(-1px); filter: brightness(1.03); }
+        .btn:active { transform: translateY(1px); }
+        .btn-sm { min-height: 33px; padding: 0 11px; font-size: 0.82rem; }
+        .btn-primary { background: #15803d; color: #ffffff; border-color: #14532d; }
+        .btn-secondary { background: #f1f5f9; color: #334155; border-color: rgba(15, 23, 42, 0.14); }
+        .btn-blue { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+        .btn-green { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+        .btn-red { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .toolbar h2 { font-size: 1.03rem; font-weight: 700; color: #14532d; }
+        .filter-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .filter-row .select, .filter-row .input { width: auto; min-height: 36px; height: 36px; font-size: 0.85rem; }
+
+        .item-list { display: grid; font-variant-numeric: tabular-nums; }
+        .item-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 13px;
+            padding: 14px 2px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .item-row:last-child { border-bottom: none; padding-bottom: 4px; }
+
+        .item-thumb {
+            width: 54px;
+            height: 54px;
+            border-radius: 12px;
+            overflow: hidden;
+            flex-shrink: 0;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            background: #f1f5f9;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .item-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        .item-ico {
+            position: relative;
+            width: 48px;
+            height: 48px;
+            border-radius: 13px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.36);
+            box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), 0 4px 10px rgba(15, 23, 42, 0.16);
+        }
+        .ic-green { background: linear-gradient(145deg, #22c55e 0%, #15803d 58%, #14532d 100%); color: #ffffff; }
+        .ic-blue { background: linear-gradient(145deg, #3b82f6 0%, #1d4ed8 58%, #1e3a8a 100%); color: #ffffff; }
+        .ic-amber { background: linear-gradient(145deg, #f59e0b 0%, #d97706 58%, #92400e 100%); color: #ffffff; }
+        .ic-teal { background: linear-gradient(145deg, #14b8a6 0%, #0f766e 58%, #115e59 100%); color: #ffffff; }
+
+        .item-body { flex: 1; min-width: 0; }
+        .item-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .item-title { font-size: 0.98rem; font-weight: 700; color: #0f172a; }
+        .item-meta { font-size: 0.82rem; color: #475569; margin-top: 2px; }
+        .item-badge-line { font-size: 0.83rem; color: #14532d; font-weight: 600; margin-top: 4px; }
+        .item-desc { font-size: 0.88rem; color: #334155; margin-top: 4px; line-height: 1.48; }
+        .item-state { font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+        .item-state.is-on { color: #15803d; }
+        .item-state.is-off { color: #b91c1c; }
+
+        .status-msg {
+            padding: 10px 13px;
+            border-radius: 9px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            margin-bottom: 14px;
+            display: none;
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+        .status-msg.is-err { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+
+        @media (max-width: 960px) {
+            .hl-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .main-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 560px) {
+            body { padding: 12px; }
+            .hl-stats { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="hl-shell">
+        <div class="hl-head">
+            <div class="hl-head-title">
+                <span class="hl-head-ico"><%- icon3dSvg('trophy', 'app-3d-icon', 28) %></span>
+                <div>
+                    <h1 class="hl-title">ইভেন্ট, বিদায়ী শিক্ষক, কৃতি শিক্ষার্থী ও সম্মাননা</h1>
+                    <p class="hl-sub">হোমপেজ ও সংরক্ষণাগার পাতায় প্রদর্শনের জন্য ৪টি বিভাগের তথ্য ব্যবস্থাপনা</p>
+                </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a href="/highlights.php" target="_blank" rel="noopener" class="btn btn-green btn-sm">হোমপেজ প্রিভিউ ও সংরক্ষণাগার</a>
+            </div>
+        </div>
+
+        <div id="statusMsg" class="status-msg" role="status"></div>
+
+        <div class="hl-stats">
+            <div class="stat-card">
+                <span class="stat-label">মোট প্রকাশিত আইটেম</span>
+                <span class="stat-val" id="statActive">০</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">বিভিন্ন ইভেন্ট সমূহ</span>
+                <span class="stat-val" id="statEvents">০</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">বিদায়ী শিক্ষকবৃন্দ</span>
+                <span class="stat-val" id="statRetired">০</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">কৃতি শিক্ষার্থী ও সম্মাননা</span>
+                <span class="stat-val" id="statMeritAwards">০</span>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <section class="card" aria-label="নতুন তথ্য যুক্ত বা সম্পাদনা">
+                <div class="card-head">
+                    <h2 id="formTitle">নতুন তথ্য যুক্ত করুন</h2>
+                    <button type="button" id="resetBtn" class="btn btn-secondary btn-sm" hidden onclick="resetForm()">নতুন ফরম</button>
+                </div>
+
+                <form id="hlForm" enctype="multipart/form-data">
+                    <input type="hidden" id="hlId" value="">
+                    <input type="hidden" id="hlRemoveImage" value="0">
+
+                    <div class="field">
+                        <label for="hlType">বিভাগ নির্বাচন করুন *</label>
+                        <select id="hlType" class="select" required>
+                            <% (highlightTypes || []).forEach(function (t) { %>
+                                <option value="<%= t.key %>"><%= t.label %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="hlTitle" id="lblTitle">ইভেন্টের শিরোনাম *</label>
+                        <input type="text" id="hlTitle" class="input" maxlength="140" required placeholder="যেমন: বার্ষিক ক্রীড়া ও সাংস্কৃতিক প্রতিযোগিতা">
+                    </div>
+
+                    <div class="field">
+                        <label for="hlSubtitle" id="lblSubtitle">স্থান বা আয়োজক</label>
+                        <input type="text" id="hlSubtitle" class="input" maxlength="140" placeholder="যেমন: মাদ্রাসা কেন্দ্রীয় মাঠ">
+                    </div>
+
+                    <div class="field">
+                        <label for="hlPeriod" id="lblPeriod">তারিখ বা সাল</label>
+                        <input type="text" id="hlPeriod" class="input" maxlength="80" placeholder="যেমন: মার্চ ২০২৬">
+                    </div>
+
+                    <div class="field">
+                        <label for="hlBadge" id="lblBadge">বিশেষ আকর্ষণ বা অর্জন</label>
+                        <input type="text" id="hlBadge" class="input" maxlength="160" placeholder="যেমন: ক্বিরাত, দৌড়, ফুটবল ও পুরস্কার বিতরণ">
+                    </div>
+
+                    <div class="field">
+                        <label for="hlDesc" id="lblDesc">বিস্তারিত বিবরণ</label>
+                        <textarea id="hlDesc" class="textarea" maxlength="900" placeholder="মূল আয়োজন, অংশগ্রহণ বা অর্জনের সংক্ষিপ্ত বিবরণ লিখুন..."></textarea>
+                    </div>
+
+                    <div class="field">
+                        <label for="hlImageFile">ছবি যুক্ত করুন (ঐচ্ছিক)</label>
+                        <div class="photo-box">
+                            <input type="file" id="hlImageFile" accept="image/jpeg,image/png,image/webp,image/gif" style="width:100%; font-size:0.84rem;">
+                            <div id="photoPreviewWrap" class="photo-preview-wrap" hidden>
+                                <img id="photoPreviewImg" src="" alt="ছবির প্রিভিউ" class="photo-preview-img">
+                                <div style="flex:1; min-width:0;">
+                                    <div style="font-size:0.8rem; color:#475569;">বর্তমান নির্বাচিত ছবি</div>
+                                    <button type="button" class="btn btn-red btn-sm" style="margin-top:4px;" onclick="clearSelectedPhoto()">ছবি সরান</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label class="check-row">
+                            <input type="checkbox" id="hlActive" checked>
+                            <span>হোমপেজে প্রকাশ করুন</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" id="saveBtn" class="btn btn-primary" style="width:100%;">সংরক্ষণ ও প্রকাশ করুন</button>
+                </form>
+            </section>
+
+            <section class="card" aria-label="তালিকা ও ব্যবস্থাপনা">
+                <div class="toolbar">
+                    <h2>প্রকাশিত তালিকা (<span id="listCount">০</span>টি)</h2>
+                    <div class="filter-row">
+                        <select id="filterType" class="select" aria-label="বিভাগ ফিল্টার">
+                            <option value="">সব বিভাগ</option>
+                            <% (highlightTypes || []).forEach(function (t) { %>
+                                <option value="<%= t.key %>"><%= t.label %></option>
+                            <% }); %>
+                        </select>
+                        <input type="search" id="searchBox" class="input" placeholder="নাম, সাল বা বিবরণ খুঁজুন...">
+                    </div>
+                </div>
+
+                <div id="highlightsList" class="item-list"></div>
+            </section>
+        </div>
+    </div>
+
+    <div id="iconBank" hidden>
+        <% ['calendar', 'tie-user', 'grad-cap', 'trophy'].forEach(function (icKey) { %>
+            <span data-icon-svg="<%= icKey %>"><%- icon3dSvg(icKey, 'app-3d-icon', 26) %></span>
+        <% }); %>
+    </div>
+
+    <script>
+        var STATE = {
+            highlights: <%- JSON.stringify(highlights || []).replace(/</g, '\\u003c') %>,
+            types: <%- JSON.stringify(highlightTypes || []).replace(/</g, '\\u003c') %>
+        };
+
+        var TYPE_FIELD_LABELS = {
+            event: {
+                title: 'ইভেন্টের শিরোনাম *',
+                titlePh: 'যেমন: বার্ষিক ক্রীড়া ও সাংস্কৃতিক প্রতিযোগিতা',
+                subtitle: 'স্থান বা আয়োজক',
+                subtitlePh: 'যেমন: মাদ্রাসা কেন্দ্রীয় মাঠ',
+                period: 'তারিখ বা মাস-সাল',
+                periodPh: 'যেমন: মার্চ ২০২৬',
+                badge: 'মূল আকর্ষণ বা কার্যক্রম',
+                badgePh: 'যেমন: ক্বিরাত, দৌড়, ফুটবল ও পুরস্কার বিতরণ',
+                desc: 'ইভেন্টের বিস্তারিত বিবরণ'
+            },
+            retired_teacher: {
+                title: 'বিদায়ী শিক্ষকের নাম *',
+                titlePh: 'যেমন: অধ্যক্ষ আলহাজ্ব মাওলানা মুহা. আব্দুল বারী (অব.)',
+                subtitle: 'প্রাক্তন পদবী ও বিষয়',
+                subtitlePh: 'যেমন: প্রাক্তন অধ্যক্ষ · আল-হাদিস',
+                period: 'কর্মকাল ও অবসর সাল',
+                periodPh: 'যেমন: কর্মকাল: ১৯৮৬ – ২০২১ খ্রি.',
+                badge: 'বিশেষ অবদান',
+                badgePh: 'যেমন: একাডেমিক ভবন সম্প্রসারণ ও ফাজিল পর্যায় উন্নীতকরণ',
+                desc: 'শিক্ষকতা জীবন ও অবদানের সংক্ষিপ্ত বিবরণ'
+            },
+            merit_student: {
+                title: 'কৃতি শিক্ষার্থীর নাম *',
+                titlePh: 'যেমন: হাফেজ মোঃ সাদিকুর রহমান',
+                subtitle: 'শ্রেণি, ব্যাচ ও বিভাগ',
+                subtitlePh: 'যেমন: দাখিল ২০২৫ ব্যাচ · বিজ্ঞান বিভাগ',
+                period: 'সাল ও বোর্ড অর্জন',
+                periodPh: 'যেমন: GPA-5.00 ও ট্যালেন্টপুল বৃত্তি',
+                badge: 'বর্তমান অবস্থান / উচ্চশিক্ষা',
+                badgePh: 'যেমন: বর্তমানে ঢাকা বিশ্ববিদ্যালয়ে অধ্যয়নরত',
+                desc: 'অর্জন ও কৃতিত্বের বিবরণ'
+            },
+            award: {
+                title: 'পুরস্কার বা সম্মাননার শিরোনাম *',
+                titlePh: 'যেমন: জাতীয় শিক্ষা সপ্তাহ — শ্রেষ্ঠ মাদ্রাসা সম্মাননা',
+                subtitle: 'প্রদানকারী সংস্থা বা কর্তৃপক্ষ',
+                subtitlePh: 'যেমন: উপজেলা ও জেলা শিক্ষা অফিস, সাতক্ষীরা',
+                period: 'প্রাপ্তির সাল',
+                periodPh: 'যেমন: ২০২৫ খ্রি.',
+                badge: 'কোন ক্ষেত্রে প্রাপ্ত',
+                badgePh: 'যেমন: শ্রেণি শৃঙ্খলা, স্কাউটিং ও বোর্ড ফলাফল',
+                desc: 'পুরস্কার ও সম্মাননার বিবরণ'
+            }
+        };
+
+        var bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+        function bnNum(val) {
+            return String(val == null ? '' : val).replace(/[0-9]/g, function (d) { return bnDigits[Number(d)]; });
+        }
+
+        function esc(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getSvgMarkup(iconKey) {
+            var bank = document.getElementById('iconBank');
+            var holder = bank ? bank.querySelector('[data-icon-svg="' + iconKey + '"]') : null;
+            if (!holder && bank) holder = bank.querySelector('[data-icon-svg="trophy"]');
+            return holder ? holder.innerHTML : '';
+        }
+
+        function showStatus(msg, isErr) {
+            var el = document.getElementById('statusMsg');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.toggle('is-err', Boolean(isErr));
+            el.style.display = 'block';
+            clearTimeout(window.__hlTimer);
+            window.__hlTimer = setTimeout(function () {
+                el.style.display = 'none';
+            }, 4200);
+        }
+
+        function updateFormLabels() {
+            var type = document.getElementById('hlType').value || 'event';
+            var cfg = TYPE_FIELD_LABELS[type] || TYPE_FIELD_LABELS.event;
+            document.getElementById('lblTitle').textContent = cfg.title;
+            document.getElementById('hlTitle').placeholder = cfg.titlePh;
+            document.getElementById('lblSubtitle').textContent = cfg.subtitle;
+            document.getElementById('hlSubtitle').placeholder = cfg.subtitlePh;
+            document.getElementById('lblPeriod').textContent = cfg.period;
+            document.getElementById('hlPeriod').placeholder = cfg.periodPh;
+            document.getElementById('lblBadge').textContent = cfg.badge;
+            document.getElementById('hlBadge').placeholder = cfg.badgePh;
+            document.getElementById('lblDesc').textContent = cfg.desc;
+        }
+
+        function setPhotoPreview(src) {
+            var wrap = document.getElementById('photoPreviewWrap');
+            var img = document.getElementById('photoPreviewImg');
+            if (!wrap || !img) return;
+            if (src) {
+                img.src = src;
+                wrap.hidden = false;
+            } else {
+                img.removeAttribute('src');
+                wrap.hidden = true;
+            }
+        }
+
+        function clearSelectedPhoto() {
+            document.getElementById('hlImageFile').value = '';
+            document.getElementById('hlRemoveImage').value = '1';
+            setPhotoPreview('');
+        }
+
+        function renderStats() {
+            var list = Array.isArray(STATE.highlights) ? STATE.highlights : [];
+            var activeList = list.filter(function (h) { return h.active !== false; });
+            var evCount = activeList.filter(function (h) { return h.type === 'event'; }).length;
+            var retCount = activeList.filter(function (h) { return h.type === 'retired_teacher'; }).length;
+            var maCount = activeList.filter(function (h) { return h.type === 'merit_student' || h.type === 'award'; }).length;
+            document.getElementById('statActive').textContent = bnNum(activeList.length);
+            document.getElementById('statEvents').textContent = bnNum(evCount);
+            document.getElementById('statRetired').textContent = bnNum(retCount);
+            document.getElementById('statMeritAwards').textContent = bnNum(maCount);
+        }
+
+        function renderList() {
+            renderStats();
+            var list = Array.isArray(STATE.highlights) ? STATE.highlights : [];
+            var typeF = document.getElementById('filterType').value || '';
+            var q = (document.getElementById('searchBox').value || '').trim().toLowerCase();
+
+            var filtered = list.filter(function (h) {
+                if (typeF && h.type !== typeF) return false;
+                if (q) {
+                    var hay = [h.title, h.subtitle, h.periodOrYear, h.badgeLine, h.description, h.typeLabel].join(' ').toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            document.getElementById('listCount').textContent = bnNum(filtered.length);
+            var wrap = document.getElementById('highlightsList');
+            if (!filtered.length) {
+                wrap.innerHTML = '<p style="color:#64748b; padding:12px 0;">এই ফিল্টারে কোনো তথ্য পাওয়া যায়নি।</p>';
+                return;
+            }
+
+            wrap.innerHTML = filtered.map(function (h) {
+                var isOn = h.active !== false;
+                var mediaHtml = h.imageUrl
+                    ? '<span class="item-thumb"><img src="' + esc(h.imageUrl) + '" alt="' + esc(h.title) + '" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';"></span>'
+                    : '<span class="item-ico ' + esc(h.tone || 'ic-amber') + '">' + getSvgMarkup(h.icon || 'trophy') + '</span>';
+
+                return '<div class="item-row">'
+                    + mediaHtml
+                    + '<div class="item-body">'
+                    + '<div class="item-top">'
+                    + '<div>'
+                    + '<div class="item-title">' + esc(h.title) + '</div>'
+                    + '<div class="item-meta">' + esc([h.typeLabel, h.periodOrYear, h.subtitle].filter(Boolean).join(' · ')) + '</div>'
+                    + '</div>'
+                    + '<span class="item-state ' + (isOn ? 'is-on' : 'is-off') + '">' + (isOn ? 'প্রকাশিত' : 'গোপন') + '</span>'
+                    + '</div>'
+                    + (h.badgeLine ? '<div class="item-badge-line">' + esc(h.badgeLine) + '</div>' : '')
+                    + (h.description ? '<div class="item-desc">' + esc(h.description) + '</div>' : '')
+                    + '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">'
+                    + '<button type="button" class="btn btn-blue btn-sm" onclick="editHighlight(\'' + esc(h.id) + '\')">এডিট</button>'
+                    + '<button type="button" class="btn btn-green btn-sm" onclick="toggleHighlight(\'' + esc(h.id) + '\')">' + (isOn ? 'হোমপেজ থেকে লুকান' : 'প্রকাশ করুন') + '</button>'
+                    + '<button type="button" class="btn btn-red btn-sm" onclick="deleteHighlight(\'' + esc(h.id) + '\')">মুছুন</button>'
+                    + '</div>'
+                    + '</div>'
+                    + '</div>';
+            }).join('');
+        }
+
+        function resetForm() {
+            document.getElementById('hlId').value = '';
+            document.getElementById('hlForm').reset();
+            document.getElementById('hlRemoveImage').value = '0';
+            document.getElementById('hlActive').checked = true;
+            document.getElementById('formTitle').textContent = 'নতুন তথ্য যুক্ত করুন';
+            document.getElementById('resetBtn').hidden = true;
+            setPhotoPreview('');
+            updateFormLabels();
+        }
+
+        function editHighlight(id) {
+            var item = (STATE.highlights || []).find(function (h) { return h.id === id; });
+            if (!item) return;
+            document.getElementById('hlId').value = item.id;
+            document.getElementById('hlType').value = item.type || 'event';
+            updateFormLabels();
+            document.getElementById('hlTitle').value = item.title || '';
+            document.getElementById('hlSubtitle').value = item.subtitle || '';
+            document.getElementById('hlPeriod').value = item.periodOrYear || '';
+            document.getElementById('hlBadge').value = item.badgeLine || '';
+            document.getElementById('hlDesc').value = item.description || '';
+            document.getElementById('hlImageFile').value = '';
+            document.getElementById('hlRemoveImage').value = '0';
+            document.getElementById('hlActive').checked = item.active !== false;
+            setPhotoPreview(item.imageUrl || '');
+            document.getElementById('formTitle').textContent = 'তথ্য সম্পাদনা করুন';
+            document.getElementById('resetBtn').hidden = false;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function toggleHighlight(id) {
+            try {
+                var res = await fetch('/api/admin/highlights/' + encodeURIComponent(id) + '/toggle', { method: 'PATCH' });
+                var data = await res.json().catch(function () { return {}; });
+                if (!res.ok) throw new Error(data.error || 'অবস্থা পরিবর্তন করা যায়নি।');
+                STATE.highlights = data.highlights || [];
+                renderList();
+                showStatus('হোমপেজ প্রকাশ অবস্থা হালনাগাদ হয়েছে।', false);
+            } catch (err) {
+                showStatus(err.message, true);
+            }
+        }
+
+        async function deleteHighlight(id) {
+            var item = (STATE.highlights || []).find(function (h) { return h.id === id; });
+            if (!item) return;
+            try {
+                var res = await fetch('/api/admin/highlights/' + encodeURIComponent(id), { method: 'DELETE' });
+                var data = await res.json().catch(function () { return {}; });
+                if (!res.ok) throw new Error(data.error || 'মুছে ফেলা যায়নি।');
+                STATE.highlights = data.highlights || [];
+                if (document.getElementById('hlId').value === id) resetForm();
+                renderList();
+                showStatus('“' + item.title + '” মুছে ফেলা হয়েছে।', false);
+            } catch (err) {
+                showStatus(err.message, true);
+            }
+        }
+
+        document.getElementById('hlType').addEventListener('change', updateFormLabels);
+
+        document.getElementById('hlImageFile').addEventListener('change', function (e) {
+            var file = e.target.files && e.target.files[0];
+            if (!file) return;
+            document.getElementById('hlRemoveImage').value = '0';
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+                setPhotoPreview(ev.target && ev.target.result ? String(ev.target.result) : '');
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('hlForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var btn = document.getElementById('saveBtn');
+            btn.disabled = true;
+            btn.textContent = 'সংরক্ষণ হচ্ছে...';
+            try {
+                var fd = new FormData();
+                var idVal = document.getElementById('hlId').value.trim();
+                if (idVal) fd.append('id', idVal);
+                fd.append('type', document.getElementById('hlType').value);
+                fd.append('title', document.getElementById('hlTitle').value.trim());
+                fd.append('subtitle', document.getElementById('hlSubtitle').value.trim());
+                fd.append('periodOrYear', document.getElementById('hlPeriod').value.trim());
+                fd.append('badgeLine', document.getElementById('hlBadge').value.trim());
+                fd.append('description', document.getElementById('hlDesc').value.trim());
+                fd.append('active', document.getElementById('hlActive').checked ? '1' : '0');
+                fd.append('removeImage', document.getElementById('hlRemoveImage').value);
+                var fileEl = document.getElementById('hlImageFile');
+                if (fileEl.files && fileEl.files[0]) {
+                    fd.append('image', fileEl.files[0]);
+                }
+
+                var res = await fetch('/api/admin/highlights', { method: 'POST', body: fd });
+                var data = await res.json().catch(function () { return {}; });
+                if (!res.ok) throw new Error(data.error || 'তথ্য সংরক্ষণ করা যায়নি।');
+                STATE.highlights = data.highlights || [];
+                resetForm();
+                renderList();
+                showStatus('তথ্য সফলভাবে সংরক্ষণ ও হোমপেজে প্রকাশিত হয়েছে।', false);
+            } catch (err) {
+                showStatus(err.message, true);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'সংরক্ষণ ও প্রকাশ করুন';
+            }
+        });
+
+        document.getElementById('filterType').addEventListener('change', renderList);
+        document.getElementById('searchBox').addEventListener('input', renderList);
+
+        updateFormLabels();
+        renderList();
+    </script>
+</body>
+</html>

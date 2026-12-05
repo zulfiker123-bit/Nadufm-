@@ -46,8 +46,15 @@ import {
   resolveCurriculumSubjectMatch,
   CLUB_CATEGORIES,
   CLUB_LEVELS,
+  inferClubVisuals,
+  normalizeClubMember,
   normalizeCoCurricularClub,
   getActiveCoCurricularClubs,
+  HIGHLIGHT_TYPES,
+  inferHighlightVisuals,
+  sanitizeHighlightImage,
+  normalizeInstitutionHighlight,
+  getActiveInstitutionHighlights,
 } from './data/portalStore.js';
 import {
   getUnifiedStudents,
@@ -788,6 +795,8 @@ app.get(['/', '/index.php'], (req, res) => {
     coCurricularClubs: getActiveCoCurricularClubs(portal),
     clubCategories: CLUB_CATEGORIES,
     clubLevels: CLUB_LEVELS,
+    institutionHighlights: getActiveInstitutionHighlights(portal),
+    highlightTypes: HIGHLIGHT_TYPES,
   });
 });
 
@@ -938,6 +947,8 @@ app.get('/api/offline/bootstrap', (req, res) => {
       studentStats: portal.studentStats || [],
     },
     coCurricularClubs: getActiveCoCurricularClubs(portal),
+    institutionHighlights: getActiveInstitutionHighlights(portal),
+    highlightTypes: HIGHLIGHT_TYPES,
   };
 
   if (isAdmin) {
@@ -1309,6 +1320,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
   const tStore = loadTeacherPortalStore();
   const specialCareActiveCount = (tStore.specialCareStudents || []).filter((x) => x.status !== 'resolved').length;
   const coCurricularCount = getActiveCoCurricularClubs(portal).length;
+  const highlightsActiveCount = getActiveInstitutionHighlights(portal).length;
 
   const categories = [
     { id: 'all', label: 'সব ক্যাটাগরি', icon: 'grid-menu' },
@@ -1508,6 +1520,15 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       icon: 'image',
       tone: 'ic-amber',
       src: '/admin-gallery.php?embed=1',
+    },
+    {
+      id: 'highlights',
+      category: 'institute',
+      label: 'ইভেন্ট, বিদায়ী শিক্ষক ও সম্মাননা',
+      meta: `${convertToBengali(highlightsActiveCount)}টি আইটেম · হোমপেজে প্রকাশিত`,
+      icon: 'trophy',
+      tone: 'ic-amber',
+      src: '/admin-highlights.php?embed=1',
     },
     {
       id: 'accounting-entry',
@@ -5375,11 +5396,21 @@ function serializeAdminClubs(portal) {
 
 app.get(['/admin-clubs', '/admin-clubs.php'], requireAdminPage, (req, res) => {
   const portal = loadPortalStore();
+  const excelStore = loadExcelStore();
+  const students = getUnifiedStudents(excelStore, portal).map((s) => ({
+    name: s.name_bn || s.name_en || '',
+    roll: s.roll || '',
+    className: s.class_name || '',
+    mobile: s.mobile || '',
+  })).filter((s) => s.name);
+
   res.render('admin-clubs', {
     institutionName: res.locals.institutionName,
     clubs: serializeAdminClubs(portal),
     categories: CLUB_CATEGORIES,
     levels: CLUB_LEVELS,
+    academicClasses: getActiveAcademicClasses(portal),
+    students,
     teachers: (portal.teachers || []).map((t) => ({
       id: t.id || '',
       name: t.name || '',
@@ -5407,25 +5438,124 @@ app.post('/api/admin/clubs', requireAdminApi, verifySameOrigin, (req, res) => {
     return res.status(400).json({ error: 'ক্লাব বা সংগঠনের নাম লিখুন।' });
   }
 
-  const normalized = normalizeCoCurricularClub(
-    {
-      ...rawBody,
-      id: id || `club_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
-      name,
-    },
-    portal.coCurricularClubs.length
-  );
-
   if (id) {
     const idx = portal.coCurricularClubs.findIndex((c) => String(c.id) === id);
     if (idx === -1) {
       return res.status(404).json({ error: 'ক্লাব বা সংগঠনের তথ্য পাওয়া যায়নি।' });
     }
+    const existing = normalizeCoCurricularClub(portal.coCurricularClubs[idx], idx);
+    const normalized = normalizeCoCurricularClub(
+      {
+        ...existing,
+        ...rawBody,
+        id,
+        name,
+        icon: existing.icon,
+        tone: existing.tone,
+        order: existing.order,
+        members: existing.members,
+        memberCount: existing.members.length > 0 ? existing.members.length : existing.memberCount,
+      },
+      idx
+    );
     portal.coCurricularClubs[idx] = normalized;
   } else {
+    const visuals = inferClubVisuals(name, rawBody.category || '');
+    const maxOrder = portal.coCurricularClubs.reduce((m, c) => Math.max(m, Number(c.order) || 0), 0);
+    const normalized = normalizeCoCurricularClub(
+      {
+        ...rawBody,
+        id: `club_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+        name,
+        icon: rawBody.icon || visuals.icon,
+        tone: rawBody.tone || visuals.tone,
+        order: maxOrder + 1,
+        members: [],
+        memberCount: 0,
+      },
+      portal.coCurricularClubs.length
+    );
     portal.coCurricularClubs.push(normalized);
   }
 
+  portal.coCurricularClubs = serializeAdminClubs(portal);
+  savePortalStore(portal);
+  res.json({
+    ok: true,
+    clubs: portal.coCurricularClubs,
+  });
+});
+
+app.post('/api/admin/clubs/:id/members', requireAdminApi, verifySameOrigin, (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const portal = loadPortalStore();
+  if (!Array.isArray(portal.coCurricularClubs)) portal.coCurricularClubs = [];
+  const idx = portal.coCurricularClubs.findIndex((c) => String(c.id) === id);
+  if (idx === -1) {
+    return res.status(404).json({ error: 'ক্লাব বা সংগঠনের তথ্য পাওয়া যায়নি।' });
+  }
+
+  const rawBody = req.body || {};
+  const memberName = String(rawBody.name || '').trim().slice(0, 100);
+  if (!memberName) {
+    return res.status(400).json({ error: 'সদস্য শিক্ষার্থীর নাম লিখুন।' });
+  }
+
+  const existingClub = normalizeCoCurricularClub(portal.coCurricularClubs[idx], idx);
+  const members = Array.isArray(existingClub.members) ? existingClub.members.slice() : [];
+  const candidate = normalizeClubMember(
+    {
+      id: `cm_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+      name: memberName,
+      className: rawBody.className,
+      roll: rawBody.roll,
+      role: rawBody.role || 'সদস্য',
+      mobile: rawBody.mobile,
+      joinedAt: new Date().toISOString(),
+    },
+    members.length
+  );
+
+  const dup = members.some((m) =>
+    String(m.name || '').trim().toLowerCase() === candidate.name.toLowerCase()
+    && String(m.className || '').trim().toLowerCase() === candidate.className.toLowerCase()
+    && normalizeRollKey(m.roll || '') === normalizeRollKey(candidate.roll || '')
+  );
+  if (dup) {
+    return res.status(409).json({ error: 'এই শিক্ষার্থী ইতিমধ্যে এই সংগঠনের সদস্য তালিকায় যুক্ত আছেন।' });
+  }
+
+  members.unshift(candidate);
+  existingClub.members = members;
+  existingClub.memberCount = members.length;
+  portal.coCurricularClubs[idx] = existingClub;
+  portal.coCurricularClubs = serializeAdminClubs(portal);
+  savePortalStore(portal);
+  res.json({
+    ok: true,
+    clubs: portal.coCurricularClubs,
+  });
+});
+
+app.delete('/api/admin/clubs/:id/members/:memberId', requireAdminApi, verifySameOrigin, (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const memberId = String(req.params.memberId || '').trim();
+  const portal = loadPortalStore();
+  if (!Array.isArray(portal.coCurricularClubs)) portal.coCurricularClubs = [];
+  const idx = portal.coCurricularClubs.findIndex((c) => String(c.id) === id);
+  if (idx === -1) {
+    return res.status(404).json({ error: 'ক্লাব বা সংগঠনের তথ্য পাওয়া যায়নি।' });
+  }
+
+  const existingClub = normalizeCoCurricularClub(portal.coCurricularClubs[idx], idx);
+  const beforeLen = (existingClub.members || []).length;
+  existingClub.members = (existingClub.members || []).filter((m) => String(m.id) !== memberId);
+  if (existingClub.members.length === beforeLen) {
+    return res.status(404).json({ error: 'সদস্যের তথ্য পাওয়া যায়নি।' });
+  }
+
+  existingClub.memberCount = existingClub.members.length;
+  portal.coCurricularClubs[idx] = existingClub;
   portal.coCurricularClubs = serializeAdminClubs(portal);
   savePortalStore(portal);
   res.json({
@@ -5467,6 +5597,205 @@ app.delete('/api/admin/clubs/:id', requireAdminApi, verifySameOrigin, (req, res)
   res.json({
     ok: true,
     clubs: portal.coCurricularClubs,
+  });
+});
+
+const HIGHLIGHTS_UPLOAD_DIR = path.join(__dirname, 'public', 'uploads', 'highlights');
+
+function serializeAdminHighlights(portal) {
+  const list = Array.isArray(portal.institutionHighlights) ? portal.institutionHighlights : [];
+  return list
+    .map((item, idx) => normalizeInstitutionHighlight(item, idx))
+    .filter((item) => item.title);
+}
+
+function deleteLocalHighlightFile(imageUrl) {
+  if (typeof imageUrl === 'string' && imageUrl.startsWith('/uploads/highlights/')) {
+    const fileName = path.basename(imageUrl);
+    const fullPath = path.join(HIGHLIGHTS_UPLOAD_DIR, fileName);
+    try {
+      if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
+    } catch {
+      // Ignore file unlink failure
+    }
+  }
+}
+
+app.get(['/highlights', '/highlights.php'], (req, res) => {
+  const portal = loadPortalStore();
+  res.render('highlights', {
+    pageTitle: 'ইভেন্ট, বিদায়ী শিক্ষক, কৃতি শিক্ষার্থী ও সম্মাননা - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
+    institutionHighlights: getActiveInstitutionHighlights(portal),
+    highlightTypes: HIGHLIGHT_TYPES,
+  });
+});
+
+app.get('/api/highlights', (req, res) => {
+  const portal = loadPortalStore();
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    ok: true,
+    highlights: getActiveInstitutionHighlights(portal),
+    types: HIGHLIGHT_TYPES,
+  });
+});
+
+app.get(['/admin-highlights', '/admin-highlights.php'], requireAdminPage, (req, res) => {
+  const portal = loadPortalStore();
+  res.render('admin-highlights', {
+    institutionName: res.locals.institutionName,
+    highlights: serializeAdminHighlights(portal),
+    highlightTypes: HIGHLIGHT_TYPES,
+  });
+});
+
+app.get('/api/admin/highlights', requireAdminApi, (req, res) => {
+  const portal = loadPortalStore();
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    ok: true,
+    highlights: serializeAdminHighlights(portal),
+    types: HIGHLIGHT_TYPES,
+  });
+});
+
+app.post('/api/admin/highlights', requireAdminApi, verifySameOrigin, upload.single('image'), (req, res) => {
+  try {
+    const portal = loadPortalStore();
+    if (!Array.isArray(portal.institutionHighlights)) portal.institutionHighlights = [];
+    const rawBody = req.body || {};
+    const id = rawBody.id ? String(rawBody.id).trim() : '';
+    const title = String(rawBody.title || '').trim().slice(0, 140);
+    if (!title) {
+      return res.status(400).json({ error: 'শিরোনাম বা নাম লিখুন।' });
+    }
+
+    let uploadedImageUrl = '';
+    if (req.file && req.file.buffer && req.file.buffer.length > 0) {
+      const mime = String(req.file.mimetype || '').toLowerCase();
+      let ext = SAFE_IMAGE_EXT_BY_MIME[mime] || '';
+      if (!ext) {
+        const origExt = path.extname(String(req.file.originalname || '')).toLowerCase();
+        if (['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(origExt)) {
+          ext = origExt === '.jpeg' ? '.jpg' : origExt;
+        }
+      }
+      if (!ext || !isValidImageSignature(req.file.buffer, ext)) {
+        return res.status(400).json({ error: 'সঠিক ছবি ফাইল (JPG, PNG, WEBP বা GIF) আপলোড করুন।' });
+      }
+      fs.mkdirSync(HIGHLIGHTS_UPLOAD_DIR, { recursive: true });
+      const fileName = `hl_${Date.now()}_${crypto.randomBytes(4).toString('hex')}${ext}`;
+      fs.writeFileSync(path.join(HIGHLIGHTS_UPLOAD_DIR, fileName), req.file.buffer);
+      uploadedImageUrl = `/uploads/highlights/${fileName}`;
+    }
+
+    const activeFlag = rawBody.active === false || rawBody.active === 'false' || rawBody.active === '0' ? false : true;
+    const removeImage = rawBody.removeImage === true || rawBody.removeImage === 'true' || rawBody.removeImage === '1';
+
+    if (id) {
+      const idx = portal.institutionHighlights.findIndex((h) => String(h.id) === id);
+      if (idx === -1) {
+        if (uploadedImageUrl) deleteLocalHighlightFile(uploadedImageUrl);
+        return res.status(404).json({ error: 'তথ্যটি খুঁজে পাওয়া যায়নি।' });
+      }
+      const existing = normalizeInstitutionHighlight(portal.institutionHighlights[idx], idx);
+      let finalImageUrl = existing.imageUrl;
+      if (uploadedImageUrl) {
+        deleteLocalHighlightFile(existing.imageUrl);
+        finalImageUrl = uploadedImageUrl;
+      } else if (removeImage) {
+        deleteLocalHighlightFile(existing.imageUrl);
+        finalImageUrl = '';
+      } else if (typeof rawBody.imageUrl === 'string' && rawBody.imageUrl.trim()) {
+        const sanitized = sanitizeHighlightImage(rawBody.imageUrl);
+        if (sanitized) finalImageUrl = sanitized;
+      }
+
+      const normalized = normalizeInstitutionHighlight(
+        {
+          ...existing,
+          type: rawBody.type || existing.type,
+          title,
+          subtitle: rawBody.subtitle !== undefined ? rawBody.subtitle : existing.subtitle,
+          periodOrYear: rawBody.periodOrYear !== undefined ? rawBody.periodOrYear : existing.periodOrYear,
+          badgeLine: rawBody.badgeLine !== undefined ? rawBody.badgeLine : existing.badgeLine,
+          description: rawBody.description !== undefined ? rawBody.description : existing.description,
+          imageUrl: finalImageUrl,
+          active: activeFlag,
+          id: existing.id,
+          createdAt: existing.createdAt,
+        },
+        idx
+      );
+      portal.institutionHighlights[idx] = normalized;
+    } else {
+      let finalImageUrl = uploadedImageUrl;
+      if (!finalImageUrl && typeof rawBody.imageUrl === 'string' && rawBody.imageUrl.trim()) {
+        finalImageUrl = sanitizeHighlightImage(rawBody.imageUrl);
+      }
+      const normalized = normalizeInstitutionHighlight(
+        {
+          id: `hl_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+          type: rawBody.type || 'event',
+          title,
+          subtitle: rawBody.subtitle || '',
+          periodOrYear: rawBody.periodOrYear || '',
+          badgeLine: rawBody.badgeLine || '',
+          description: rawBody.description || '',
+          imageUrl: finalImageUrl,
+          active: activeFlag,
+          createdAt: new Date().toISOString(),
+        },
+        0
+      );
+      portal.institutionHighlights.unshift(normalized);
+    }
+
+    portal.institutionHighlights = serializeAdminHighlights(portal);
+    savePortalStore(portal);
+    res.json({
+      ok: true,
+      highlights: portal.institutionHighlights,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'তথ্য সংরক্ষণ করা যায়নি।' });
+  }
+});
+
+app.patch('/api/admin/highlights/:id/toggle', requireAdminApi, verifySameOrigin, (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const portal = loadPortalStore();
+  if (!Array.isArray(portal.institutionHighlights)) portal.institutionHighlights = [];
+  const idx = portal.institutionHighlights.findIndex((h) => String(h.id) === id);
+  if (idx === -1) {
+    return res.status(404).json({ error: 'তথ্যটি খুঁজে পাওয়া যায়নি।' });
+  }
+  const current = normalizeInstitutionHighlight(portal.institutionHighlights[idx], idx);
+  current.active = !current.active;
+  portal.institutionHighlights[idx] = current;
+  portal.institutionHighlights = serializeAdminHighlights(portal);
+  savePortalStore(portal);
+  res.json({
+    ok: true,
+    highlights: portal.institutionHighlights,
+  });
+});
+
+app.delete('/api/admin/highlights/:id', requireAdminApi, verifySameOrigin, (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const portal = loadPortalStore();
+  if (!Array.isArray(portal.institutionHighlights)) portal.institutionHighlights = [];
+  const existing = portal.institutionHighlights.find((h) => String(h.id) === id);
+  if (!existing) {
+    return res.status(404).json({ error: 'তথ্যটি খুঁজে পাওয়া যায়নি।' });
+  }
+  deleteLocalHighlightFile(existing.imageUrl);
+  portal.institutionHighlights = portal.institutionHighlights.filter((h) => String(h.id) !== id);
+  portal.institutionHighlights = serializeAdminHighlights(portal);
+  savePortalStore(portal);
+  res.json({
+    ok: true,
+    highlights: portal.institutionHighlights,
   });
 });
 

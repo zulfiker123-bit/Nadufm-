@@ -1,0 +1,302 @@
+<%
+    const hlList = Array.isArray(institutionHighlights) ? institutionHighlights : [];
+    const hlTypes = Array.isArray(highlightTypes) ? highlightTypes : [
+        { key: 'event', label: 'বিভিন্ন ইভেন্ট সমূহ', shortLabel: 'ইভেন্ট', subtitle: 'বার্ষিক ক্রীড়া, সাংস্কৃতিক, শিক্ষা সপ্তাহ ও দোয়া মাহফিল', icon: 'calendar', tone: 'ic-blue' },
+        { key: 'retired_teacher', label: 'বিদায়ী শিক্ষকবৃন্দ', shortLabel: 'বিদায়ী শিক্ষক', subtitle: 'প্রতিষ্ঠানের শ্রদ্ধেয় অবসরপ্রাপ্ত অধ্যক্ষ ও শিক্ষকমণ্ডলী', icon: 'tie-user', tone: 'ic-teal' },
+        { key: 'merit_student', label: 'কৃতি শিক্ষার্থী', shortLabel: 'কৃতি শিক্ষার্থী', subtitle: 'বোর্ড ও বিশ্ববিদ্যালয়ে অসাধারণ সাফল্য অর্জনকারী শিক্ষার্থী', icon: 'grad-cap', tone: 'ic-green' },
+        { key: 'award', label: 'পুরস্কার ও সম্মাননা', shortLabel: 'পুরস্কার ও সম্মাননা', subtitle: 'জাতীয়, বিভাগীয় ও জেলা পর্যায়ে প্রতিষ্ঠানের স্বীকৃতি ও ট্রফি', icon: 'trophy', tone: 'ic-amber' },
+    ];
+    const isFullHighlightsPage = typeof isHighlightsPage !== 'undefined' && isHighlightsPage;
+    const bnDigitsHl = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+    const toBnHlNum = (val) => String(val == null ? '' : val).replace(/[0-9]/g, (d) => bnDigitsHl[Number(d)]);
+    const itemsWithIdx = hlList.map((item, idx) => ({ ...item, _idx: idx }));
+    const groupedPillars = hlTypes.map((t, gIdx) => ({
+        ...t,
+        indexNo: gIdx + 1,
+        items: itemsWithIdx.filter((item) => item.type === t.key),
+    }));
+%>
+<section class="highlights-showcase" id="institutionHighlightsSection" aria-label="বিভিন্ন ইভেন্ট, বিদায়ী শিক্ষকবৃন্দ, কৃতি শিক্ষার্থী ও পুরস্কার সম্মাননা">
+    <div class="highlights-head">
+        <div class="highlights-title-row">
+            <span class="highlights-head-ico ic-amber"><%- icon3dSvg('trophy', 'app-3d-icon', 28) %></span>
+            <div>
+                <h2 class="highlights-title">গৌরব, ঐতিহ্য ও অর্জনসমূহ</h2>
+                <p class="highlights-sub">বিভিন্ন ইভেন্ট, বিদায়ী শিক্ষকবৃন্দ, কৃতি শিক্ষার্থী ও প্রাপ্ত পুরস্কার-সম্মাননা · মোট <%= toBnHlNum(hlList.length) %>টি তথ্য</p>
+            </div>
+        </div>
+        <div class="highlights-head-actions">
+            <% if (isFullHighlightsPage) { %>
+                <button type="button" class="clubs-all-link" onclick="window.print()">প্রিন্ট সংরক্ষণাগার</button>
+                <a href="/index.php" class="clubs-all-link">হোমপেজে ফিরুন</a>
+            <% } else { %>
+                <a href="/highlights.php" class="clubs-all-link">পূর্ণ সংরক্ষণাগার &rarr;</a>
+            <% } %>
+        </div>
+    </div>
+
+    <div class="highlights-toolbar">
+        <div class="app-hub-tabs" role="tablist" aria-label="বিভাগ নির্বাচন">
+            <button type="button" class="app-hub-tab active" data-hl-type="all" role="tab" aria-selected="true">সবগুলো</button>
+            <% hlTypes.forEach(function (t) { %>
+                <button type="button" class="app-hub-tab" data-hl-type="<%= t.key %>" role="tab" aria-selected="false"><%= t.label %></button>
+            <% }); %>
+        </div>
+
+        <div class="app-hub-search-wrap highlights-search-wrap">
+            <%- iconSvg('search', 'app-svg-icon', 16) %>
+            <input type="search" id="highlightSearchInput" class="app-hub-search" placeholder="ইভেন্ট, শিক্ষক, শিক্ষার্থী বা পুরস্কার খুঁজুন..." aria-label="অর্জন ও ইভেন্ট খুঁজুন">
+        </div>
+    </div>
+
+    <div class="highlights-pillars" id="highlightsPillarsWrap">
+        <% groupedPillars.forEach(function (pillar) { %>
+            <div class="hl-pillar" data-hl-pillar="<%= pillar.key %>">
+                <div class="hl-pillar-head">
+                    <div class="hl-pillar-heading">
+                        <span class="hl-pillar-ico <%= pillar.tone %>"><%- icon3dSvg(pillar.icon, 'app-3d-icon', 20) %></span>
+                        <div>
+                            <h3 class="hl-pillar-title"><%= toBnHlNum(pillar.indexNo) %>. <%= pillar.label %></h3>
+                            <p class="hl-pillar-sub"><%= pillar.subtitle %></p>
+                        </div>
+                    </div>
+                    <span class="hl-pillar-count" data-hl-count="<%= pillar.key %>"><%= toBnHlNum(pillar.items.length) %>টি</span>
+                </div>
+
+                <% if (pillar.items.length === 0) { %>
+                    <p class="hl-pillar-empty">এই বিভাগে এখনো কোনো তথ্য যুক্ত করা হয়নি।</p>
+                <% } else { %>
+                    <div class="hl-grid">
+                        <% pillar.items.forEach(function (item) { %>
+                            <button
+                                type="button"
+                                class="hl-card <%= item.imageUrl ? 'has-thumb' : '' %>"
+                                data-hl-idx="<%= item._idx %>"
+                                data-hl-type="<%= item.type %>"
+                                data-hl-keywords="<%= [item.title, item.subtitle, item.periodOrYear, item.badgeLine, item.description, item.typeLabel].join(' ').toLowerCase() %>"
+                                onclick="openHighlightDetailModal(<%= item._idx %>)"
+                            >
+                                <% if (item.imageUrl) { %>
+                                    <span class="hl-thumb-frame">
+                                        <img
+                                            src="<%= item.imageUrl %>"
+                                            alt="<%= item.title %>"
+                                            class="hl-thumb-img"
+                                            referrerpolicy="no-referrer"
+                                            loading="lazy"
+                                            onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='inline-flex';"
+                                        >
+                                        <span class="hl-3d-ico <%= item.tone %>" style="display:none;"><%- icon3dSvg(item.icon, 'app-3d-icon', 26) %></span>
+                                    </span>
+                                <% } else { %>
+                                    <span class="hl-3d-ico <%= item.tone %>"><%- icon3dSvg(item.icon, 'app-3d-icon', 26) %></span>
+                                <% } %>
+
+                                <span class="hl-card-body">
+                                    <% if (item.periodOrYear || item.subtitle) { %>
+                                        <span class="hl-card-overline"><%= [item.periodOrYear, item.subtitle].filter(Boolean).join(' · ') %></span>
+                                    <% } %>
+                                    <span class="hl-card-title"><%= item.title %></span>
+                                    <% if (item.badgeLine) { %>
+                                        <span class="hl-card-badge-line"><%= item.badgeLine %></span>
+                                    <% } %>
+                                    <% if (item.description) { %>
+                                        <span class="hl-card-desc"><%= item.description %></span>
+                                    <% } %>
+                                </span>
+                            </button>
+                        <% }); %>
+                    </div>
+                <% } %>
+            </div>
+        <% }); %>
+    </div>
+
+    <p id="highlightsEmptyMsg" class="app-hub-empty" style="display:none;">আপনার বাছাইকৃত বিভাগ বা অনুসন্ধানের সাথে মিলে এমন কোনো তথ্য পাওয়া যায়নি।</p>
+</section>
+
+<div id="highlightDetailModal" class="club-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="hlModalTitle" onclick="if (event.target === this) closeHighlightDetailModal()">
+    <div class="club-modal-dialog">
+        <div class="club-modal-head">
+            <div class="club-modal-title-wrap">
+                <span id="hlModalIconSlot" class="hl-3d-ico ic-amber"></span>
+                <div>
+                    <h3 id="hlModalTitle"></h3>
+                    <div id="hlModalSub" class="club-modal-sub"></div>
+                </div>
+            </div>
+            <button type="button" class="app-drawer-close" onclick="closeHighlightDetailModal()" aria-label="বন্ধ করুন">
+                <%- iconSvg('close', 'app-svg-icon', 18) %>
+            </button>
+        </div>
+        <div id="hlModalMediaWrap" class="hl-modal-media" hidden>
+            <img id="hlModalImg" src="" alt="" referrerpolicy="no-referrer" onerror="var w = this.parentElement; if (w) w.hidden = true;">
+        </div>
+        <dl id="hlModalMetaDl" class="club-modal-dl"></dl>
+        <p id="hlModalDesc" class="club-modal-desc"></p>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var highlightsData = <%- JSON.stringify(hlList).replace(/</g, '\\u003c') %>;
+        var activeHlType = 'all';
+        var tabBtns = document.querySelectorAll('.app-hub-tab[data-hl-type]');
+        var searchInput = document.getElementById('highlightSearchInput');
+        var emptyMsg = document.getElementById('highlightsEmptyMsg');
+        var bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
+        function toBn(val) {
+            return String(val == null ? '' : val).replace(/[0-9]/g, function (d) { return bnDigits[Number(d)]; });
+        }
+
+        function escHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getLabelsForType(type) {
+            if (type === 'retired_teacher') {
+                return {
+                    subtitleLabel: 'পদবী ও বিষয়',
+                    periodLabel: 'কর্মকাল ও বিদায়',
+                    badgeLabel: 'বিশেষ অবদান ও স্মারক',
+                };
+            }
+            if (type === 'merit_student') {
+                return {
+                    subtitleLabel: 'শ্রেণি, ব্যাচ ও বিভাগ',
+                    periodLabel: 'সাল ও মেধা অর্জন',
+                    badgeLabel: 'বর্তমান অবস্থান ও স্বীকৃতি',
+                };
+            }
+            if (type === 'award') {
+                return {
+                    subtitleLabel: 'প্রদানকারী কর্তৃপক্ষ',
+                    periodLabel: 'প্রাপ্তির সাল',
+                    badgeLabel: 'সম্মাননার ক্ষেত্র',
+                };
+            }
+            return {
+                subtitleLabel: 'স্থান ও আয়োজক',
+                periodLabel: 'তারিখ ও সময়কাল',
+                badgeLabel: 'মূল কার্যক্রম',
+            };
+        }
+
+        function filterHighlights() {
+            var q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+            var pillars = document.querySelectorAll('.hl-pillar[data-hl-pillar]');
+            var totalVisible = 0;
+
+            pillars.forEach(function (pillar) {
+                var pType = pillar.getAttribute('data-hl-pillar') || '';
+                var matchesTab = activeHlType === 'all' || activeHlType === pType;
+                if (!matchesTab) {
+                    pillar.style.display = 'none';
+                    return;
+                }
+
+                var cards = pillar.querySelectorAll('.hl-card[data-hl-idx]');
+                var pillarVisible = 0;
+                cards.forEach(function (card) {
+                    var kw = card.getAttribute('data-hl-keywords') || '';
+                    var showCard = !q || kw.indexOf(q) !== -1;
+                    card.style.display = showCard ? 'flex' : 'none';
+                    if (showCard) pillarVisible++;
+                });
+
+                var countEl = pillar.querySelector('[data-hl-count]');
+                if (countEl) countEl.textContent = toBn(pillarVisible) + 'টি';
+
+                if (cards.length === 0) {
+                    pillar.style.display = (!q && activeHlType !== 'all') ? 'block' : (activeHlType === 'all' && !q ? 'block' : 'none');
+                } else {
+                    pillar.style.display = pillarVisible > 0 ? 'block' : 'none';
+                }
+                totalVisible += pillarVisible;
+            });
+
+            if (emptyMsg) {
+                emptyMsg.style.display = (totalVisible === 0 && (q || highlightsData.length === 0)) ? 'block' : 'none';
+            }
+        }
+
+        tabBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                activeHlType = btn.getAttribute('data-hl-type') || 'all';
+                tabBtns.forEach(function (b) {
+                    var isAct = b === btn;
+                    b.classList.toggle('active', isAct);
+                    b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+                });
+                filterHighlights();
+            });
+        });
+
+        if (searchInput) {
+            searchInput.addEventListener('input', filterHighlights);
+        }
+
+        window.openHighlightDetailModal = function (idx) {
+            var item = highlightsData[idx];
+            var modal = document.getElementById('highlightDetailModal');
+            if (!item || !modal) return;
+
+            var pillar = document.querySelector('.hl-pillar[data-hl-pillar="' + item.type + '"]');
+            var iconSlot = document.getElementById('hlModalIconSlot');
+            if (iconSlot && pillar) {
+                var pIco = pillar.querySelector('.hl-pillar-ico');
+                iconSlot.className = 'hl-3d-ico ' + (item.tone || 'ic-amber');
+                iconSlot.innerHTML = pIco ? pIco.innerHTML : '';
+            }
+
+            document.getElementById('hlModalTitle').textContent = item.title || '';
+            document.getElementById('hlModalSub').textContent = [item.typeLabel, item.periodOrYear].filter(Boolean).join(' · ');
+
+            var mediaWrap = document.getElementById('hlModalMediaWrap');
+            var modalImg = document.getElementById('hlModalImg');
+            if (mediaWrap && modalImg) {
+                if (item.imageUrl) {
+                    modalImg.src = item.imageUrl;
+                    modalImg.alt = item.title || '';
+                    mediaWrap.hidden = false;
+                } else {
+                    modalImg.removeAttribute('src');
+                    mediaWrap.hidden = true;
+                }
+            }
+
+            var labels = getLabelsForType(item.type);
+            var rows = [
+                ['বিভাগ', item.typeLabel || ''],
+                [labels.subtitleLabel, item.subtitle || '—'],
+                [labels.periodLabel, item.periodOrYear || '—'],
+                [labels.badgeLabel, item.badgeLine || '—'],
+            ];
+            document.getElementById('hlModalMetaDl').innerHTML = rows.map(function (r) {
+                return '<div class="club-modal-row"><dt>' + escHtml(r[0]) + '</dt><dd>' + escHtml(r[1]) + '</dd></div>';
+            }).join('');
+            document.getElementById('hlModalDesc').textContent = item.description || '';
+
+            modal.hidden = false;
+            document.body.style.overflow = 'hidden';
+        };
+
+        window.closeHighlightDetailModal = function () {
+            var modal = document.getElementById('highlightDetailModal');
+            if (modal) modal.hidden = true;
+            document.body.style.overflow = '';
+        };
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                window.closeHighlightDetailModal();
+            }
+        });
+    })();
+</script>

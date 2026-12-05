@@ -481,6 +481,37 @@ export function createDefaultCoCurricularClubs() {
   ];
 }
 
+export function inferClubVisuals(name = '', category = '') {
+  const txt = `${name} ${category}`.toLowerCase();
+  if (/ডাক্তার|স্বাস্থ্য|চিকিৎসা|ফার্স্ট/.test(txt)) return { icon: 'first-aid', tone: 'ic-rose' };
+  if (/গার্লস|গাইড|রেঞ্জার/.test(txt)) return { icon: 'special-care', tone: 'ic-teal' };
+  if (/স্কাউট|রোভার|ক্যাম্প/.test(txt)) return { icon: 'scout', tone: 'ic-green' };
+  if (/পরিবেশ|বৃক্ষ|বাগান/.test(txt)) return { icon: 'clubs-hub', tone: 'ic-green' };
+  if (/ডিবেট|বিতর্ক|বক্তৃতা/.test(txt)) return { icon: 'debate', tone: 'ic-indigo' };
+  if (/বিজ্ঞান|গণিত|আইসিটি|কম্পিউটার|প্রযুক্তি/.test(txt)) return { icon: 'atom', tone: 'ic-blue' };
+  if (/কুরআন|ক্বিরাত|হিফজ|আযান/.test(txt)) return { icon: 'quran-culture', tone: 'ic-green' };
+  if (/হামদ|নাত|গজল|সংগীত|সাংস্কৃতিক/.test(txt)) return { icon: 'mosque', tone: 'ic-amber' };
+  if (/সাঁতার|জলক্রীড়া|পানি/.test(txt)) return { icon: 'swimming', tone: 'ic-teal' };
+  if (/দৌড়|অ্যাথলেটিক্স|লম্ফ/.test(txt)) return { icon: 'trophy', tone: 'ic-amber' };
+  if (/ফুটবল|ক্রিকেট|ক্রীড়া|খেলা/.test(txt)) return { icon: 'sports', tone: 'ic-blue' };
+  if (category === 'স্বাস্থ্য ও স্কাউট সংগঠন') return { icon: 'scout', tone: 'ic-green' };
+  if (category === 'সাহিত্য, ডিবেট ও বিজ্ঞান ক্লাব') return { icon: 'debate', tone: 'ic-indigo' };
+  if (category === 'ইসলামিক সাংস্কৃতিক ও ক্বিরাত সংগঠন') return { icon: 'quran-culture', tone: 'ic-green' };
+  if (category === 'ক্রীড়া ও শারীরিক শিক্ষা ক্লাব') return { icon: 'sports', tone: 'ic-blue' };
+  return { icon: 'clubs-hub', tone: 'ic-teal' };
+}
+
+export function normalizeClubMember(raw, idx = 0) {
+  const name = String(raw?.name ?? '').trim().slice(0, 100);
+  const className = String(raw?.className ?? '').trim().slice(0, 60);
+  const roll = String(raw?.roll ?? '').trim().slice(0, 40);
+  const role = String(raw?.role ?? 'সদস্য').trim().slice(0, 60) || 'সদস্য';
+  const mobile = String(raw?.mobile ?? '').trim().slice(0, 30);
+  const joinedAt = String(raw?.joinedAt ?? '').trim().slice(0, 40) || new Date().toISOString();
+  const id = String(raw?.id ?? `cm_${Date.now()}_${idx + 1}`).trim().slice(0, 60);
+  return { id, name, className, roll, role, mobile, joinedAt };
+}
+
 export function normalizeCoCurricularClub(raw, idx = 0) {
   const allowedCategories = new Set(CLUB_CATEGORIES);
   const allowedLevels = new Set(CLUB_LEVELS);
@@ -491,31 +522,44 @@ export function normalizeCoCurricularClub(raw, idx = 0) {
   ]);
   const allowedTones = new Set(['ic-green', 'ic-blue', 'ic-amber', 'ic-teal', 'ic-indigo', 'ic-rose', 'ic-slate']);
 
+  const name = String(raw?.name ?? '').trim().slice(0, 120);
   const category = allowedCategories.has(String(raw?.category || '').trim())
     ? String(raw.category).trim()
     : CLUB_CATEGORIES[0];
   const level = allowedLevels.has(String(raw?.level || '').trim())
     ? String(raw.level).trim()
     : CLUB_LEVELS[0];
+
+  const inferred = inferClubVisuals(name, category);
   const icon = allowedIcons.has(String(raw?.icon || '').trim())
     ? String(raw.icon).trim()
-    : 'clubs-hub';
+    : inferred.icon;
   const tone = allowedTones.has(String(raw?.tone || '').trim())
     ? String(raw.tone).trim()
-    : 'ic-green';
-  const memberNum = Number(raw?.memberCount);
+    : inferred.tone;
+
+  const members = Array.isArray(raw?.members)
+    ? raw.members.map((m, mIdx) => normalizeClubMember(m, mIdx)).filter((m) => m.name)
+    : [];
+
+  const rawMemberNum = Number(raw?.memberCount);
+  const memberCount = members.length > 0
+    ? members.length
+    : (Number.isFinite(rawMemberNum) && rawMemberNum >= 0 && rawMemberNum <= 5000 ? Math.round(rawMemberNum) : 0);
+
   const orderNum = Number(raw?.order);
 
   return {
     id: String(raw?.id ?? `club_${idx + 1}`).trim(),
-    name: String(raw?.name ?? '').trim().slice(0, 120),
+    name,
     category,
     level,
     govtDirective: String(raw?.govtDirective ?? '').trim().slice(0, 140),
     advisorTeacher: String(raw?.advisorTeacher ?? '').trim().slice(0, 120),
     studentLeader: String(raw?.studentLeader ?? '').trim().slice(0, 120),
     schedule: String(raw?.schedule ?? '').trim().slice(0, 140),
-    memberCount: Number.isFinite(memberNum) && memberNum >= 0 && memberNum <= 5000 ? Math.round(memberNum) : 0,
+    memberCount,
+    members,
     highlights: String(raw?.highlights ?? '').trim().slice(0, 260),
     activities: String(raw?.activities ?? '').trim().slice(0, 800),
     icon,
@@ -532,7 +576,233 @@ export function getActiveCoCurricularClubs(portal) {
   return list
     .map((item, idx) => normalizeCoCurricularClub(item, idx))
     .filter((item) => item.active !== false && item.name)
-    .sort((a, b) => a.order - b.order);
+    .sort((a, b) => a.order - b.order)
+    .map((item) => ({
+      ...item,
+      members: (item.members || []).map((m) => ({
+        name: m.name,
+        className: m.className,
+        roll: m.roll,
+        role: m.role,
+      })),
+    }));
+}
+
+export const HIGHLIGHT_TYPES = [
+  {
+    key: 'event',
+    label: 'বিভিন্ন ইভেন্ট সমূহ',
+    shortLabel: 'ইভেন্ট',
+    subtitle: 'বার্ষিক ক্রীড়া, সাংস্কৃতিক, শিক্ষা সপ্তাহ ও দোয়া মাহফিল',
+    icon: 'calendar',
+    tone: 'ic-blue',
+  },
+  {
+    key: 'retired_teacher',
+    label: 'বিদায়ী শিক্ষকবৃন্দ',
+    shortLabel: 'বিদায়ী শিক্ষক',
+    subtitle: 'প্রতিষ্ঠানের শ্রদ্ধেয় অবসরপ্রাপ্ত অধ্যক্ষ ও শিক্ষকমণ্ডলী',
+    icon: 'tie-user',
+    tone: 'ic-teal',
+  },
+  {
+    key: 'merit_student',
+    label: 'কৃতি শিক্ষার্থী',
+    shortLabel: 'কৃতি শিক্ষার্থী',
+    subtitle: 'বোর্ড ও বিশ্ববিদ্যালয়ে অসাধারণ সাফল্য অর্জনকারী শিক্ষার্থী',
+    icon: 'grad-cap',
+    tone: 'ic-green',
+  },
+  {
+    key: 'award',
+    label: 'পুরস্কার ও সম্মাননা',
+    shortLabel: 'পুরস্কার ও সম্মাননা',
+    subtitle: 'জাতীয়, বিভাগীয় ও জেলা পর্যায়ে প্রতিষ্ঠানের স্বীকৃতি ও ট্রফি',
+    icon: 'trophy',
+    tone: 'ic-amber',
+  },
+];
+
+const HIGHLIGHT_TYPE_MAP = new Map(HIGHLIGHT_TYPES.map((t) => [t.key, t]));
+
+export function inferHighlightVisuals(type) {
+  const meta = HIGHLIGHT_TYPE_MAP.get(String(type || '').trim()) || HIGHLIGHT_TYPES[0];
+  return { icon: meta.icon, tone: meta.tone, typeLabel: meta.label };
+}
+
+export function sanitizeHighlightImage(rawUrl) {
+  const val = String(rawUrl ?? '').trim();
+  if (!val) return '';
+  if (val.startsWith('/') && !val.startsWith('//')) return val.slice(0, 400);
+  if (/^https?:\/\//i.test(val)) return val.slice(0, 400);
+  return '';
+}
+
+export function createDefaultInstitutionHighlights() {
+  return [
+    {
+      id: 'hl_event_1',
+      type: 'event',
+      title: 'বার্ষিক ক্রীড়া, সাংস্কৃতিক ও হামদ-নাত প্রতিযোগিতা',
+      subtitle: 'নলতা মাদ্রাসা কেন্দ্রীয় মাঠ',
+      periodOrYear: 'মার্চ ২০২৬',
+      badgeLine: 'ক্বিরাত, দৌড়, ফুটবল, ক্রিকেট ও পুরস্কার বিতরণ',
+      description: 'ইবতেদায়ী থেকে ফাজিল পর্যায়ের শিক্ষার্থীদের অংশগ্রহণে দিনব্যাপী বার্ষিক ক্রীড়া, হামদ-নাত, কুরআন তেলাওয়াত ও সাংস্কৃতিক প্রতিযোগিতা এবং বিজয়ীদের মাঝে পুরস্কার বিতরণ।',
+      imageUrl: '/g1.jpg',
+      active: true,
+    },
+    {
+      id: 'hl_event_2',
+      type: 'event',
+      title: 'দাখিল ও আলিম পরীক্ষার্থীদের বিদায় ও দোয়া মাহফিল',
+      subtitle: 'মাদ্রাসা কেন্দ্রীয় অডিটোরিয়াম',
+      periodOrYear: 'ফেব্রুয়ারি ২০২৬',
+      badgeLine: 'অধ্যক্ষ ও শিক্ষকমণ্ডলীর দিকনির্দেশনা ও বিশেষ মোনাজাত',
+      description: 'পাবলিক পরীক্ষায় অংশগ্রহণকারী দাখিল ও আলিম পরীক্ষার্থীদের সফলতা কামনায় পবিত্র কুরআন খতম, মিলাদ-মাহফিল, নসিহত ও বিশেষ দোয়া অনুষ্ঠান।',
+      imageUrl: '/header.jpg',
+      active: true,
+    },
+    {
+      id: 'hl_event_3',
+      type: 'event',
+      title: 'জাতীয় শিক্ষা সপ্তাহ ও বিজ্ঞান-প্রযুক্তি মেলা',
+      subtitle: 'কালিগঞ্জ উপজেলা পরিষদ ও মাদ্রাসা প্রাঙ্গণ',
+      periodOrYear: 'জানুয়ারি ২০২৬',
+      badgeLine: 'বিজ্ঞান প্রকল্প প্রদর্শনী, বিতর্ক ও উপস্থিত বক্তৃতা',
+      description: 'উপজেলা মাধ্যমিক শিক্ষা অফিসের তত্ত্বাবধানে আয়োজিত জাতীয় শিক্ষা সপ্তাহ এবং বিজ্ঞান ও প্রযুক্তি মেলায় মাদ্রাসার শিক্ষার্থীদের উদ্ভাবনী প্রজেক্ট ও সাংস্কৃতিক অংশগ্রহণ।',
+      imageUrl: '/g1.jpg',
+      active: true,
+    },
+    {
+      id: 'hl_ret_1',
+      type: 'retired_teacher',
+      title: 'অধ্যক্ষ আলহাজ্ব মাওলানা মুহা. আব্দুল বারী (অব.)',
+      subtitle: 'প্রাক্তন অধ্যক্ষ · আল-হাদিস ও ইসলামী শিক্ষা',
+      periodOrYear: 'কর্মকাল: ১৯৮৬ – ২০২১ খ্রি.',
+      badgeLine: 'ফাজিল পর্যায় উন্নীতকরণ ও প্রাতিষ্ঠানিক ভিত্তি সুদৃঢ়করণ',
+      description: 'দীর্ঘ ৩৫ বছরের নিবেদিতপ্রাণ শিক্ষকতা ও দক্ষ প্রশাসনিক নেতৃত্বে নলতা মাদ্রাসাকে ফাজিল (স্নাতক) পর্যায়ে উন্নীত করা এবং একাডেমিক ভবন সম্প্রসারণে ঐতিহাসিক অবদান রাখেন।',
+      imageUrl: '',
+      active: true,
+    },
+    {
+      id: 'hl_ret_2',
+      type: 'retired_teacher',
+      title: 'উপাধ্যক্ষ মাওলানা মোঃ আবুল কালাম আজাদ (অব.)',
+      subtitle: 'প্রাক্তন উপাধ্যক্ষ · আল-ফিকহ',
+      periodOrYear: 'কর্মকাল: ১৯৯০ – ২০২৩ খ্রি.',
+      badgeLine: 'বোর্ড পরীক্ষার ফলাফল উন্নয়ন ও শৃঙ্খলা প্রতিষ্ঠা',
+      description: '৩৩ বছরের কর্মজীবনে আরবি ও ফিকহ শাস্ত্রের পাঠদান এবং বোর্ড পরীক্ষায় ধারাবাহিক শতভাগ সাফল্য অর্জনে শিক্ষার্থীদের নিবিড় তত্ত্বাবধান করেছেন।',
+      imageUrl: '',
+      active: true,
+    },
+    {
+      id: 'hl_ret_3',
+      type: 'retired_teacher',
+      title: 'জনাব মোঃ শামসুর রহমান (অব.)',
+      subtitle: 'প্রাক্তন সহকারী অধ্যাপক · বাংলা ও ইতিহাস',
+      periodOrYear: 'কর্মকাল: ১৯৯২ – ২০২৪ খ্রি.',
+      badgeLine: 'সাহিত্য-সংস্কৃতি ও বিতর্ক চর্চার পথিকৃৎ',
+      description: 'মাদ্রাসার শিক্ষার্থীদের বাংলা সাহিত্যচর্চা, শুদ্ধ উচ্চারণ, বিতর্ক ও দেয়ালিকা প্রকাশনায় দীর্ঘ তিন দশক ধরে অনুপ্রেরণা জুগিয়েছেন।',
+      imageUrl: '',
+      active: true,
+    },
+    {
+      id: 'hl_merit_1',
+      type: 'merit_student',
+      title: 'হাফেজ মোঃ সাদিকুর রহমান',
+      subtitle: 'দাখিল ২০২৫ ব্যাচ · বিজ্ঞান বিভাগ',
+      periodOrYear: 'GPA-5.00 ও ট্যালেন্টপুল বৃত্তি',
+      badgeLine: 'বর্তমানে ঢাকা বিশ্ববিদ্যালয়ে ইসলামিক স্টাডিজে অধ্যয়নরত',
+      description: 'মাদ্রাসা শিক্ষা বোর্ডের অধীনে দাখিল পরীক্ষায় বিজ্ঞান বিভাগ থেকে জিপিএ-৫ ও মেধাবৃত্তি অর্জন করে উচ্চশিক্ষা পর্যায়ে কৃতিত্বের স্বাক্ষর রেখেছেন।',
+      imageUrl: '',
+      active: true,
+    },
+    {
+      id: 'hl_merit_2',
+      type: 'merit_student',
+      title: 'মোছাঃ তাসনিম জান্নাত',
+      subtitle: 'আলিম ২০২৫ ব্যাচ · সাধারণ বিভাগ',
+      periodOrYear: 'GPA-5.00 ও জেলা শ্রেষ্ঠ ক্বারী',
+      badgeLine: 'ইসলামি আরবি বিশ্ববিদ্যালয়ে অনার্স পর্যায়ে অধ্যয়নরত',
+      description: 'আলিম পরীক্ষায় জিপিএ-৫ প্রাপ্তির পাশাপাশি জাতীয় শিক্ষা সপ্তাহে জেলা পর্যায়ে কুরআন তেলাওয়াত ও হামদ-নাত প্রতিযোগিতায় প্রথম স্থান অর্জন করেন।',
+      imageUrl: '',
+      active: true,
+    },
+    {
+      id: 'hl_merit_3',
+      type: 'merit_student',
+      title: 'মোঃ মাহফুজুল হক',
+      subtitle: 'ফাজিল (স্নাতক) ২০২৪ ব্যাচ',
+      periodOrYear: 'প্রথম শ্রেণি · মেধা তালিকায় শীর্ষ স্থান',
+      badgeLine: 'বিভাগীয় রচনা ও বিতর্ক প্রতিযোগিতায় পুরস্কৃত',
+      description: 'ইসলামি আরবি বিশ্ববিদ্যালয়ের ফাজিল স্নাতক পরীক্ষায় প্রথম শ্রেণি অর্জন এবং খুলনা বিভাগীয় পর্যায়ে রচনা ও বিতর্ক প্রতিযোগিতায় মাদ্রাসার সুনাম বৃদ্ধি করেছেন।',
+      imageUrl: '',
+      active: true,
+    },
+    {
+      id: 'hl_award_1',
+      type: 'award',
+      title: 'জাতীয় শিক্ষা সপ্তাহ — শ্রেষ্ঠ মাদ্রাসা সম্মাননা',
+      subtitle: 'উপজেলা ও জেলা শিক্ষা অফিস, সাতক্ষীরা',
+      periodOrYear: '২০২৫ খ্রি.',
+      badgeLine: 'শ্রেণি শৃঙ্খলা, স্কাউটিং ও পাবলিক পরীক্ষার কৃতিত্ব',
+      description: 'ধারাবাহিক ভালো ফলাফল, সহশিক্ষা কার্যক্রম, স্কাউটিং এবং পরিচ্ছন্ন ক্যাম্পাস ব্যবস্থাপনার স্বীকৃতিস্বরূপ উপজেলা ও জেলা পর্যায়ে শ্রেষ্ঠ শিক্ষাপ্রতিষ্ঠান সম্মাননা লাভ।',
+      imageUrl: '',
+      active: true,
+    },
+    {
+      id: 'hl_award_2',
+      type: 'award',
+      title: 'শ্রেষ্ঠ প্রতিষ্ঠান প্রধান ও আদর্শ শিক্ষক স্বীকৃতি',
+      subtitle: 'মাধ্যমিক ও মাদ্রাসা শিক্ষা প্রশাসন',
+      periodOrYear: '২০২৪ খ্রি.',
+      badgeLine: 'একাডেমিক নেতৃত্ব ও ডিজিটাল শিক্ষাব্যবস্থা প্রবর্তন',
+      description: 'আধুনিক ও ইসলামী শিক্ষার সমন্বিত পরিচালনা, ডিজিটাল হাজিরা-ফলাফল ব্যবস্থা এবং শিক্ষার্থী কল্যাণ কার্যক্রমে নেতৃত্বের জন্য বিশেষ সম্মাননা স্মারক।',
+      imageUrl: '',
+      active: true,
+    },
+    {
+      id: 'hl_award_3',
+      type: 'award',
+      title: 'ক্রীড়া, স্কাউট ও সাংস্কৃতিক চ্যাম্পিয়ন ট্রফি',
+      subtitle: 'কালিগঞ্জ উপজেলা ক্রীড়া ও শিক্ষা পরিষদ',
+      periodOrYear: '২০২৫ খ্রি.',
+      badgeLine: 'ফুটবল, ক্বিরাত, হামদ-নাত ও বিতর্কে প্রথম স্থান',
+      description: 'আন্তঃমাদ্রাসা ও আন্তঃস্কুল ক্রীড়া ও সাংস্কৃতিক প্রতিযোগিতায় ফুটবল রানার্সআপ এবং ক্বিরাত, হামদ-নাত ও উপস্থিত বক্তৃতায় প্রথম স্থানসহ চ্যাম্পিয়ন ট্রফি অর্জন।',
+      imageUrl: '',
+      active: true,
+    },
+  ];
+}
+
+export function normalizeInstitutionHighlight(raw, idx = 0) {
+  const rawType = String(raw?.type || '').trim();
+  const type = HIGHLIGHT_TYPE_MAP.has(rawType) ? rawType : 'event';
+  const visuals = inferHighlightVisuals(type);
+  return {
+    id: String(raw?.id ?? `hl_${idx + 1}`).trim(),
+    type,
+    typeLabel: visuals.typeLabel,
+    icon: visuals.icon,
+    tone: visuals.tone,
+    title: String(raw?.title ?? '').trim().slice(0, 140),
+    subtitle: String(raw?.subtitle ?? '').trim().slice(0, 140),
+    periodOrYear: String(raw?.periodOrYear ?? '').trim().slice(0, 80),
+    badgeLine: String(raw?.badgeLine ?? '').trim().slice(0, 160),
+    description: String(raw?.description ?? '').trim().slice(0, 900),
+    imageUrl: sanitizeHighlightImage(raw?.imageUrl),
+    active: raw?.active !== false,
+    createdAt: String(raw?.createdAt || '').trim() || new Date().toISOString(),
+  };
+}
+
+export function getActiveInstitutionHighlights(portal) {
+  const list = Array.isArray(portal?.institutionHighlights)
+    ? portal.institutionHighlights
+    : createDefaultInstitutionHighlights();
+  return list
+    .map((item, idx) => normalizeInstitutionHighlight(item, idx))
+    .filter((item) => item.active !== false && item.title);
 }
 
 function createDefaultPortalStore() {
@@ -608,6 +878,7 @@ function createDefaultPortalStore() {
     academicSubjects: createDefaultAcademicSubjects(),
     academicYears: createDefaultAcademicYears(),
     coCurricularClubs: createDefaultCoCurricularClubs(),
+    institutionHighlights: createDefaultInstitutionHighlights(),
   };
 }
 
@@ -661,6 +932,9 @@ export function loadPortalStore() {
       coCurricularClubs: Array.isArray(parsed.coCurricularClubs)
         ? parsed.coCurricularClubs.map((cl, idx) => normalizeCoCurricularClub(cl, idx)).filter((cl) => cl.name).sort((a, b) => a.order - b.order)
         : defaults.coCurricularClubs,
+      institutionHighlights: Array.isArray(parsed.institutionHighlights)
+        ? parsed.institutionHighlights.map((hl, idx) => normalizeInstitutionHighlight(hl, idx)).filter((hl) => hl.title)
+        : defaults.institutionHighlights,
     };
   } catch (err) {
     console.warn('Could not read portal store, resetting defaults:', err.message);

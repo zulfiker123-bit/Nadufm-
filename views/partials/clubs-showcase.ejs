@@ -71,7 +71,7 @@
                 data-club-idx="<%= idx %>"
                 data-club-cat="<%= club.category %>"
                 data-club-level="<%= club.level %>"
-                data-club-keywords="<%= [club.name, club.category, club.level, club.govtDirective, club.highlights, club.activities, club.advisorTeacher].join(' ').toLowerCase() %>"
+                data-club-keywords="<%= [club.name, club.category, club.level, club.govtDirective, club.highlights, club.activities, club.advisorTeacher].concat((club.members || []).map(function (m) { return [m.name, m.className, m.roll].join(' '); })).join(' ').toLowerCase() %>"
                 onclick="openClubDetailModal(<%= idx %>)"
             >
                 <span class="club-3d-ico <%= club.tone || 'ic-green' %>"><%- icon3dSvg(club.icon || 'clubs-hub', 'app-3d-icon', 28) %></span>
@@ -110,6 +110,7 @@
         </div>
         <dl id="clubModalMetaDl" class="club-modal-dl"></dl>
         <p id="clubModalDesc" class="club-modal-desc"></p>
+        <div id="clubModalRoster" class="club-modal-roster" hidden></div>
     </div>
 </div>
 
@@ -200,6 +201,24 @@
                 return '<div class="club-modal-row"><dt>' + escHtml(r[0]) + '</dt><dd>' + escHtml(r[1]) + '</dd></div>';
             }).join('');
             document.getElementById('clubModalDesc').textContent = club.activities || '';
+
+            var rosterEl = document.getElementById('clubModalRoster');
+            var members = Array.isArray(club.members) ? club.members : [];
+            if (rosterEl) {
+                if (members.length > 0) {
+                    rosterEl.hidden = false;
+                    rosterEl.innerHTML = '<h4>নিবন্ধিত সদস্যবৃন্দ (' + escHtml(toBn(members.length)) + ' জন)</h4>'
+                        + '<ul class="club-modal-roster-list">'
+                        + members.map(function (m) {
+                            var sub = [m.className, m.roll ? ('রোল ' + toBn(m.roll)) : '', m.role && m.role !== 'সদস্য' ? m.role : ''].filter(Boolean).join(' · ');
+                            return '<li><strong>' + escHtml(m.name) + '</strong>' + (sub ? ' <span>(' + escHtml(sub) + ')</span>' : '') + '</li>';
+                        }).join('')
+                        + '</ul>';
+                } else {
+                    rosterEl.hidden = true;
+                    rosterEl.innerHTML = '';
+                }
+            }
 
             modal.hidden = false;
             document.body.style.overflow = 'hidden';
