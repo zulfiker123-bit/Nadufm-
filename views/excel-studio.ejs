@@ -2524,7 +2524,7 @@
                         </div>
                         <div class="field" style="width:120px;">
                             <label for="singleSubjectFullMarks">পূর্ণমান</label>
-                            <input type="number" id="singleSubjectFullMarks" min="5" max="500" value="100" oninput="updateUnifiedUploadTargetLabel()">
+                            <input type="number" id="singleSubjectFullMarks" min="5" max="500" value="100" readonly oninput="updateUnifiedUploadTargetLabel()">
                         </div>
                         <label class="auto-pub-check" style="margin-top:16px;">
                             <input type="checkbox" id="singleSubjectIsOptional" onchange="updateUnifiedUploadTargetLabel()">
@@ -2572,7 +2572,7 @@
                 <div class="subject-marks-grid" id="resultsSubjectsGrid"></div>
                 <div class="quick-entry-subadd" style="margin:8px 0 14px;">
                     <select id="advNewSubName" onchange="onCurriculumSubjectSelectPick(this, 'advNewSubFm', 'advNewSubOpt')" style="min-width:200px;" aria-label="শ্রেণির নির্ধারিত বিষয় নির্বাচন"></select>
-                    <input type="number" id="advNewSubFm" value="100" min="5" max="500" style="width:92px;" title="পূর্ণমান" aria-label="নতুন বিষয়ের পূর্ণমান">
+                    <input type="number" id="advNewSubFm" value="100" min="5" max="500" style="width:92px;" title="পাঠ্যক্রম নির্ধারিত পূর্ণমান" aria-label="নতুন বিষয়ের পূর্ণমান" readonly>
                     <label style="display:inline-flex; align-items:center; gap:4px; font-size:0.8rem; color:#475569; cursor:pointer; white-space:nowrap;">
                         <input type="checkbox" id="advNewSubOpt"> ৪র্থ বিষয়
                     </label>
@@ -4915,8 +4915,8 @@
             subGridEl.innerHTML = subCols.length
                 ? subCols.map(({ col, idx }) => `
                     <div class="subject-mark-item">
-                        <input type="text" class="sub-name-input" value="${esc(cleanSubTitle(col.label))}" onchange="updateResultColLabel(${idx}, this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" title="বিষয়ের নাম সংশোধন করুন" aria-label="${esc(col.label)} বিষয় নাম">
-                        <input type="number" min="5" max="500" value="${Number(col.fullMarks) || 100}" onchange="updateResultColFM(${idx}, this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" aria-label="${esc(col.label)} পূর্ণমান">
+                        <input type="text" class="sub-name-input" value="${esc(cleanSubTitle(col.label))}" readonly title="আপলোড করা কলাম হেডিং থেকে বিষয়ের নাম সংশোধন করুন" aria-label="${esc(col.label)} বিষয় নাম">
+                        <input type="number" min="5" max="500" value="${Number(col.fullMarks) || 100}" readonly title="আপলোড করা কলাম হেডিং থেকে পূর্ণমান সংশোধন করুন" aria-label="${esc(col.label)} পূর্ণমান">
                         <label style="display:inline-flex; align-items:center; gap:3px; font-size:0.74rem; color:#475569; cursor:pointer; margin-left:2px; white-space:nowrap;" title="৪র্থ / ঐচ্ছিক বিষয় হিসেবে চিহ্নিত করুন">
                             <input type="checkbox" ${col.isOptional ? 'checked' : ''} onchange="toggleResultColOptional(${idx}, this.checked)"> ৪র্থ
                         </label>
@@ -5779,7 +5779,7 @@
                         <p>দ্রুত নম্বর এন্ট্রির জন্য নির্ধারিত তালিকা থেকে বিষয় যোগ করুন।</p>
                         <div class="quick-entry-subadd" style="justify-content:center; margin-top:12px;">
                             <select id="quickEmptySubName" onchange="onCurriculumSubjectSelectPick(this, 'quickEmptySubFm', 'quickEmptySubOpt')" style="min-width:190px;"></select>
-                            <input type="number" id="quickEmptySubFm" value="100" min="5" max="500" style="width:90px;">
+                            <input type="number" id="quickEmptySubFm" value="100" min="5" max="500" style="width:90px;" readonly>
                             <label style="display:inline-flex; align-items:center; gap:4px; font-size:0.8rem;"><input type="checkbox" id="quickEmptySubOpt"> ৪র্থ বিষয়</label>
                             <button type="button" class="btn btn-primary btn-sm" onclick="addSubjectColumnFromInputs('quickEmptySubName','quickEmptySubFm','quickEmptySubOpt')"><i class="fas fa-plus" aria-hidden="true"></i> বিষয় যোগ করুন</button>
                         </div>
@@ -5808,7 +5808,7 @@
                         </div>
                         <div class="quick-entry-subadd">
                             <select id="quickNewSubName" onchange="onCurriculumSubjectSelectPick(this, 'quickNewSubFm', 'quickNewSubOpt')" style="width:185px;"></select>
-                            <input type="number" id="quickNewSubFm" value="100" min="5" max="500" style="width:78px;" title="পূর্ণমান">
+                            <input type="number" id="quickNewSubFm" value="100" min="5" max="500" style="width:78px;" title="পাঠ্যক্রম নির্ধারিত পূর্ণমান" readonly>
                             <label style="display:inline-flex; align-items:center; gap:4px; font-size:0.78rem; color:#475569; cursor:pointer; white-space:nowrap;">
                                 <input type="checkbox" id="quickNewSubOpt"> ৪র্থ
                             </label>
@@ -6053,7 +6053,7 @@
                 <div class="quick-entry-subadd">
                     <strong style="font-size:0.82rem; color:var(--brand); margin-right:4px;"><i class="fas fa-plus-circle" aria-hidden="true"></i> শিটে বিষয় যোগ:</strong>
                     <select id="editorNewSubName" onchange="onCurriculumSubjectSelectPick(this, 'editorNewSubFm', 'editorNewSubOpt')" style="width:195px;"></select>
-                    <input type="number" id="editorNewSubFm" value="100" min="5" max="500" style="width:78px;" title="পূর্ণমান" aria-label="নতুন বিষয়ের পূর্ণমান">
+                    <input type="number" id="editorNewSubFm" value="100" min="5" max="500" style="width:78px;" title="পাঠ্যক্রম নির্ধারিত পূর্ণমান" aria-label="নতুন বিষয়ের পূর্ণমান" readonly>
                     <label style="display:inline-flex; align-items:center; gap:4px; font-size:0.78rem; color:#475569; cursor:pointer; white-space:nowrap;">
                         <input type="checkbox" id="editorNewSubOpt"> ৪র্থ বিষয়
                     </label>

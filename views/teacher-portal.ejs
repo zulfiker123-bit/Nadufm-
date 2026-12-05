@@ -1454,7 +1454,7 @@
                                 <div class="form-row-2">
                                     <div class="field">
                                         <label for="sugMarks">পূর্ণমান</label>
-                                        <input type="text" id="sugMarks" class="input" value="১০০">
+                                        <input type="text" id="sugMarks" class="input" value="" placeholder="বিষয় থেকে স্বয়ংক্রিয়" readonly>
                                     </div>
                                     <div class="field">
                                         <label for="sugDuration">সময়</label>
@@ -2208,7 +2208,7 @@
             if (!subSel || !marksInp) return;
             var opt = subSel.options[subSel.selectedIndex];
             var fm = opt && opt.getAttribute('data-fm');
-            if (fm) marksInp.value = bnNum(fm);
+            marksInp.value = fm ? bnNum(fm) : '';
         }
 
         function todayIsoLocal() {
@@ -2978,7 +2978,7 @@
             }
 
             // Full Result & Merit View
-            var compRows = (exam.computed && Array.isArray(exam.computed.rows)) ? exam.computed.rows : [];
+            var compRows = (exam.computed && Array.isArray(exam.computed.evaluatedRows)) ? exam.computed.evaluatedRows : [];
             var subCols = cols.filter(function (c) { return c.isSubject; });
             if (!compRows.length) {
                 fHead.innerHTML = '';
@@ -2994,19 +2994,34 @@
                     var rawRow = rows.find(function (rr) {
                         return String(rr._id || '') === String(cr._id || '') || String(rr[rollKey] || '') === String(cr.roll || '');
                     }) || {};
+                    var gpaNum = Number(cr.gpa);
+                    var gpaStr = Number.isFinite(gpaNum) ? gpaNum.toFixed(2) : '0.00';
+                    var grade = 'F';
+                    if (cr.status === 'Absent') grade = 'Abs';
+                    else if (cr.status === 'Failed' || Number(cr.failCount) > 0) grade = 'F';
+                    else if (gpaNum >= 5) grade = 'A+';
+                    else if (gpaNum >= 4) grade = 'A';
+                    else if (gpaNum >= 3.5) grade = 'A-';
+                    else if (gpaNum >= 3) grade = 'B';
+                    else if (gpaNum >= 2) grade = 'C';
+                    else if (gpaNum >= 1) grade = 'D';
+                    var statusChipCls = cr.status === 'Failed' ? 'is-red'
+                        : (cr.status === 'Absent' ? 'is-amber'
+                        : (cr.status === 'Promoted' ? 'is-blue' : ''));
                     return '<tr>'
                         + '<td>' + (cr.meritRank ? ('<span class="chip">' + bnNum(cr.meritRank) + '</span>') : '—') + '</td>'
                         + '<td><strong>' + esc(bnNum(cr.roll)) + '</strong></td>'
-                        + '<td><strong>' + esc(cr.name) + '</strong></td>'
+                        + '<td><strong>' + esc(cr.displayName || cr.name) + '</strong></td>'
                         + subCols.map(function (c) {
-                            var v = rawRow[c.key] != null ? rawRow[c.key] : '—';
+                            var rawVal = rawRow[c.key];
+                            var v = (rawVal != null && String(rawVal).trim() !== '') ? bnNum(rawVal) : '—';
                             var hl = String(c.key) === String(STATE.selectedSubjectKey) ? ' style="background:#f0fdf4; font-weight:700;"' : '';
-                            return '<td' + hl + '>' + esc(bnNum(v)) + '</td>';
+                            return '<td' + hl + '>' + esc(v) + '</td>';
                         }).join('')
                         + '<td><strong>' + esc(bnNum(cr.totalObtained)) + '</strong></td>'
-                        + '<td><strong>' + esc(bnNum(cr.gpa)) + '</strong></td>'
-                        + '<td>' + esc(cr.grade) + '</td>'
-                        + '<td><span class="chip ' + (cr.status === 'Fail' ? 'is-red' : '') + '">' + esc(cr.statusBn || cr.status) + '</span></td>'
+                        + '<td><strong>' + esc(bnNum(gpaStr)) + '</strong></td>'
+                        + '<td>' + esc(grade) + '</td>'
+                        + '<td><span class="chip ' + statusChipCls + '">' + esc(cr.statusBn || cr.status) + '</span></td>'
                         + '</tr>';
                 }).join('');
             }

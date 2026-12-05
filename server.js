@@ -5039,7 +5039,7 @@ function computeSpecialCareSuggestions(excelStore, portal, tStore, opts = {}) {
     const className = ex.className || activeClassMap[ex.classId]?.name || '';
     if (!className) continue;
     const computed = computeResultSheet(ex, portal);
-    const records = Array.isArray(computed?.records) ? computed.records : [];
+    const records = Array.isArray(computed?.evaluatedRows) ? computed.evaluatedRows : [];
     for (const rec of records) {
       const gpaNum = Number(rec.gpa);
       const isFailed = rec.status === 'Failed' || rec.status === 'Promoted';
