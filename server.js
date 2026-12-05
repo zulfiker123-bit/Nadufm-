@@ -153,6 +153,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 app.use(express.json({ limit: '25mb' }));
 app.use((req, res, next) => {
+  res.locals.institutionName = 'নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা';
   res.locals.isEmbedded = req.query.embed === '1' || req.body?.embed === '1';
   res.locals.iconSvg = iconSvg;
   res.locals.icon3dSvg = icon3dSvg;
@@ -5217,6 +5218,7 @@ app.get(['/admin-special-care', '/admin-special-care.php'], requireAdminPage, (r
   const activeClasses = getActiveAcademicClasses(portal);
   const activeSubjects = getActiveAcademicSubjects(portal);
   res.render('admin-special-care', {
+    institutionName: res.locals.institutionName,
     specialCareStudents: sortSpecialCareList(tStore.specialCareStudents || []),
     specialCareSuggestions: computeSpecialCareSuggestions(excelStore, portal, tStore, { studentsList: students }),
     students,
@@ -5374,6 +5376,7 @@ function serializeAdminClubs(portal) {
 app.get(['/admin-clubs', '/admin-clubs.php'], requireAdminPage, (req, res) => {
   const portal = loadPortalStore();
   res.render('admin-clubs', {
+    institutionName: res.locals.institutionName,
     clubs: serializeAdminClubs(portal),
     categories: CLUB_CATEGORIES,
     levels: CLUB_LEVELS,
