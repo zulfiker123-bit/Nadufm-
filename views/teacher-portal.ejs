@@ -595,15 +595,93 @@
             align-items: center;
             justify-content: center;
         }
+        .nctb-stats-strip {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .nctb-filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .nctb-book-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .nctb-book-card {
+            border: 1px solid rgba(15, 23, 42, 0.09);
+            border-radius: 13px;
+            padding: 14px;
+            background: #fcfdfc;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .nctb-book-card.is-cached {
+            border-color: rgba(21, 128, 61, 0.35);
+            background: #f4fdf6;
+        }
+        .nctb-book-title {
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.35;
+        }
+        .nctb-book-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: auto;
+            padding-top: 4px;
+        }
+        .nctb-reader-dialog {
+            width: 100%;
+            max-width: 1080px;
+            height: 90vh;
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.14);
+            border-radius: 16px;
+            padding: 14px 16px;
+            box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .nctb-reader-frame {
+            width: 100%;
+            flex: 1;
+            min-height: 360px;
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            border-radius: 10px;
+            background: #f8fafc;
+        }
+        .tr-row-done td { opacity: 0.72; }
+        .tr-period-pill {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 7px;
+            background: #f0fdf4;
+            color: #14532d;
+            border: 1px solid #bbf7d0;
+            font-weight: 700;
+            font-size: 0.82rem;
+        }
         @media (max-width: 1180px) {
             .ov-feature-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .nctb-book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
         @media (max-width: 960px) {
             .ov-grid-main { grid-template-columns: 1fr; }
         }
         @media (max-width: 720px) {
             .ov-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .att-summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .att-summary-strip, .nctb-stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .nctb-book-grid { grid-template-columns: 1fr; }
         }
         @media (prefers-reduced-motion: reduce) {
             .ov-kpi-btn, .ov-feature-btn, .att-btn, .tp-nav-btn, .tp-sidebar { transition: none; }
@@ -819,8 +897,12 @@
                     <span class="tp-nav-ico ic-rose"><%- icon3dSvg('special-care', 'app-3d-icon', 19) %></span> <span>স্পেশাল কেয়ার স্টুডেন্ট</span>
                     <span class="tp-nav-badge" id="navBadgeSpecialCare" hidden>০</span>
                 </button>
-                <button type="button" class="tp-nav-btn" data-panel="attendance" onclick="switchPanel('attendance')">
-                    <span class="tp-nav-ico ic-green"><%- icon3dSvg('clipboard-check', 'app-3d-icon', 19) %></span> <span>শ্রেণি হাজিরা</span>
+                <button type="button" class="tp-nav-btn" data-panel="today-routine" onclick="switchPanel('today-routine')">
+                    <span class="tp-nav-ico ic-green"><%- icon3dSvg('clock', 'app-3d-icon', 19) %></span> <span>আজকের ক্লাস রুটিন</span>
+                </button>
+                <button type="button" class="tp-nav-btn" data-panel="nctb-books" onclick="switchPanel('nctb-books')">
+                    <span class="tp-nav-ico ic-teal"><%- icon3dSvg('book-open', 'app-3d-icon', 19) %></span> <span>NCTB মাদ্রাসা বই</span>
+                    <span class="tp-nav-badge" id="navBadgeNctbBooks" hidden>০</span>
                 </button>
                 <button type="button" class="tp-nav-btn" data-panel="homework" onclick="switchPanel('homework')">
                     <span class="tp-nav-ico ic-amber"><%- icon3dSvg('calendar', 'app-3d-icon', 19) %></span> <span>হোমওয়ার্ক ও ডায়েরি</span>
@@ -865,7 +947,7 @@
                 <a href="/index.php" class="tp-foot-link">
                     <%- iconSvg('grid-menu', 'app-svg-icon', 17) %> <span>মূল ওয়েবসাইট</span>
                 </a>
-                <form method="POST" action="/teacher-logout.php">
+                <form method="POST" action="/teacher-logout.php" onsubmit="clearTeacherOfflineSessionCache()">
                     <button type="submit" class="tp-logout-btn">
                         <%- iconSvg('logout', 'app-svg-icon', 17) %> <span>লগআউট করুন</span>
                     </button>
@@ -919,8 +1001,11 @@
                         </div>
 
                         <div class="ov-quick-actions">
-                            <button type="button" class="btn btn-primary" onclick="switchPanel('attendance')">
-                                <%- iconSvg('clipboard-check', 'app-svg-icon', 17) %> <span>শ্রেণি হাজিরা</span>
+                            <button type="button" class="btn btn-primary" onclick="switchPanel('today-routine')">
+                                <%- iconSvg('clock', 'app-svg-icon', 17) %> <span>আজকের ক্লাস রুটিন</span>
+                            </button>
+                            <button type="button" class="btn btn-secondary" onclick="switchPanel('nctb-books')">
+                                <%- iconSvg('book-open', 'app-svg-icon', 17) %> <span>NCTB মাদ্রাসা বই</span>
                             </button>
                             <button type="button" class="btn btn-secondary" onclick="switchPanel('results')">
                                 <%- iconSvg('award', 'app-svg-icon', 17) %> <span>নম্বর এন্ট্রি</span>
@@ -962,11 +1047,18 @@
                                     <span class="ov-feature-meta" id="featMetaSpecialCare">০ জন নিবিড় তত্ত্বাবধানে</span>
                                 </span>
                             </button>
-                            <button type="button" class="ov-feature-btn" onclick="switchPanel('attendance')">
-                                <span class="ov-feature-ico ic-green"><%- icon3dSvg('clipboard-check', 'app-3d-icon', 28) %></span>
+                            <button type="button" class="ov-feature-btn" onclick="switchPanel('today-routine')">
+                                <span class="ov-feature-ico ic-green"><%- icon3dSvg('clock', 'app-3d-icon', 28) %></span>
                                 <span class="ov-feature-text">
-                                    <span class="ov-feature-title">দৈনিক শ্রেণি হাজিরা</span>
-                                    <span class="ov-feature-meta" id="featMetaAttendance">০টি শিট সংরক্ষিত</span>
+                                    <span class="ov-feature-title">আজকের ক্লাস রুটিন</span>
+                                    <span class="ov-feature-meta" id="featMetaTodayRoutine">০টি ক্লাস নির্ধারিত</span>
+                                </span>
+                            </button>
+                            <button type="button" class="ov-feature-btn" onclick="switchPanel('nctb-books')">
+                                <span class="ov-feature-ico ic-teal"><%- icon3dSvg('book-open', 'app-3d-icon', 28) %></span>
+                                <span class="ov-feature-text">
+                                    <span class="ov-feature-title">NCTB মাদ্রাসা বই</span>
+                                    <span class="ov-feature-meta" id="featMetaNctbBooks">১১১টি বই · অফলাইন ০</span>
                                 </span>
                             </button>
                             <button type="button" class="ov-feature-btn" onclick="switchPanel('homework')">
@@ -1078,8 +1170,8 @@
 
                             <div class="tp-card">
                                 <div class="tp-card-head">
-                                    <h3><%- iconSvg('chalkboard', 'app-svg-icon', 18) %> ক্লাস রুটিন একনজরে</h3>
-                                    <button type="button" class="btn btn-sm btn-secondary" onclick="switchPanel('lessons')">পূর্ণ রুটিন</button>
+                                    <h3><%- iconSvg('chalkboard', 'app-svg-icon', 18) %> আজকের ক্লাস রুটিন একনজরে</h3>
+                                    <button type="button" class="btn btn-sm btn-secondary" onclick="switchPanel('today-routine')">আজকের রুটিন</button>
                                 </div>
                                 <div id="overviewRoutines" class="ov-clean-list"></div>
                             </div>
@@ -1580,80 +1672,177 @@
                     </div>
                 </section>
 
-                <!-- 11. DAILY CLASS ATTENDANCE -->
-                <section id="panel-attendance" class="tp-panel" hidden>
-                    <div class="tp-card">
-                        <div class="tp-card-head">
-                            <h2><%- iconSvg('clipboard-check', 'app-svg-icon', 18) %> দৈনিক শ্রেণি হাজিরা গ্রহণ</h2>
-                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                                <button type="button" class="btn btn-sm btn-secondary" onclick="markAllAttendance('present')">সকল উপস্থিত</button>
-                                <button type="button" class="btn btn-sm btn-secondary" onclick="resetAttendanceEditor()">নতুন শিট</button>
-                                <button type="button" class="btn btn-sm btn-blue" onclick="printCurrentAttendance()">প্রিন্ট শিট</button>
+                <!-- 11. TODAY'S CLASS ROUTINE -->
+                <section id="panel-today-routine" class="tp-panel" hidden>
+                    <div class="att-summary-strip">
+                        <div class="att-summary-cell"><span>আজকের বার ও তারিখ</span><strong id="trTodayBanner" style="font-size:1.02rem;">—</strong></div>
+                        <div class="att-summary-cell"><span>ব্যক্তিগত রুটিন এন্ট্রি</span><strong id="trStatPersonal">০</strong></div>
+                        <div class="att-summary-cell"><span>ক্লাস সম্পন্ন</span><strong id="trStatDone" style="color:#15803d;">০</strong></div>
+                        <div class="att-summary-cell"><span>প্রাতিষ্ঠানিক আজকের ক্লাস</span><strong id="trStatInst" style="color:#1d4ed8;">০</strong></div>
+                    </div>
+
+                    <div class="tp-grid-2">
+                        <div class="tp-card">
+                            <div class="tp-card-head">
+                                <h2 id="trFormTitle"><%- iconSvg('clock', 'app-svg-icon', 18) %> আজকের ক্লাস রুটিন যুক্ত করুন</h2>
                             </div>
+                            <form id="todayRoutineForm">
+                                <input type="hidden" id="trId">
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="trClass">শ্রেণি</label>
+                                        <select id="trClass" class="select" required onchange="syncPortalSubjectSelect('trClass', 'trSubject')"></select>
+                                    </div>
+                                    <div class="field">
+                                        <label for="trSubject">বিষয়</label>
+                                        <select id="trSubject" class="select" required></select>
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="trPeriod">পিরিয়ড</label>
+                                        <select id="trPeriod" class="select" onchange="suggestTimeSlotFromPeriod()">
+                                            <option value="১ম পিরিয়ড">১ম পিরিয়ড</option>
+                                            <option value="২য় পিরিয়ড">২য় পিরিয়ড</option>
+                                            <option value="৩য় পিরিয়ড">৩য় পিরিয়ড</option>
+                                            <option value="৪র্থ পিরিয়ড">৪র্থ পিরিয়ড</option>
+                                            <option value="৫ম পিরিয়ড">৫ম পিরিয়ড</option>
+                                            <option value="৬ষ্ঠ পিরিয়ড">৬ষ্ঠ পিরিয়ড</option>
+                                            <option value="৭ম পিরিয়ড">৭ম পিরিয়ড</option>
+                                            <option value="৮ম পিরিয়ড">৮ম পিরিয়ড</option>
+                                            <option value="বিশেষ ক্লাস">বিশেষ ক্লাস</option>
+                                        </select>
+                                    </div>
+                                    <div class="field">
+                                        <label for="trTime">সময়</label>
+                                        <input type="text" id="trTime" class="input" list="trTimePresets" required value="১০:০০ - ১০:৪৫" placeholder="যেমন: ১০:০০ - ১০:৪৫">
+                                        <datalist id="trTimePresets">
+                                            <option value="১০:০০ - ১০:৪৫"></option>
+                                            <option value="১০:৪৫ - ১১:৩০"></option>
+                                            <option value="১১:৩০ - ১২:১৫"></option>
+                                            <option value="১২:১৫ - ০১:০০"></option>
+                                            <option value="০১:৪৫ - ০২:৩০"></option>
+                                            <option value="০২:৩০ - ০৩:১৫"></option>
+                                            <option value="০৩:১৫ - ০৪:০০"></option>
+                                        </datalist>
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="field">
+                                        <label for="trDay">বার</label>
+                                        <select id="trDay" class="select">
+                                            <option value="শনিবার">শনিবার</option>
+                                            <option value="রবিবার">রবিবার</option>
+                                            <option value="সোমবার">সোমবার</option>
+                                            <option value="মঙ্গলবার">মঙ্গলবার</option>
+                                            <option value="বুধবার">বুধবার</option>
+                                            <option value="বৃহস্পতিবার">বৃহস্পতিবার</option>
+                                            <option value="শুক্রবার">শুক্রবার</option>
+                                        </select>
+                                    </div>
+                                    <div class="field">
+                                        <label for="trRoom">কক্ষ নং (ঐচ্ছিক)</label>
+                                        <input type="text" id="trRoom" class="input" placeholder="যেমন: কক্ষ ১০৪">
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="trNote">সংক্ষিপ্ত নোট (ঐচ্ছিক)</label>
+                                    <input type="text" id="trNote" class="input" placeholder="পাঠ বা প্রস্তুতির সংক্ষিপ্ত নির্দেশনা">
+                                </div>
+                                <div style="display:flex; gap:8px;">
+                                    <button type="submit" class="btn btn-primary" style="flex:1;">রুটিন সংরক্ষণ করুন</button>
+                                    <button type="button" id="trResetBtn" class="btn btn-secondary" onclick="resetTodayRoutineForm()" hidden>বাতিল</button>
+                                </div>
+                            </form>
                         </div>
 
-                        <input type="hidden" id="attId">
-                        <div class="marks-filter-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
-                            <div class="field">
-                                <label for="attDate">তারিখ</label>
-                                <input type="date" id="attDate" class="input">
+                        <div>
+                            <div class="tp-card">
+                                <div class="tp-card-head">
+                                    <h3>আমার আজকের ক্লাস রুটিন</h3>
+                                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                                        <select id="trDayFilter" class="select" style="width:auto;" onchange="renderTodayRoutines()">
+                                            <option value="today">শুধু আজকের বার</option>
+                                            <option value="all">সকল বার</option>
+                                        </select>
+                                        <button type="button" class="btn btn-sm btn-blue" onclick="printTodayRoutineSheet()">প্রিন্ট রুটিন</button>
+                                    </div>
+                                </div>
+                                <div class="table-wrap">
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th>সময় / পিরিয়ড</th>
+                                                <th>শ্রেণি</th>
+                                                <th>বিষয়</th>
+                                                <th>অবস্থা</th>
+                                                <th style="text-align:right;">অ্যাকশন</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="todayRoutineBody"></tbody>
+                                    </table>
+                                </div>
                             </div>
-                            <div class="field">
-                                <label for="attClass">শ্রেণি নির্বাচন</label>
-                                <select id="attClass" class="select" onchange="onAttClassChange()"></select>
+
+                            <div class="tp-card">
+                                <div class="tp-card-head">
+                                    <h3>প্রতিষ্ঠানের আজকের ক্লাস রুটিন</h3>
+                                    <select id="trInstScope" class="select" style="width:auto;" onchange="renderTodayRoutines()">
+                                        <option value="today">আজকের বারের সকল ক্লাস</option>
+                                        <option value="mine">আমার নামযুক্ত ক্লাস</option>
+                                        <option value="all">সম্পূর্ণ সাপ্তাহিক রুটিন</option>
+                                    </select>
+                                </div>
+                                <div class="table-wrap">
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th>বার ও সময়</th>
+                                                <th>শ্রেণি</th>
+                                                <th>বিষয়</th>
+                                                <th>শিক্ষক ও কক্ষ</th>
+                                                <th style="text-align:right;">কপি</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="instTodayRoutineBody"></tbody>
+                                    </table>
+                                </div>
                             </div>
-                            <div class="field">
-                                <label for="attSubject">বিষয় (ঐচ্ছিক)</label>
-                                <select id="attSubject" class="select"></select>
-                            </div>
                         </div>
+                    </div>
+                </section>
 
-                        <div class="att-summary-strip">
-                            <div class="att-summary-cell"><span>মোট শিক্ষার্থী</span><strong id="attTotalCount">০</strong></div>
-                            <div class="att-summary-cell"><span>উপস্থিত</span><strong id="attPresentCount" style="color:#15803d;">০</strong></div>
-                            <div class="att-summary-cell"><span>অনুপস্থিত</span><strong id="attAbsentCount" style="color:#b91c1c;">০</strong></div>
-                            <div class="att-summary-cell"><span>বিলম্ব</span><strong id="attLateCount" style="color:#b45309;">০</strong></div>
-                        </div>
-
-                        <div class="toolbar">
-                            <button type="button" class="btn btn-secondary btn-sm" onclick="loadStudentsForAttendance()">শ্রেণির শিক্ষার্থী লোড করুন</button>
-                            <input type="text" id="attManualRoll" class="input" style="width:110px; height:34px;" placeholder="রোল">
-                            <input type="text" id="attManualName" class="input" style="width:210px; height:34px;" placeholder="নতুন শিক্ষার্থীর নাম (ঐচ্ছিক)">
-                            <button type="button" class="btn btn-secondary btn-sm" onclick="addManualAttendanceRow()">+ তালিকায় যোগ</button>
-                            <button type="button" class="btn btn-primary" style="margin-left:auto;" onclick="saveAttendanceSheet()">হাজিরা সংরক্ষণ করুন</button>
-                        </div>
-
-                        <div class="table-wrap">
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th style="width:90px;">রোল</th>
-                                        <th>শিক্ষার্থীর নাম</th>
-                                        <th style="width:280px;">হাজিরা অবস্থা</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="attEditorBody"></tbody>
-                            </table>
-                        </div>
+                <!-- 11B. NCTB MADRASAH BOARD TEXTBOOKS & OFFLINE LIBRARY -->
+                <section id="panel-nctb-books" class="tp-panel" hidden>
+                    <div class="nctb-stats-strip">
+                        <div class="att-summary-cell"><span>NCTB মাদ্রাসা পাঠ্যবই</span><strong id="nctbStatTotal">১১১</strong></div>
+                        <div class="att-summary-cell"><span>অফলাইনে সংরক্ষিত</span><strong id="nctbStatOffline" style="color:#15803d;">০</strong></div>
+                        <div class="att-summary-cell"><span>সংরক্ষিত মেমোরি</span><strong id="nctbStatStorage" style="color:#1d4ed8;">০ MB</strong></div>
+                        <div class="att-summary-cell"><span>নেটওয়ার্ক অবস্থা</span><strong id="nctbConnState" style="font-size:1rem;">অনলাইন</strong></div>
                     </div>
 
                     <div class="tp-card">
                         <div class="tp-card-head">
-                            <h3>সংরক্ষিত শ্রেণি হাজিরা ইতিহাস</h3>
+                            <h2><%- iconSvg('book-open', 'app-svg-icon', 18) %> NCTB মাদ্রাসা বোর্ড পাঠ্যপুস্তক (ইবতেদায়ী, দাখিল ও আলিম — ২০২৬)</h2>
+                            <span class="chip is-blue">ডাউনলোডকৃত বই অফলাইনেও পড়া যাবে</span>
                         </div>
-                        <div class="table-wrap">
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>তারিখ</th>
-                                        <th>শ্রেণি ও বিষয়</th>
-                                        <th>উপস্থিতি সারসংক্ষেপ</th>
-                                        <th style="text-align:right;">অ্যাকশন</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="attHistoryBody"></tbody>
-                            </table>
+
+                        <div class="sub-tabs" id="nctbLevelTabs">
+                            <button type="button" class="sub-tab active" data-level="all" onclick="setNctbLevelFilter('all')">সকল স্তর</button>
+                            <button type="button" class="sub-tab" data-level="ebtedayi" onclick="setNctbLevelFilter('ebtedayi')">ইবতেদায়ী (১ম-৫ম)</button>
+                            <button type="button" class="sub-tab" data-level="dakhil" onclick="setNctbLevelFilter('dakhil')">দাখিল (৬ষ্ঠ-১০ম)</button>
+                            <button type="button" class="sub-tab" data-level="alim" onclick="setNctbLevelFilter('alim')">আলিম / উচ্চ মাধ্যমিক</button>
+                            <button type="button" class="sub-tab" data-level="offline" onclick="setNctbLevelFilter('offline')">ডাউনলোডকৃত (অফলাইন)</button>
                         </div>
+
+                        <div class="nctb-filter-bar">
+                            <select id="nctbClassFilter" class="select" style="width:auto; min-width:210px;" onchange="renderNctbBooks()">
+                                <option value="">সকল শ্রেণি</option>
+                            </select>
+                            <input type="search" id="nctbSearchBox" class="input" style="flex:1; min-width:220px;" placeholder="বইয়ের নাম লিখুন (যেমন: কুরআন, আরবি, গণিত, বাংলা)..." oninput="renderNctbBooks()">
+                        </div>
+
+                        <div id="nctbBooksGrid" class="nctb-book-grid"></div>
                     </div>
                 </section>
 
@@ -1979,6 +2168,22 @@
         </div>
     </div>
 
+    <div id="nctbReaderModal" class="tp-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="nctbReaderTitle" onclick="if (event.target === this) closeNctbReaderModal()">
+        <div class="nctb-reader-dialog">
+            <div class="tp-modal-head" style="margin-bottom:0;">
+                <div style="min-width:0;">
+                    <h3 id="nctbReaderTitle" style="margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">NCTB পাঠ্যবই রিডার</h3>
+                    <div id="nctbReaderSub" style="font-size:0.82rem; color:#64748b; margin-top:2px;"></div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; flex-shrink:0;">
+                    <button type="button" class="btn btn-sm btn-blue" onclick="saveNctbBookToDevice(nctbActiveBookId)">ডিভাইসে সেভ</button>
+                    <button type="button" class="tp-modal-close" onclick="closeNctbReaderModal()" aria-label="বন্ধ করুন">&times;</button>
+                </div>
+            </div>
+            <iframe id="nctbReaderFrame" class="nctb-reader-frame" title="NCTB পাঠ্যবই পিডিএফ রিডার"></iframe>
+        </div>
+    </div>
+
     <div id="printSheetArea"></div>
     <div id="tpToast" class="tp-toast" hidden></div>
 
@@ -2002,12 +2207,17 @@
             leaveRequests: [],
             leaveSummary: { quota: 20, approvedDays: 0, pendingDays: 0, remainingDays: 20 },
             notes: [],
-            attendanceRecords: [],
+            todayRoutines: [],
+            nctbBooks: [],
+            nctbClasses: [],
+            nctbLevelLabels: {},
+            nctbCachedMap: {},
+            nctbDownloadingIds: new Set(),
+            nctbLevelFilter: 'all',
             homeworkLogs: [],
             studentObservations: [],
             specialCareStudents: [],
             specialCareSuggestions: [],
-            attDraftRows: [],
             selectedYearKey: '',
             selectedClassId: '',
             selectedExamId: '',
@@ -2019,7 +2229,8 @@
         var PANEL_TITLES = {
             overview: 'ড্যাশবোর্ড ও প্রোফাইল',
             'special-care': 'স্পেশাল কেয়ার স্টুডেন্ট',
-            attendance: 'দৈনিক শ্রেণি হাজিরা',
+            'today-routine': 'আজকের ক্লাস রুটিন',
+            'nctb-books': 'NCTB মাদ্রাসা বোর্ড পাঠ্যবই (অফলাইন লাইব্রেরি)',
             homework: 'হোমওয়ার্ক ও ক্লাস ডায়েরি',
             conduct: 'শিক্ষার্থী আচরণ ও অগ্রগতি পর্যবেক্ষণ',
             lessons: 'পাঠ পরিকল্পনা ও ক্লাস রুটিন',
@@ -2066,6 +2277,17 @@
             toastTimer = setTimeout(function () { el.hidden = true; }, 4000);
         }
 
+        function clearTeacherOfflineSessionCache() {
+            try {
+                if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+                    navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_TEACHER_CACHE' });
+                }
+            } catch (_) {}
+            try {
+                nctbIdbDeleteMeta('teacher_bootstrap').catch(function () {});
+            } catch (_) {}
+        }
+
         async function apiJson(url, method, payload) {
             var opts = { method: method || 'GET', headers: {} };
             if (payload !== undefined) {
@@ -2074,6 +2296,7 @@
             }
             var res = await fetch(url, opts);
             if (res.status === 401) {
+                clearTeacherOfflineSessionCache();
                 window.location.href = '/teacher-login.php';
                 throw new Error('লগইন মেয়াদ শেষ হয়েছে।');
             }
@@ -2212,6 +2435,11 @@
             return y + '-' + m + '-' + day;
         }
 
+        function getTodayBanglaWeekdayClient() {
+            var days = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+            return days[new Date().getDay()] || 'শনিবার';
+        }
+
         function populateAllCurriculumSelects() {
             populatePortalClassSelect('lpClass', false);
             syncPortalSubjectSelect('lpClass', 'lpSubject');
@@ -2221,8 +2449,8 @@
             syncPortalSubjectSelect('sylClass', 'sylSubject');
             populatePortalClassSelect('sugClass', false);
             syncPortalSubjectSelect('sugClass', 'sugSubject', 'sugMarks');
-            populatePortalClassSelect('attClass', false);
-            syncPortalSubjectSelect('attClass', 'attSubject');
+            populatePortalClassSelect('trClass', false);
+            syncPortalSubjectSelect('trClass', 'trSubject');
             populatePortalClassSelect('hwClass', false);
             syncPortalSubjectSelect('hwClass', 'hwSubject');
             populatePortalClassSelect('obsClass', false);
@@ -2241,8 +2469,8 @@
 
         function renderAll() {
             populateAllCurriculumSelects();
-            if (document.getElementById('attDate') && !document.getElementById('attDate').value) {
-                document.getElementById('attDate').value = todayIsoLocal();
+            if (document.getElementById('trDay') && !document.getElementById('trId').value) {
+                document.getElementById('trDay').value = getTodayBanglaWeekdayClient();
             }
             if (document.getElementById('hwDate') && !document.getElementById('hwDate').value) {
                 document.getElementById('hwDate').value = todayIsoLocal();
@@ -2254,8 +2482,9 @@
             syncScStudentPicker();
             renderSpecialCareSuggestions();
             renderSpecialCare();
-            renderAttendanceEditor();
-            renderAttendanceHistory();
+            renderTodayRoutines();
+            renderNctbClassOptions();
+            renderNctbBooks();
             renderHomework();
             syncObsStudentPicker();
             renderObservations();
@@ -2330,8 +2559,14 @@
             document.getElementById('statNotes').textContent = bnNum((STATE.notes || []).length);
 
             var scActiveCount = (STATE.specialCareStudents || []).filter(function (x) { return x.status !== 'resolved'; }).length;
+            var todayDay = getTodayBanglaWeekdayClient();
+            var todayPersonalCount = (STATE.todayRoutines || []).filter(function (x) { return !x.day || x.day === todayDay; }).length;
+            var totalNctbCount = (STATE.nctbBooks || []).length;
+            var offlineNctbCount = Object.keys(STATE.nctbCachedMap || {}).length;
+
             setFeatureMetaText('featMetaSpecialCare', bnNum(scActiveCount) + ' জন নিবিড় তত্ত্বাবধানে');
-            setFeatureMetaText('featMetaAttendance', bnNum((STATE.attendanceRecords || []).length) + 'টি শিট সংরক্ষিত');
+            setFeatureMetaText('featMetaTodayRoutine', bnNum(todayPersonalCount || (STATE.todayRoutines || []).length) + 'টি ক্লাস নির্ধারিত');
+            setFeatureMetaText('featMetaNctbBooks', bnNum(totalNctbCount) + 'টি বই · অফলাইন ' + bnNum(offlineNctbCount));
             setFeatureMetaText('featMetaHomework', bnNum((STATE.homeworkLogs || []).length) + 'টি ডায়েরি এন্ট্রি');
             setFeatureMetaText('featMetaConduct', bnNum((STATE.studentObservations || []).length) + 'টি পর্যবেক্ষণ');
             setFeatureMetaText('featMetaResults', bnNum((STATE.exams || []).length) + 'টি পরীক্ষার শিট');
@@ -2348,6 +2583,12 @@
             if (scBadge) {
                 scBadge.hidden = scActiveCount <= 0;
                 scBadge.textContent = bnNum(scActiveCount);
+            }
+
+            var nctbBadge = document.getElementById('navBadgeNctbBooks');
+            if (nctbBadge) {
+                nctbBadge.hidden = offlineNctbCount <= 0;
+                nctbBadge.textContent = bnNum(offlineNctbCount);
             }
 
             var remBadge = document.getElementById('navBadgeReminders');
@@ -3438,10 +3679,13 @@
         }
 
         document.addEventListener('keydown', function (ev) {
-            if (ev.key === 'Escape') closePwModal();
+            if (ev.key === 'Escape') {
+                closePwModal();
+                closeScFollowUpModal();
+                closeNctbReaderModal();
+            }
         });
 
-        // DAILY CLASS ATTENDANCE
         function getStudentsByClassName(clsName) {
             var target = normPortalToken(clsName);
             if (!target) return [];
@@ -3458,156 +3702,166 @@
             });
         }
 
-        function onAttClassChange() {
-            syncPortalSubjectSelect('attClass', 'attSubject');
-            var subSel = document.getElementById('attSubject');
-            if (subSel && subSel.options.length > 0 && subSel.options[0].value === '') {
-                subSel.options[0].textContent = '-- বিষয় (ঐচ্ছিক) --';
+        // TODAY'S CLASS ROUTINE
+        var PERIOD_DEFAULT_TIMES = {
+            '১ম পিরিয়ড': '১০:০০ - ১০:৪৫',
+            '২য় পিরিয়ড': '১০:৪৫ - ১১:৩০',
+            '৩য় পিরিয়ড': '১১:৩০ - ১২:১৫',
+            '৪র্থ পিরিয়ড': '১২:১৫ - ০১:০০',
+            '৫ম পিরিয়ড': '০১:৪৫ - ০২:৩০',
+            '৬ষ্ঠ পিরিয়ড': '০২:৩০ - ০৩:১৫',
+            '৭ম পিরিয়ড': '০৩:১৫ - ০৪:০০',
+            '৮ম পিরিয়ড': '০৪:০০ - ০৪:৪৫',
+            'বিশেষ ক্লাস': '০৯:৩০ - ১০:০০',
+        };
+
+        function suggestTimeSlotFromPeriod() {
+            var perSel = document.getElementById('trPeriod');
+            var timeInp = document.getElementById('trTime');
+            if (!perSel || !timeInp) return;
+            var suggested = PERIOD_DEFAULT_TIMES[perSel.value] || '';
+            if (!suggested) return;
+            var cur = (timeInp.value || '').trim();
+            var isPreset = !cur || Object.values(PERIOD_DEFAULT_TIMES).indexOf(cur) !== -1;
+            if (!document.getElementById('trId').value || isPreset) {
+                timeInp.value = suggested;
             }
-            loadStudentsForAttendance();
         }
 
-        function loadStudentsForAttendance() {
-            var cls = (document.getElementById('attClass').value || '').trim();
-            if (!cls) {
-                STATE.attDraftRows = [];
-                renderAttendanceEditor();
-                return;
+        function renderTodayRoutines() {
+            var todayDay = getTodayBanglaWeekdayClient();
+            var bannerEl = document.getElementById('trTodayBanner');
+            if (bannerEl) {
+                var dateStr = '';
+                try {
+                    dateStr = new Date().toLocaleDateString('bn-BD', { month: 'short', day: 'numeric' });
+                } catch (_) {}
+                bannerEl.textContent = todayDay + (dateStr ? (' · ' + dateStr) : '');
             }
-            var students = getStudentsByClassName(cls);
-            STATE.attDraftRows = students.map(function (s) {
-                return { roll: s.roll || '', name: s.name || '', status: 'present' };
+
+            var personalAll = Array.isArray(STATE.todayRoutines) ? STATE.todayRoutines : [];
+            var dayFilter = (document.getElementById('trDayFilter') && document.getElementById('trDayFilter').value) || 'today';
+            var personalFiltered = dayFilter === 'all'
+                ? personalAll
+                : personalAll.filter(function (x) { return !x.day || x.day === todayDay; });
+
+            var instAll = Array.isArray(STATE.routines) ? STATE.routines : [];
+            var instTodayList = instAll.filter(function (r) {
+                var d = String(r.day || '').trim();
+                return !d || d.indexOf(todayDay) !== -1 || d === 'প্রতিদিন';
             });
-            renderAttendanceEditor();
-            if (!students.length) {
-                showToast('এই শ্রেণির শিক্ষার্থী তালিকা খালি আছে। নিচে ম্যানুয়ালি যোগ করতে পারেন।');
-            }
-        }
 
-        function addManualAttendanceRow() {
-            var roll = (document.getElementById('attManualRoll').value || '').trim();
-            var name = (document.getElementById('attManualName').value || '').trim();
-            if (!name && !roll) {
-                showToast('শিক্ষার্থীর রোল বা নাম লিখুন।', true);
-                return;
-            }
-            STATE.attDraftRows.push({ roll: roll, name: name || ('রোল ' + roll), status: 'present' });
-            document.getElementById('attManualRoll').value = '';
-            document.getElementById('attManualName').value = '';
-            renderAttendanceEditor();
-        }
+            var statPersonal = document.getElementById('trStatPersonal');
+            var statDone = document.getElementById('trStatDone');
+            var statInst = document.getElementById('trStatInst');
+            if (statPersonal) statPersonal.textContent = bnNum(personalFiltered.length);
+            if (statDone) statDone.textContent = bnNum(personalFiltered.filter(function (x) { return Boolean(x.completed); }).length);
+            if (statInst) statInst.textContent = bnNum(instTodayList.length);
 
-        function setAttendanceRowStatus(idx, status) {
-            if (!STATE.attDraftRows[idx]) return;
-            STATE.attDraftRows[idx].status = status;
-            renderAttendanceEditor();
-        }
-
-        function markAllAttendance(status) {
-            if (!STATE.attDraftRows.length) {
-                showToast('আগে শ্রেণি নির্বাচন করে শিক্ষার্থী লোড করুন।', true);
-                return;
-            }
-            STATE.attDraftRows.forEach(function (r) { r.status = status; });
-            renderAttendanceEditor();
-        }
-
-        function resetAttendanceEditor() {
-            document.getElementById('attId').value = '';
-            document.getElementById('attDate').value = todayIsoLocal();
-            STATE.attDraftRows = [];
-            renderAttendanceEditor();
-        }
-
-        function renderAttendanceEditor() {
-            var rows = STATE.attDraftRows || [];
-            var present = rows.filter(function (r) { return r.status === 'present'; }).length;
-            var absent = rows.filter(function (r) { return r.status === 'absent'; }).length;
-            var late = rows.filter(function (r) { return r.status === 'late'; }).length;
-
-            document.getElementById('attTotalCount').textContent = bnNum(rows.length);
-            document.getElementById('attPresentCount').textContent = bnNum(present);
-            document.getElementById('attAbsentCount').textContent = bnNum(absent);
-            document.getElementById('attLateCount').textContent = bnNum(late);
-
-            var tbody = document.getElementById('attEditorBody');
-            if (!rows.length) {
-                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:22px; color:#64748b;">হাজিরা নিতে উপর থেকে শ্রেণি নির্বাচন করে "শ্রেণির শিক্ষার্থী লোড করুন" বাটনে ক্লিক করুন।</td></tr>';
-                return;
-            }
-            tbody.innerHTML = rows.map(function (r, idx) {
-                return '<tr>'
-                    + '<td><strong>' + esc(bnNum(r.roll || '—')) + '</strong></td>'
-                    + '<td>' + esc(r.name) + '</td>'
-                    + '<td><div class="att-status-group">'
-                    + '<button type="button" class="att-btn is-present' + (r.status === 'present' ? ' active' : '') + '" onclick="setAttendanceRowStatus(' + idx + ', \'present\')">উপস্থিত</button>'
-                    + '<button type="button" class="att-btn is-absent' + (r.status === 'absent' ? ' active' : '') + '" onclick="setAttendanceRowStatus(' + idx + ', \'absent\')">অনুপস্থিত</button>'
-                    + '<button type="button" class="att-btn is-late' + (r.status === 'late' ? ' active' : '') + '" onclick="setAttendanceRowStatus(' + idx + ', \'late\')">বিলম্ব</button>'
-                    + '</div></td>'
-                    + '</tr>';
-            }).join('');
-        }
-
-        async function saveAttendanceSheet() {
-            var date = document.getElementById('attDate').value;
-            var className = document.getElementById('attClass').value.trim();
-            var subject = document.getElementById('attSubject').value.trim();
-            if (!date || !className) {
-                showToast('তারিখ ও শ্রেণি নির্বাচন করুন।', true);
-                return;
-            }
-            if (!STATE.attDraftRows.length) {
-                showToast('হাজিরা তালিকায় অন্তত একজন শিক্ষার্থী লোড করুন।', true);
-                return;
-            }
-            try {
-                var data = await apiJson('/api/teacher/attendance', 'POST', {
-                    id: document.getElementById('attId').value || undefined,
-                    date: date,
-                    className: className,
-                    subject: subject,
-                    records: STATE.attDraftRows,
-                });
-                STATE.attendanceRecords = data.attendanceRecords || [];
-                if (data.record && data.record.id) {
-                    document.getElementById('attId').value = data.record.id;
+            var tbody = document.getElementById('todayRoutineBody');
+            if (tbody) {
+                if (!personalFiltered.length) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:22px; color:#64748b;">'
+                        + (dayFilter === 'today'
+                            ? esc(todayDay) + '-এর জন্য এখনো কোনো রুটিন এন্ট্রি যুক্ত করা হয়নি। বাম পাশ থেকে যোগ করুন অথবা নিচের প্রাতিষ্ঠানিক রুটিন থেকে কপি করুন।'
+                            : 'এখনো কোনো ক্লাস রুটিন যুক্ত করা হয়নি।')
+                        + '</td></tr>';
+                } else {
+                    tbody.innerHTML = personalFiltered.map(function (r) {
+                        var timeLine = [r.period, r.timeSlot].filter(Boolean).join(' · ') || '—';
+                        var subMeta = [
+                            dayFilter === 'all' && r.day ? r.day : '',
+                            r.room ? ('কক্ষ: ' + r.room) : '',
+                            r.note || ''
+                        ].filter(Boolean).join(' · ');
+                        return '<tr class="' + (r.completed ? 'tr-row-done' : '') + '">'
+                            + '<td><span class="tr-period-pill">' + esc(timeLine) + '</span>'
+                            + (r.day && dayFilter === 'all' ? '<div style="font-size:0.78rem; color:#64748b; margin-top:3px;">' + esc(r.day) + '</div>' : '')
+                            + '</td>'
+                            + '<td><strong>' + esc(r.className) + '</strong></td>'
+                            + '<td><div style="font-weight:700;">' + esc(r.subject) + '</div>'
+                            + (subMeta ? '<div style="font-size:0.79rem; color:#64748b; margin-top:2px;">' + esc(subMeta) + '</div>' : '')
+                            + '</td>'
+                            + '<td><span class="chip ' + (r.completed ? '' : 'is-amber') + '">' + (r.completed ? 'সম্পন্ন' : 'অপেক্ষমাণ') + '</span></td>'
+                            + '<td style="text-align:right; white-space:nowrap;">'
+                            + '<button type="button" class="btn btn-sm ' + (r.completed ? 'btn-secondary' : 'btn-primary') + '" onclick="toggleTodayRoutineDone(\'' + esc(r.id) + '\')">' + (r.completed ? 'চালু' : 'সম্পন্ন') + '</button> '
+                            + '<button type="button" class="btn btn-sm btn-blue" onclick="editTodayRoutine(\'' + esc(r.id) + '\')">এডিট</button> '
+                            + '<button type="button" class="btn btn-sm btn-red" onclick="deleteTodayRoutine(\'' + esc(r.id) + '\')">ডিলিট</button>'
+                            + '</td></tr>';
+                    }).join('');
                 }
-                renderAttendanceHistory();
-                renderOverview();
-                showToast('শ্রেণি হাজিরা সংরক্ষণ করা হয়েছে।');
-            } catch (err) { showToast(err.message, true); }
-        }
-
-        function renderAttendanceHistory() {
-            var tbody = document.getElementById('attHistoryBody');
-            var list = STATE.attendanceRecords || [];
-            if (!list.length) {
-                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:20px; color:#64748b;">এখনো কোনো হাজিরা শিট সংরক্ষিত নেই।</td></tr>';
-                return;
             }
-            tbody.innerHTML = list.map(function (item) {
-                var summaryText = 'মোট ' + bnNum(item.totalCount || 0)
-                    + ' · উপস্থিত ' + bnNum(item.presentCount || 0)
-                    + ' · অনুপস্থিত ' + bnNum(item.absentCount || 0)
-                    + (item.lateCount ? (' · বিলম্ব ' + bnNum(item.lateCount)) : '');
-                return '<tr>'
-                    + '<td>' + esc(item.date) + '</td>'
-                    + '<td><strong>' + esc(item.className) + '</strong>' + (item.subject ? (' · ' + esc(item.subject)) : '') + '</td>'
-                    + '<td>' + esc(summaryText) + '</td>'
-                    + '<td style="text-align:right; white-space:nowrap;">'
-                    + '<button type="button" class="btn btn-sm btn-secondary" onclick="loadAttendanceRecord(\'' + esc(item.id) + '\')">লোড / এডিট</button> '
-                    + '<button type="button" class="btn btn-sm btn-blue" onclick="printAttendanceRecord(\'' + esc(item.id) + '\')">প্রিন্ট</button> '
-                    + '<button type="button" class="btn btn-sm btn-red" onclick="deleteAttendanceRecord(\'' + esc(item.id) + '\')">ডিলিট</button>'
-                    + '</td></tr>';
-            }).join('');
+
+            var instScope = (document.getElementById('trInstScope') && document.getElementById('trInstScope').value) || 'today';
+            var tName = normPortalToken((STATE.teacher && STATE.teacher.name) || '');
+            var instRows = instAll.map(function (r, idx) { return { r: r, idx: idx }; }).filter(function (pair) {
+                var r = pair.r;
+                if (instScope === 'today') {
+                    var d = String(r.day || '').trim();
+                    return !d || d.indexOf(todayDay) !== -1 || d === 'প্রতিদিন';
+                }
+                if (instScope === 'mine' && tName) {
+                    return normPortalToken(r.teacher || '').indexOf(tName) !== -1;
+                }
+                return true;
+            });
+
+            var instBody = document.getElementById('instTodayRoutineBody');
+            if (instBody) {
+                if (!instRows.length) {
+                    instBody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:#64748b;">এই ফিল্টারে প্রাতিষ্ঠানিক ক্লাস রুটিন পাওয়া যায়নি।</td></tr>';
+                } else {
+                    instBody.innerHTML = instRows.map(function (pair) {
+                        var r = pair.r;
+                        return '<tr>'
+                            + '<td><strong>' + esc(r.day || todayDay) + '</strong><div style="font-size:0.8rem; color:#64748b;">' + esc(r.time || '—') + '</div></td>'
+                            + '<td>' + esc(r.className || '—') + '</td>'
+                            + '<td><strong>' + esc(r.subject || '—') + '</strong></td>'
+                            + '<td>' + esc(r.teacher || '—') + (r.room ? (' · ' + esc(r.room)) : '') + '</td>'
+                            + '<td style="text-align:right;"><button type="button" class="btn btn-sm btn-secondary" onclick="copyInstRoutineToToday(' + pair.idx + ')">আমার রুটিনে নিন</button></td>'
+                            + '</tr>';
+                    }).join('');
+                }
+            }
         }
 
-        function loadAttendanceRecord(id) {
-            var item = (STATE.attendanceRecords || []).find(function (x) { return x.id === id; });
+        function copyInstRoutineToToday(instIdx) {
+            var r = (STATE.routines || [])[instIdx];
+            if (!r) return;
+            document.getElementById('trId').value = '';
+            document.getElementById('trFormTitle').textContent = 'আজকের ক্লাস রুটিন যুক্ত করুন';
+            document.getElementById('trResetBtn').hidden = false;
+
+            var clsSel = document.getElementById('trClass');
+            var matchedCls = (getTeacherAllowedClasses() || []).find(function (c) {
+                return normPortalToken(c.name) === normPortalToken(r.className) || String(c.id) === String(r.className);
+            });
+            var clsVal = matchedCls ? matchedCls.name : (r.className || '');
+            if (clsVal && !Array.from(clsSel.options).some(function (o) { return o.value === clsVal; })) {
+                var opt = document.createElement('option');
+                opt.value = clsVal;
+                opt.textContent = clsVal;
+                clsSel.appendChild(opt);
+            }
+            clsSel.value = clsVal;
+            syncPortalSubjectSelect('trClass', 'trSubject', null, r.subject || '');
+            document.getElementById('trTime').value = r.time || PERIOD_DEFAULT_TIMES['১ম পিরিয়ড'];
+            var dayVal = (r.day && r.day !== 'প্রতিদিন') ? r.day : getTodayBanglaWeekdayClient();
+            var daySel = document.getElementById('trDay');
+            if (Array.from(daySel.options).some(function (o) { return o.value === dayVal; })) {
+                daySel.value = dayVal;
+            }
+            document.getElementById('trRoom').value = r.room || '';
+            document.getElementById('trNote').value = '';
+            document.getElementById('trPeriod').focus();
+            showToast('প্রাতিষ্ঠানিক রুটিনের তথ্য ফরমে লোড করা হয়েছে।');
+        }
+
+        function editTodayRoutine(id) {
+            var item = (STATE.todayRoutines || []).find(function (x) { return x.id === id; });
             if (!item) return;
-            document.getElementById('attId').value = item.id;
-            document.getElementById('attDate').value = item.date || todayIsoLocal();
-            var clsSel = document.getElementById('attClass');
+            document.getElementById('trId').value = item.id;
+            var clsSel = document.getElementById('trClass');
             if (item.className && !Array.from(clsSel.options).some(function (o) { return o.value === item.className; })) {
                 var opt = document.createElement('option');
                 opt.value = item.className;
@@ -3615,64 +3869,536 @@
                 clsSel.appendChild(opt);
             }
             clsSel.value = item.className || '';
-            syncPortalSubjectSelect('attClass', 'attSubject', null, item.subject || '');
-            STATE.attDraftRows = (item.records || []).map(function (r) {
-                return { roll: r.roll || '', name: r.name || '', status: r.status || 'present' };
-            });
-            renderAttendanceEditor();
-            showToast('সংরক্ষিত হাজিরা শিট লোড করা হয়েছে।');
+            syncPortalSubjectSelect('trClass', 'trSubject', null, item.subject || '');
+            var perSel = document.getElementById('trPeriod');
+            if (item.period && Array.from(perSel.options).some(function (o) { return o.value === item.period; })) {
+                perSel.value = item.period;
+            }
+            document.getElementById('trTime').value = item.timeSlot || '';
+            var daySel = document.getElementById('trDay');
+            if (item.day && Array.from(daySel.options).some(function (o) { return o.value === item.day; })) {
+                daySel.value = item.day;
+            }
+            document.getElementById('trRoom').value = item.room || '';
+            document.getElementById('trNote').value = item.note || '';
+            document.getElementById('trFormTitle').textContent = 'আজকের ক্লাস রুটিন এডিট করুন';
+            document.getElementById('trResetBtn').hidden = false;
         }
 
-        async function deleteAttendanceRecord(id) {
+        function resetTodayRoutineForm() {
+            document.getElementById('todayRoutineForm').reset();
+            document.getElementById('trId').value = '';
+            document.getElementById('trDay').value = getTodayBanglaWeekdayClient();
+            document.getElementById('trTime').value = PERIOD_DEFAULT_TIMES['১ম পিরিয়ড'];
+            populatePortalClassSelect('trClass', false);
+            syncPortalSubjectSelect('trClass', 'trSubject');
+            document.getElementById('trFormTitle').textContent = 'আজকের ক্লাস রুটিন যুক্ত করুন';
+            document.getElementById('trResetBtn').hidden = true;
+        }
+
+        async function toggleTodayRoutineDone(id) {
             try {
-                var data = await apiJson('/api/teacher/attendance/' + encodeURIComponent(id), 'DELETE');
-                STATE.attendanceRecords = data.attendanceRecords || [];
-                if (document.getElementById('attId').value === id) resetAttendanceEditor();
-                renderAttendanceHistory();
+                var data = await apiJson('/api/teacher/today-routines/' + encodeURIComponent(id) + '/status', 'PATCH', {});
+                STATE.todayRoutines = data.todayRoutines || [];
+                renderTodayRoutines();
                 renderOverview();
-                showToast('হাজিরা শিট মুছে ফেলা হয়েছে।');
             } catch (err) { showToast(err.message, true); }
         }
 
-        function printAttendanceSheetObj(sheet) {
-            var rows = sheet.records || [];
-            var statusBn = { present: 'উপস্থিত', absent: 'অনুপস্থিত', late: 'বিলম্ব' };
+        async function deleteTodayRoutine(id) {
+            try {
+                var data = await apiJson('/api/teacher/today-routines/' + encodeURIComponent(id), 'DELETE');
+                STATE.todayRoutines = data.todayRoutines || [];
+                if (document.getElementById('trId').value === id) resetTodayRoutineForm();
+                renderTodayRoutines();
+                renderOverview();
+                showToast('রুটিন এন্ট্রি মুছে ফেলা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        }
+
+        function printTodayRoutineSheet() {
+            var todayDay = getTodayBanglaWeekdayClient();
+            var dayFilter = (document.getElementById('trDayFilter') && document.getElementById('trDayFilter').value) || 'today';
+            var list = (STATE.todayRoutines || []).filter(function (x) {
+                return dayFilter === 'all' || !x.day || x.day === todayDay;
+            });
+            if (!list.length) {
+                showToast('প্রিন্ট করার মতো কোনো ক্লাস রুটিন পাওয়া যায়নি।', true);
+                return;
+            }
             var area = document.getElementById('printSheetArea');
             area.innerHTML = '<div style="font-family:Nikosh,Kalpurush,sans-serif; padding:12px;">'
                 + '<div style="text-align:center; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:14px;">'
                 + '<h2 style="margin:0; font-size:20px;">নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা</h2>'
-                + '<div style="font-size:15px; font-weight:700; margin-top:4px;">দৈনিক শ্রেণি হাজিরা বিবরণী</div>'
-                + '<div style="font-size:13px; margin-top:4px;">শ্রেণি: ' + esc(sheet.className) + (sheet.subject ? (' | বিষয়: ' + esc(sheet.subject)) : '') + ' | তারিখ: ' + esc(sheet.date) + '</div>'
-                + '<div style="font-size:13px; margin-top:2px;">শিক্ষক: ' + esc((STATE.teacher && STATE.teacher.name) || '') + ' | মোট: ' + bnNum(rows.length) + ' | উপস্থিত: ' + bnNum(rows.filter(function (r) { return r.status === 'present'; }).length) + ' | অনুপস্থিত: ' + bnNum(rows.filter(function (r) { return r.status === 'absent'; }).length) + '</div>'
+                + '<div style="font-size:15px; font-weight:700; margin-top:4px;">শিক্ষকের ক্লাস রুটিন (' + esc(dayFilter === 'all' ? 'সাপ্তাহিক' : todayDay) + ')</div>'
+                + '<div style="font-size:13px; margin-top:2px;">শিক্ষক: ' + esc((STATE.teacher && STATE.teacher.name) || '') + ' | মোট ক্লাস: ' + bnNum(list.length) + 'টি</div>'
                 + '</div>'
                 + '<table style="width:100%; border-collapse:collapse; font-size:13px;">'
-                + '<thead><tr><th style="border:1px solid #000; padding:6px; text-align:left;">রোল</th><th style="border:1px solid #000; padding:6px; text-align:left;">শিক্ষার্থীর নাম</th><th style="border:1px solid #000; padding:6px; text-align:left;">অবস্থা</th></tr></thead>'
-                + '<tbody>' + rows.map(function (r) {
-                    return '<tr><td style="border:1px solid #000; padding:6px;">' + esc(bnNum(r.roll || '—')) + '</td>'
-                        + '<td style="border:1px solid #000; padding:6px;">' + esc(r.name) + '</td>'
-                        + '<td style="border:1px solid #000; padding:6px;">' + esc(statusBn[r.status] || 'উপস্থিত') + '</td></tr>';
+                + '<thead><tr><th style="border:1px solid #000; padding:6px;">বার</th><th style="border:1px solid #000; padding:6px;">সময় / পিরিয়ড</th><th style="border:1px solid #000; padding:6px;">শ্রেণি</th><th style="border:1px solid #000; padding:6px;">বিষয়</th><th style="border:1px solid #000; padding:6px;">কক্ষ ও নোট</th></tr></thead>'
+                + '<tbody>' + list.map(function (r) {
+                    return '<tr>'
+                        + '<td style="border:1px solid #000; padding:6px;">' + esc(r.day || todayDay) + '</td>'
+                        + '<td style="border:1px solid #000; padding:6px;">' + esc([r.period, r.timeSlot].filter(Boolean).join(' · ') || '—') + '</td>'
+                        + '<td style="border:1px solid #000; padding:6px;">' + esc(r.className) + '</td>'
+                        + '<td style="border:1px solid #000; padding:6px;">' + esc(r.subject) + '</td>'
+                        + '<td style="border:1px solid #000; padding:6px;">' + esc([r.room, r.note].filter(Boolean).join(' · ') || '—') + '</td>'
+                        + '</tr>';
                 }).join('') + '</tbody></table></div>';
             window.print();
         }
 
-        function printAttendanceRecord(id) {
-            var item = (STATE.attendanceRecords || []).find(function (x) { return x.id === id; });
-            if (item) printAttendanceSheetObj(item);
+        document.getElementById('todayRoutineForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            try {
+                var data = await apiJson('/api/teacher/today-routines', 'POST', {
+                    id: document.getElementById('trId').value || undefined,
+                    className: document.getElementById('trClass').value.trim(),
+                    subject: document.getElementById('trSubject').value.trim(),
+                    period: document.getElementById('trPeriod').value,
+                    timeSlot: document.getElementById('trTime').value.trim(),
+                    day: document.getElementById('trDay').value,
+                    room: document.getElementById('trRoom').value.trim(),
+                    note: document.getElementById('trNote').value.trim(),
+                });
+                STATE.todayRoutines = data.todayRoutines || [];
+                resetTodayRoutineForm();
+                renderTodayRoutines();
+                renderOverview();
+                showToast('আজকের ক্লাস রুটিন সংরক্ষণ করা হয়েছে।');
+            } catch (err) { showToast(err.message, true); }
+        });
+
+        // NCTB MADRASAH BOARD TEXTBOOKS & OFFLINE INDEXEDDB LIBRARY
+        var NCTB_IDB_NAME = 'nadufm_nctb_books_db';
+        var NCTB_IDB_VER = 1;
+        var nctbActiveBlobUrl = '';
+        var nctbActiveBookId = '';
+
+        function nctbOpenDb() {
+            return new Promise(function (resolve, reject) {
+                if (!window.indexedDB) {
+                    return reject(new Error('আপনার ব্রাউজারে অফলাইন স্টোরেজ সমর্থিত নয়।'));
+                }
+                var req = indexedDB.open(NCTB_IDB_NAME, NCTB_IDB_VER);
+                req.onupgradeneeded = function (ev) {
+                    var db = ev.target.result;
+                    if (!db.objectStoreNames.contains('books')) {
+                        db.createObjectStore('books', { keyPath: 'id' });
+                    }
+                    if (!db.objectStoreNames.contains('meta')) {
+                        db.createObjectStore('meta', { keyPath: 'key' });
+                    }
+                };
+                req.onsuccess = function () { resolve(req.result); };
+                req.onerror = function () { reject(req.error || new Error('অফলাইন ডাটাবেস খোলা যায়নি।')); };
+            });
         }
 
-        function printCurrentAttendance() {
-            var cls = document.getElementById('attClass').value.trim();
-            var date = document.getElementById('attDate').value;
-            if (!STATE.attDraftRows.length) {
-                showToast('প্রিন্ট করার আগে শ্রেণির শিক্ষার্থী লোড করুন।', true);
+        async function nctbIdbSaveBook(book, blob) {
+            var db = await nctbOpenDb();
+            return new Promise(function (resolve, reject) {
+                var tx = db.transaction('books', 'readwrite');
+                tx.objectStore('books').put({
+                    id: book.id,
+                    title: book.title,
+                    className: book.className,
+                    level: book.level,
+                    size: blob.size,
+                    savedAt: new Date().toISOString(),
+                    blob: blob,
+                });
+                tx.oncomplete = function () { db.close(); resolve(); };
+                tx.onerror = function () { db.close(); reject(tx.error || new Error('অফলাইনে বই সেভ করা যায়নি।')); };
+            });
+        }
+
+        async function nctbIdbGetBook(bookId) {
+            var db = await nctbOpenDb();
+            return new Promise(function (resolve, reject) {
+                var tx = db.transaction('books', 'readonly');
+                var req = tx.objectStore('books').get(bookId);
+                req.onsuccess = function () { db.close(); resolve(req.result || null); };
+                req.onerror = function () { db.close(); reject(req.error || new Error('অফলাইন বই পড়া যায়নি।')); };
+            });
+        }
+
+        async function nctbIdbDeleteBook(bookId) {
+            var db = await nctbOpenDb();
+            return new Promise(function (resolve, reject) {
+                var tx = db.transaction('books', 'readwrite');
+                tx.objectStore('books').delete(bookId);
+                tx.oncomplete = function () { db.close(); resolve(); };
+                tx.onerror = function () { db.close(); reject(tx.error); };
+            });
+        }
+
+        async function nctbIdbGetAllMeta() {
+            var db = await nctbOpenDb();
+            return new Promise(function (resolve) {
+                var map = {};
+                var tx = db.transaction('books', 'readonly');
+                var req = tx.objectStore('books').openCursor();
+                req.onsuccess = function (ev) {
+                    var cursor = ev.target.result;
+                    if (cursor) {
+                        var v = cursor.value || {};
+                        map[v.id] = {
+                            id: v.id,
+                            size: v.size || (v.blob ? v.blob.size : 0),
+                            savedAt: v.savedAt || '',
+                        };
+                        cursor.continue();
+                    } else {
+                        db.close();
+                        resolve(map);
+                    }
+                };
+                req.onerror = function () { db.close(); resolve(map); };
+            });
+        }
+
+        async function nctbIdbRefreshCacheMap() {
+            try {
+                STATE.nctbCachedMap = await nctbIdbGetAllMeta();
+            } catch (_) {
+                STATE.nctbCachedMap = {};
+            }
+            return STATE.nctbCachedMap;
+        }
+
+        async function nctbIdbSaveMeta(key, value) {
+            var db = await nctbOpenDb();
+            return new Promise(function (resolve) {
+                var tx = db.transaction('meta', 'readwrite');
+                tx.objectStore('meta').put({ key: key, value: value, savedAt: new Date().toISOString() });
+                tx.oncomplete = function () { db.close(); resolve(); };
+                tx.onerror = function () { db.close(); resolve(); };
+            });
+        }
+
+        async function nctbIdbGetMeta(key) {
+            var db = await nctbOpenDb();
+            return new Promise(function (resolve) {
+                var tx = db.transaction('meta', 'readonly');
+                var req = tx.objectStore('meta').get(key);
+                req.onsuccess = function () { db.close(); resolve(req.result ? req.result.value : null); };
+                req.onerror = function () { db.close(); resolve(null); };
+            });
+        }
+
+        async function nctbIdbDeleteMeta(key) {
+            var db = await nctbOpenDb();
+            return new Promise(function (resolve) {
+                var tx = db.transaction('meta', 'readwrite');
+                tx.objectStore('meta').delete(key);
+                tx.oncomplete = function () { db.close(); resolve(); };
+                tx.onerror = function () { db.close(); resolve(); };
+            });
+        }
+
+        function formatNctbSize(bytes) {
+            var b = Number(bytes) || 0;
+            if (b <= 0) return '০ MB';
+            if (b < 1024 * 1024) return bnNum(Math.max(1, Math.round(b / 1024))) + ' KB';
+            return bnNum((b / (1024 * 1024)).toFixed(1)) + ' MB';
+        }
+
+        function updateNctbNetworkStatusUi() {
+            var el = document.getElementById('nctbConnState');
+            if (!el) return;
+            if (navigator.onLine) {
+                el.textContent = 'অনলাইন (ডাউনলোড সচল)';
+                el.style.color = '#15803d';
+            } else {
+                el.textContent = 'অফলাইন (সংরক্ষিত বই পাঠযোগ্য)';
+                el.style.color = '#b45309';
+            }
+        }
+
+        function setNctbLevelFilter(level) {
+            STATE.nctbLevelFilter = level || 'all';
+            document.querySelectorAll('#nctbLevelTabs .sub-tab').forEach(function (btn) {
+                btn.classList.toggle('active', btn.getAttribute('data-level') === STATE.nctbLevelFilter);
+            });
+            renderNctbClassOptions();
+            renderNctbBooks();
+        }
+
+        function renderNctbClassOptions() {
+            var sel = document.getElementById('nctbClassFilter');
+            if (!sel) return;
+            var prev = sel.value;
+            var lvl = STATE.nctbLevelFilter || 'all';
+            var classes = (STATE.nctbClasses || []).filter(function (c) {
+                if (lvl === 'ebtedayi' || lvl === 'dakhil' || lvl === 'alim') {
+                    return c.level === lvl;
+                }
+                return true;
+            });
+            sel.innerHTML = '<option value="">সকল শ্রেণি</option>'
+                + classes.map(function (c) {
+                    return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>';
+                }).join('');
+            if (prev && classes.some(function (c) { return c.id === prev; })) {
+                sel.value = prev;
+            }
+        }
+
+        function renderNctbBooks() {
+            var books = Array.isArray(STATE.nctbBooks) ? STATE.nctbBooks : [];
+            var cacheMap = STATE.nctbCachedMap || {};
+            var cachedIds = Object.keys(cacheMap);
+            var totalBytes = cachedIds.reduce(function (sum, k) {
+                return sum + (Number(cacheMap[k] && cacheMap[k].size) || 0);
+            }, 0);
+
+            var statTotal = document.getElementById('nctbStatTotal');
+            var statOffline = document.getElementById('nctbStatOffline');
+            var statStorage = document.getElementById('nctbStatStorage');
+            if (statTotal) statTotal.textContent = bnNum(books.length);
+            if (statOffline) statOffline.textContent = bnNum(cachedIds.length);
+            if (statStorage) statStorage.textContent = formatNctbSize(totalBytes);
+            updateNctbNetworkStatusUi();
+
+            var lvl = STATE.nctbLevelFilter || 'all';
+            var clsFilter = (document.getElementById('nctbClassFilter') && document.getElementById('nctbClassFilter').value) || '';
+            var q = ((document.getElementById('nctbSearchBox') && document.getElementById('nctbSearchBox').value) || '').trim().toLowerCase();
+
+            var filtered = books.filter(function (b) {
+                if (lvl === 'offline') {
+                    if (!cacheMap[b.id]) return false;
+                } else if (lvl !== 'all' && b.level !== lvl) {
+                    return false;
+                }
+                if (clsFilter && b.classId !== clsFilter) return false;
+                if (q) {
+                    var hay = [b.title, b.className, b.levelLabel].join(' ').toLowerCase();
+                    if (hay.indexOf(q) === -1) return false;
+                }
+                return true;
+            });
+
+            var grid = document.getElementById('nctbBooksGrid');
+            if (!grid) return;
+            if (!filtered.length) {
+                var emptyMsg = lvl === 'offline'
+                    ? 'এখনো কোনো NCTB বই অফলাইনে ডাউনলোড করা হয়নি। যেকোনো বইয়ের কার্ডে "অফলাইন ডাউনলোড" ক্লিক করলে অফলাইনেও পড়তে পারবেন।'
+                    : 'এই ফিল্টারে কোনো পাঠ্যবই পাওয়া যায়নি।';
+                grid.innerHTML = '<p style="color:#64748b; grid-column:1 / -1; padding:14px 4px;">' + esc(emptyMsg) + '</p>';
                 return;
             }
-            printAttendanceSheetObj({
-                date: date || todayIsoLocal(),
-                className: cls || 'শ্রেণি',
-                subject: document.getElementById('attSubject').value.trim(),
-                records: STATE.attDraftRows,
+
+            var levelChipCls = { ebtedayi: '', dakhil: 'is-blue', alim: 'is-amber' };
+            grid.innerHTML = filtered.map(function (b) {
+                var cached = cacheMap[b.id];
+                var isBusy = STATE.nctbDownloadingIds.has(b.id);
+                var safeId = esc(b.id);
+                var statusChip = cached
+                    ? '<span class="chip">অফলাইন সংরক্ষিত · ' + esc(formatNctbSize(cached.size)) + '</span>'
+                    : '<span class="chip is-slate">অনলাইন PDF</span>';
+
+                return '<article class="nctb-book-card' + (cached ? ' is-offline-saved' : '') + '">'
+                    + '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">'
+                    + '<span class="chip ' + (levelChipCls[b.level] || '') + '">' + esc(b.className) + '</span>'
+                    + statusChip
+                    + '</div>'
+                    + '<h4 class="nctb-book-title">' + esc(b.title) + '</h4>'
+                    + '<div class="nctb-book-meta">' + esc(b.levelLabel || 'মাদ্রাসা বোর্ড') + ' · ক্রম ' + bnNum(b.order || 1) + '</div>'
+                    + '<div id="nctbProgWrap_' + safeId + '" hidden>'
+                    + '<div class="nctb-prog-track"><div id="nctbProgBar_' + safeId + '" class="nctb-prog-fill"></div></div>'
+                    + '<div id="nctbProgText_' + safeId + '" style="font-size:0.78rem; color:#1d4ed8; font-weight:700; margin-top:4px;">ডাউনলোড হচ্ছে...</div>'
+                    + '</div>'
+                    + '<div class="nctb-book-actions">'
+                    + (cached
+                        ? ('<button type="button" class="btn btn-sm btn-primary" onclick="openNctbBookReader(\'' + safeId + '\')">পড়ুন (অফলাইন)</button>'
+                            + '<button type="button" class="btn btn-sm btn-blue" onclick="saveNctbBookToDevice(\'' + safeId + '\')">সেভ PDF</button>'
+                            + '<button type="button" class="btn btn-sm btn-red" onclick="deleteNctbBookOffline(\'' + safeId + '\')">মুছুন</button>')
+                        : ('<button type="button" class="btn btn-sm btn-primary" ' + (isBusy ? 'disabled' : '') + ' onclick="downloadNctbBook(\'' + safeId + '\')">'
+                            + (isBusy ? 'ডাউনলোড হচ্ছে...' : 'অফলাইন ডাউনলোড')
+                            + '</button>'
+                            + '<button type="button" class="btn btn-sm btn-secondary" ' + (isBusy ? 'disabled' : '') + ' onclick="openNctbBookReader(\'' + safeId + '\')">পড়ুন</button>'))
+                    + '</div>'
+                    + '</article>';
+            }).join('');
+        }
+
+        async function fetchNctbBookBlobWithProgress(bookId) {
+            if (!navigator.onLine) {
+                throw new Error('আপনি অফলাইনে আছেন। নতুন বই ডাউনলোড করতে ইন্টারনেট সংযোগ চালু করুন।');
+            }
+            var res = await fetch('/api/teacher/nctb-books/' + encodeURIComponent(bookId) + '/download', {
+                credentials: 'same-origin',
             });
+            if (res.status === 401) {
+                clearTeacherOfflineSessionCache();
+                window.location.href = '/teacher-login.php';
+                throw new Error('লগইন মেয়াদ শেষ হয়েছে।');
+            }
+            if (!res.ok) {
+                var errMsg = 'বইটি ডাউনলোড করা যায়নি।';
+                try {
+                    var j = await res.json();
+                    if (j && j.error) errMsg = j.error;
+                } catch (_) {}
+                throw new Error(errMsg);
+            }
+
+            var wrap = document.getElementById('nctbProgWrap_' + bookId);
+            var bar = document.getElementById('nctbProgBar_' + bookId);
+            var txt = document.getElementById('nctbProgText_' + bookId);
+            if (wrap) wrap.hidden = false;
+
+            var total = Number(res.headers.get('content-length') || 0);
+            var blob;
+            if (res.body && res.body.getReader) {
+                var reader = res.body.getReader();
+                var chunks = [];
+                var loaded = 0;
+                while (true) {
+                    var step = await reader.read();
+                    if (step.done) break;
+                    if (step.value) {
+                        chunks.push(step.value);
+                        loaded += step.value.byteLength;
+                        if (total > 0 && bar && txt) {
+                            var pct = Math.min(100, Math.round((loaded / total) * 100));
+                            bar.style.width = pct + '%';
+                            txt.textContent = 'ডাউনলোড ' + bnNum(pct) + '% (' + formatNctbSize(loaded) + ')';
+                        } else if (bar && txt) {
+                            bar.style.width = '65%';
+                            txt.textContent = 'ডাউনলোড হচ্ছে: ' + formatNctbSize(loaded);
+                        }
+                    }
+                }
+                blob = new Blob(chunks, { type: 'application/pdf' });
+            } else {
+                blob = await res.blob();
+            }
+
+            if (!blob || blob.size < 100) {
+                throw new Error('ডাউনলোডকৃত পিডিএফ ফাইলটি সম্পূর্ণ নয়।');
+            }
+            var headTxt = await blob.slice(0, 5).text();
+            if (headTxt !== '%PDF-') {
+                throw new Error('সার্ভার থেকে বৈধ PDF ফাইল পাওয়া যায়নি।');
+            }
+            return blob;
+        }
+
+        async function downloadNctbBook(bookId, openAfter) {
+            var book = (STATE.nctbBooks || []).find(function (b) { return b.id === bookId; });
+            if (!book) return;
+            if (STATE.nctbDownloadingIds.has(bookId)) return;
+
+            STATE.nctbDownloadingIds.add(bookId);
+            renderNctbBooks();
+            try {
+                var blob = await fetchNctbBookBlobWithProgress(bookId);
+                await nctbIdbSaveBook(book, blob);
+                await nctbIdbRefreshCacheMap();
+                showToast('"' + book.title + '" অফলাইনে সংরক্ষণ করা হয়েছে।');
+                if (openAfter) {
+                    openNctbReaderWithBlob(book, blob);
+                }
+            } catch (err) {
+                showToast(err.message || 'বই ডাউনলোড ব্যর্থ হয়েছে।', true);
+            } finally {
+                STATE.nctbDownloadingIds.delete(bookId);
+                renderNctbBooks();
+                renderOverview();
+            }
+        }
+
+        function openNctbReaderWithBlob(book, blob) {
+            if (nctbActiveBlobUrl) {
+                try { URL.revokeObjectURL(nctbActiveBlobUrl); } catch (_) {}
+                nctbActiveBlobUrl = '';
+            }
+            nctbActiveBookId = book.id;
+            nctbActiveBlobUrl = URL.createObjectURL(blob);
+            document.getElementById('nctbReaderTitle').textContent = book.title || 'NCTB পাঠ্যবই';
+            document.getElementById('nctbReaderSub').textContent = [book.className, book.levelLabel, formatNctbSize(blob.size)].filter(Boolean).join(' · ');
+            var frame = document.getElementById('nctbReaderFrame');
+            if (frame) {
+                frame.src = nctbActiveBlobUrl + '#toolbar=1&view=FitH';
+            }
+            var modal = document.getElementById('nctbReaderModal');
+            if (modal) modal.hidden = false;
+        }
+
+        async function openNctbBookReader(bookId) {
+            var book = (STATE.nctbBooks || []).find(function (b) { return b.id === bookId; });
+            if (!book) return;
+            try {
+                var record = await nctbIdbGetBook(bookId);
+                if (record && record.blob) {
+                    openNctbReaderWithBlob(book, record.blob);
+                    return;
+                }
+            } catch (_) {}
+
+            if (!navigator.onLine) {
+                showToast('এই বইটি এখনো অফলাইনে ডাউনলোড করা হয়নি। অনলাইন হলে ডাউনলোড করুন।', true);
+                return;
+            }
+            await downloadNctbBook(bookId, true);
+        }
+
+        function closeNctbReaderModal() {
+            var modal = document.getElementById('nctbReaderModal');
+            if (modal) modal.hidden = true;
+            var frame = document.getElementById('nctbReaderFrame');
+            if (frame) frame.src = 'about:blank';
+            if (nctbActiveBlobUrl) {
+                try { URL.revokeObjectURL(nctbActiveBlobUrl); } catch (_) {}
+                nctbActiveBlobUrl = '';
+            }
+            nctbActiveBookId = '';
+        }
+
+        async function saveNctbBookToDevice(bookId) {
+            if (!bookId) return;
+            var book = (STATE.nctbBooks || []).find(function (b) { return b.id === bookId; });
+            if (!book) return;
+            try {
+                var record = await nctbIdbGetBook(bookId);
+                var blob = record && record.blob ? record.blob : null;
+                if (!blob) {
+                    if (!navigator.onLine) {
+                        showToast('বইটি এখনো অফলাইনে সংরক্ষিত নেই।', true);
+                        return;
+                    }
+                    await downloadNctbBook(bookId, false);
+                    record = await nctbIdbGetBook(bookId);
+                    blob = record && record.blob ? record.blob : null;
+                }
+                if (!blob) return;
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = (book.title || 'nctb-book') + ' - ' + (book.className || 'madrasah') + '.pdf';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(function () {
+                    try { URL.revokeObjectURL(url); } catch (_) {}
+                }, 2000);
+            } catch (err) {
+                showToast(err.message || 'ফাইল সেভ করা যায়নি।', true);
+            }
+        }
+
+        async function deleteNctbBookOffline(bookId) {
+            try {
+                if (nctbActiveBookId === bookId) closeNctbReaderModal();
+                await nctbIdbDeleteBook(bookId);
+                await nctbIdbRefreshCacheMap();
+                renderNctbBooks();
+                renderOverview();
+                showToast('অফলাইন কপি মুছে ফেলা হয়েছে।');
+            } catch (err) {
+                showToast(err.message || 'মুছে ফেলা যায়নি।', true);
+            }
         }
 
         // HOMEWORK & CLASS DIARY
@@ -4356,16 +5082,29 @@
         });
 
         (async function initPortal() {
+            window.addEventListener('online', updateNctbNetworkStatusUi);
+            window.addEventListener('offline', updateNctbNetworkStatusUi);
+            await nctbIdbRefreshCacheMap().catch(function () {});
             try {
                 var data = await apiJson('/api/teacher/bootstrap', 'GET');
                 Object.assign(STATE, data);
+                await nctbIdbSaveMeta('teacher_bootstrap', data).catch(function () {});
                 renderAll();
                 checkDueReminders();
                 setInterval(checkDueReminders, 30000);
             } catch (err) {
-                showToast(err.message || 'তথ্য লোড করা যায়নি।', true);
+                var cachedBoot = await nctbIdbGetMeta('teacher_bootstrap').catch(function () { return null; });
+                if (cachedBoot && typeof cachedBoot === 'object') {
+                    Object.assign(STATE, cachedBoot);
+                    renderAll();
+                    showToast('অফলাইন মোড — সংরক্ষিত রুটিন ও ডাউনলোডকৃত বই চালু আছে।');
+                } else {
+                    renderAll();
+                    showToast(err.message || 'তথ্য লোড করা যায়নি।', true);
+                }
             }
         })();
     </script>
+    <script src="/pwa.js" defer></script>
 </body>
 </html>
