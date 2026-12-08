@@ -1824,7 +1824,10 @@
                     <div class="tp-card">
                         <div class="tp-card-head">
                             <h2><%- iconSvg('book-open', 'app-svg-icon', 18) %> NCTB মাদ্রাসা বোর্ড পাঠ্যপুস্তক (ইবতেদায়ী, দাখিল ও আলিম — ২০২৬)</h2>
-                            <span class="chip is-blue">ডাউনলোডকৃত বই অফলাইনেও পড়া যাবে</span>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                                <span class="chip is-blue">ডাউনলোডকৃত বই অফলাইনেও পড়া যাবে</span>
+                                <button type="button" id="nctbClearAllBtn" class="btn btn-sm btn-red" onclick="clearAllNctbOfflineBooks()" hidden>সব অফলাইন কপি মুছুন</button>
+                            </div>
                         </div>
 
                         <div class="sub-tabs" id="nctbLevelTabs">
@@ -4155,9 +4158,11 @@
             var statTotal = document.getElementById('nctbStatTotal');
             var statOffline = document.getElementById('nctbStatOffline');
             var statStorage = document.getElementById('nctbStatStorage');
+            var clearAllBtn = document.getElementById('nctbClearAllBtn');
             if (statTotal) statTotal.textContent = bnNum(books.length);
             if (statOffline) statOffline.textContent = bnNum(cachedIds.length);
             if (statStorage) statStorage.textContent = formatNctbSize(totalBytes);
+            if (clearAllBtn) clearAllBtn.hidden = cachedIds.length === 0;
             updateNctbNetworkStatusUi();
 
             var lvl = STATE.nctbLevelFilter || 'all';
@@ -4341,7 +4346,18 @@
                 showToast('এই বইটি এখনো অফলাইনে ডাউনলোড করা হয়নি। অনলাইন হলে ডাউনলোড করুন।', true);
                 return;
             }
-            await downloadNctbBook(bookId, true);
+            if (STATE.nctbDownloadingIds.has(bookId)) return;
+            STATE.nctbDownloadingIds.add(bookId);
+            renderNctbBooks();
+            try {
+                var blob = await fetchNctbBookBlobWithProgress(bookId);
+                openNctbReaderWithBlob(book, blob);
+            } catch (err) {
+                showToast(err.message || 'বইটি খোলা যায়নি।', true);
+            } finally {
+                STATE.nctbDownloadingIds.delete(bookId);
+                renderNctbBooks();
+            }
         }
 
         function closeNctbReaderModal() {
@@ -4398,6 +4414,25 @@
                 showToast('অফলাইন কপি মুছে ফেলা হয়েছে।');
             } catch (err) {
                 showToast(err.message || 'মুছে ফেলা যায়নি।', true);
+            }
+        }
+
+        async function clearAllNctbOfflineBooks() {
+            try {
+                closeNctbReaderModal();
+                var db = await nctbOpenDb();
+                await new Promise(function (resolve, reject) {
+                    var tx = db.transaction('books', 'readwrite');
+                    tx.objectStore('books').clear();
+                    tx.oncomplete = function () { db.close(); resolve(); };
+                    tx.onerror = function () { db.close(); reject(tx.error); };
+                });
+                await nctbIdbRefreshCacheMap();
+                renderNctbBooks();
+                renderOverview();
+                showToast('সব অফলাইন বই মুছে ফেলা হয়েছে।');
+            } catch (err) {
+                showToast(err.message || 'সব বই মুছে ফেলা যায়নি।', true);
             }
         }
 

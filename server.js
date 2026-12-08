@@ -4982,8 +4982,16 @@ app.delete('/api/teacher/today-routines/:id', requireTeacherApi, verifySameOrigi
   res.json({ ok: true, todayRoutines });
 });
 
-// NCTB Madrasah Board Books Catalog & SSRF-Safe PDF Download Proxy
-const NCTB_CACHE_DIR = path.resolve(__dirname, 'data', 'nctb-cache');
+// NCTB Madrasah Board Books Catalog & Zero-Disk SSRF-Safe PDF Streaming Proxy
+const NCTB_LEGACY_CACHE_DIR = path.resolve(__dirname, 'data', 'nctb-cache');
+try {
+  if (fs.existsSync(NCTB_LEGACY_CACHE_DIR)) {
+    fs.rmSync(NCTB_LEGACY_CACHE_DIR, { recursive: true, force: true });
+  }
+} catch (cleanupErr) {
+  console.warn('NCTB legacy cache cleanup warning:', cleanupErr?.message || cleanupErr);
+}
+
 const NCTB_ALLOWED_HOSTS = new Set([
   'drive.google.com',
   'drive.usercontent.google.com',
@@ -4991,7 +4999,7 @@ const NCTB_ALLOWED_HOSTS = new Set([
   'drive.egovcloud.gov.bd',
 ]);
 const NCTB_MAX_PDF_BYTES = 180 * 1024 * 1024;
-const nctbInflightDownloads = new Map();
+const NCTB_MAX_HTML_BYTES = 512 * 1024;
 
 function isAllowedNctbHost(rawUrl) {
   try {
@@ -5008,7 +5016,7 @@ function isAllowedNctbHost(rawUrl) {
   }
 }
 
-async function fetchAllowlistedHttpsBuffer(startUrl, maxRedirects = 6) {
+async function fetchAllowlistedStreamResponse(startUrl, signal, maxRedirects = 6) {
   let currentUrl = startUrl;
   for (let hop = 0; hop <= maxRedirects; hop += 1) {
     if (!isAllowedNctbHost(currentUrl)) {
@@ -5016,7 +5024,7 @@ async function fetchAllowlistedHttpsBuffer(startUrl, maxRedirects = 6) {
     }
     const res = await fetch(currentUrl, {
       redirect: 'manual',
-      signal: AbortSignal.timeout(45000),
+      signal,
       headers: {
         'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
         Accept: 'application/pdf,application/octet-stream,*/*;q=0.8',
@@ -5024,6 +5032,7 @@ async function fetchAllowlistedHttpsBuffer(startUrl, maxRedirects = 6) {
     });
 
     if (res.status >= 300 && res.status < 400) {
+      try { await res.body?.cancel(); } catch {}
       const loc = res.headers.get('location');
       if (!loc) throw new Error('অসম্পূর্ণ রিডাইরেক্ট পাওয়া গেছে।');
       currentUrl = new URL(loc, currentUrl).toString();
@@ -5031,116 +5040,118 @@ async function fetchAllowlistedHttpsBuffer(startUrl, maxRedirects = 6) {
     }
 
     if (!res.ok) {
+      try { await res.body?.cancel(); } catch {}
       throw new Error(`বই ডাউনলোডে সমস্যা (HTTP ${res.status})`);
     }
 
     const contentLen = Number(res.headers.get('content-length') || 0);
     if (contentLen > NCTB_MAX_PDF_BYTES) {
+      try { await res.body?.cancel(); } catch {}
       throw new Error('পিডিএফ ফাইল নির্ধারিত সর্বোচ্চ সীমার চেয়ে বড়।');
     }
 
-    const arrayBuf = await res.arrayBuffer();
-    if (arrayBuf.byteLength > NCTB_MAX_PDF_BYTES) {
-      throw new Error('পিডিএফ ফাইল নির্ধারিত সর্বোচ্চ সীমার চেয়ে বড়।');
-    }
-    const buf = Buffer.from(arrayBuf);
-    const ct = String(res.headers.get('content-type') || '').toLowerCase();
-    return { buf, ct, finalUrl: currentUrl };
+    return { res, finalUrl: currentUrl, contentLength: contentLen };
   }
   throw new Error('অতিরিক্ত রিডাইরেক্টের কারণে ডাউনলোড ব্যর্থ হয়েছে।');
 }
 
-function isPdfBuffer(buf) {
-  return Buffer.isBuffer(buf) && buf.length > 8 && buf.subarray(0, 5).toString('utf8') === '%PDF-';
+async function readHeadChunks(reader, minBytes = 8) {
+  const parts = [];
+  let total = 0;
+  let done = false;
+  while (total < minBytes) {
+    const step = await reader.read();
+    if (step.done) {
+      done = true;
+      break;
+    }
+    if (step.value && step.value.byteLength > 0) {
+      const buf = Buffer.from(step.value);
+      parts.push(buf);
+      total += buf.length;
+    }
+  }
+  return { headBuf: Buffer.concat(parts), done };
 }
 
-async function resolveAndCacheNctbPdf(book) {
-  const safeId = String(book.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
-  if (!safeId) throw new Error('বইয়ের আইডি সঠিক নয়।');
-
-  fs.mkdirSync(NCTB_CACHE_DIR, { recursive: true });
-  const targetPath = path.resolve(NCTB_CACHE_DIR, `${safeId}.pdf`);
-  if (!targetPath.startsWith(NCTB_CACHE_DIR + path.sep)) {
-    throw new Error('অবৈধ ক্যাশ পথ।');
+async function resolveNctbPdfStream(book, signal) {
+  const candidates = [];
+  if (book.driveFileId) {
+    candidates.push(`https://drive.google.com/uc?export=download&id=${encodeURIComponent(book.driveFileId)}`);
+  }
+  if (book.mirrorUrl && /^https:\/\/drive\.egovcloud\.gov\.bd\//i.test(book.mirrorUrl)) {
+    const cleanMirror = book.mirrorUrl.replace(/\/+$/, '');
+    candidates.push(cleanMirror.endsWith('/download') ? cleanMirror : `${cleanMirror}/download`);
   }
 
-  if (fs.existsSync(targetPath)) {
+  let lastError = null;
+  for (const candidateUrl of candidates) {
     try {
-      const fd = fs.openSync(targetPath, 'r');
-      const head = Buffer.alloc(8);
-      fs.readSync(fd, head, 0, 8, 0);
-      fs.closeSync(fd);
-      if (head.subarray(0, 5).toString('utf8') === '%PDF-') {
-        return targetPath;
+      const opened = await fetchAllowlistedStreamResponse(candidateUrl, signal);
+      if (!opened.res.body) continue;
+
+      let reader = opened.res.body.getReader();
+      let { headBuf, done } = await readHeadChunks(reader, 8);
+      if (headBuf.length >= 5 && headBuf.subarray(0, 5).toString('utf8') === '%PDF-') {
+        return {
+          reader,
+          headBuf,
+          streamDone: done,
+          contentLength: opened.contentLength,
+        };
       }
-    } catch {
-      // Fall through to fresh download
-    }
-  }
 
-  if (nctbInflightDownloads.has(safeId)) {
-    return nctbInflightDownloads.get(safeId);
-  }
-
-  const job = (async () => {
-    const candidates = [];
-    if (book.driveFileId) {
-      candidates.push(`https://drive.google.com/uc?export=download&id=${encodeURIComponent(book.driveFileId)}`);
-    }
-    if (book.mirrorUrl && /^https:\/\/drive\.egovcloud\.gov\.bd\//i.test(book.mirrorUrl)) {
-      const cleanMirror = book.mirrorUrl.replace(/\/+$/, '');
-      candidates.push(cleanMirror.endsWith('/download') ? cleanMirror : `${cleanMirror}/download`);
-    }
-
-    let pdfBuffer = null;
-    let lastError = null;
-
-    for (const candidateUrl of candidates) {
-      try {
-        let { buf } = await fetchAllowlistedHttpsBuffer(candidateUrl);
-        if (!isPdfBuffer(buf) && candidateUrl.includes('drive.google.com')) {
-          const html = buf.toString('utf8');
-          const confirmMatch = html.match(/confirm=([0-9A-Za-z_-]+)/) || html.match(/name="confirm"\s+value="([^"]+)"/i);
-          const uuidMatch = html.match(/name="uuid"\s+value="([^"]+)"/i);
-          if (confirmMatch || uuidMatch) {
-            const params = new URLSearchParams({
-              id: book.driveFileId,
-              export: 'download',
-            });
-            if (confirmMatch) params.set('confirm', confirmMatch[1]);
-            if (uuidMatch) params.set('uuid', uuidMatch[1]);
-            const retryRes = await fetchAllowlistedHttpsBuffer(`https://drive.usercontent.google.com/download?${params.toString()}`);
-            buf = retryRes.buf;
+      if (candidateUrl.includes('drive.google.com') && book.driveFileId) {
+        const htmlChunks = [headBuf];
+        let htmlBytes = headBuf.length;
+        while (!done && htmlBytes < NCTB_MAX_HTML_BYTES) {
+          const step = await reader.read();
+          if (step.done) break;
+          if (step.value) {
+            const b = Buffer.from(step.value);
+            htmlChunks.push(b);
+            htmlBytes += b.length;
           }
         }
-        if (isPdfBuffer(buf)) {
-          pdfBuffer = buf;
-          break;
+        try { await reader.cancel(); } catch {}
+
+        const html = Buffer.concat(htmlChunks).toString('utf8');
+        const confirmMatch = html.match(/confirm=([0-9A-Za-z_-]+)/) || html.match(/name="confirm"\s+value="([^"]+)"/i);
+        const uuidMatch = html.match(/name="uuid"\s+value="([^"]+)"/i);
+        if (confirmMatch || uuidMatch) {
+          const params = new URLSearchParams({
+            id: book.driveFileId,
+            export: 'download',
+          });
+          if (confirmMatch) params.set('confirm', confirmMatch[1]);
+          if (uuidMatch) params.set('uuid', uuidMatch[1]);
+          const retryOpened = await fetchAllowlistedStreamResponse(
+            `https://drive.usercontent.google.com/download?${params.toString()}`,
+            signal
+          );
+          if (retryOpened.res.body) {
+            const retryReader = retryOpened.res.body.getReader();
+            const retryHead = await readHeadChunks(retryReader, 8);
+            if (retryHead.headBuf.length >= 5 && retryHead.headBuf.subarray(0, 5).toString('utf8') === '%PDF-') {
+              return {
+                reader: retryReader,
+                headBuf: retryHead.headBuf,
+                streamDone: retryHead.done,
+                contentLength: retryOpened.contentLength,
+              };
+            }
+            try { await retryReader.cancel(); } catch {}
+          }
         }
-      } catch (err) {
-        lastError = err;
+      } else {
+        try { await reader.cancel(); } catch {}
       }
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      lastError = err;
     }
-
-    if (!pdfBuffer) {
-      throw lastError || new Error('NCTB সার্ভার থেকে বইয়ের পিডিএফ পাওয়া যায়নি।');
-    }
-
-    const tmpPath = path.resolve(NCTB_CACHE_DIR, `${safeId}.${process.pid}.${Date.now()}.tmp`);
-    if (!tmpPath.startsWith(NCTB_CACHE_DIR + path.sep)) {
-      throw new Error('অবৈধ অস্থায়ী পথ।');
-    }
-    fs.writeFileSync(tmpPath, pdfBuffer);
-    fs.renameSync(tmpPath, targetPath);
-    return targetPath;
-  })();
-
-  nctbInflightDownloads.set(safeId, job);
-  try {
-    return await job;
-  } finally {
-    nctbInflightDownloads.delete(safeId);
   }
+  throw lastError || new Error('NCTB সার্ভার থেকে বইয়ের পিডিএফ পাওয়া যায়নি।');
 }
 
 app.get('/api/teacher/nctb-books', requireTeacherApi, (req, res) => {
@@ -5159,16 +5170,64 @@ app.get('/api/teacher/nctb-books/:bookId/download', requireTeacherApi, async (re
   if (!book) {
     return res.status(404).json({ error: 'পাঠ্যবইটি তালিকায় পাওয়া যায়নি।' });
   }
+
+  const abortCtrl = new AbortController();
+  const timeoutId = setTimeout(() => abortCtrl.abort(new Error('ডাউনলোড সময়সীমা শেষ হয়েছে।')), 180000);
+  const onClientClose = () => {
+    if (!res.writableEnded) {
+      abortCtrl.abort(new Error('Client closed connection'));
+    }
+  };
+  req.on('close', onClientClose);
+
+  let activeReader = null;
   try {
-    const cachedFilePath = await resolveAndCacheNctbPdf(book);
+    const streamInfo = await resolveNctbPdfStream(book, abortCtrl.signal);
+    activeReader = streamInfo.reader;
+
     const asciiFallback = `${String(book.id || 'nctb-book').replace(/[^a-zA-Z0-9_-]/g, '')}.pdf`;
     const utf8Name = encodeURIComponent(`${book.title} - ${book.className}.pdf`);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${asciiFallback}"; filename*=UTF-8''${utf8Name}`);
-    res.setHeader('Cache-Control', 'private, max-age=86400');
-    res.sendFile(cachedFilePath);
+    res.setHeader('Cache-Control', 'private, no-store');
+    if (streamInfo.contentLength > 0 && streamInfo.contentLength <= NCTB_MAX_PDF_BYTES) {
+      res.setHeader('Content-Length', String(streamInfo.contentLength));
+    }
+
+    let streamedBytes = streamInfo.headBuf.length;
+    if (streamInfo.headBuf.length > 0 && !res.write(streamInfo.headBuf)) {
+      await new Promise((resolve) => res.once('drain', resolve));
+    }
+
+    if (!streamInfo.streamDone) {
+      while (!abortCtrl.signal.aborted && !res.destroyed) {
+        const step = await activeReader.read();
+        if (step.done) break;
+        if (step.value && step.value.byteLength > 0) {
+          streamedBytes += step.value.byteLength;
+          if (streamedBytes > NCTB_MAX_PDF_BYTES) {
+            throw new Error('পিডিএফ ফাইল নির্ধারিত সর্বোচ্চ সীমার চেয়ে বড়।');
+          }
+          if (!res.write(Buffer.from(step.value))) {
+            await new Promise((resolve) => res.once('drain', resolve));
+          }
+        }
+      }
+    }
+
+    if (!res.writableEnded && !res.destroyed) {
+      res.end();
+    }
   } catch (err) {
-    res.status(502).json({ error: err?.message || 'বইটি ডাউনলোড করা যায়নি।' });
+    try { await activeReader?.cancel(); } catch {}
+    if (!res.headersSent) {
+      res.status(502).json({ error: err?.message || 'বইটি ডাউনলোড করা যায়নি।' });
+    } else if (!res.writableEnded && !res.destroyed) {
+      res.destroy();
+    }
+  } finally {
+    clearTimeout(timeoutId);
+    req.off('close', onClientClose);
   }
 });
 

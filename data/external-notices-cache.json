@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-02T13:57:21.222Z",
+  "updatedAt": "2026-12-08T01:33:33.790Z",
   "sources": {
     "dme": {
       "key": "dme",
@@ -8,12 +8,82 @@
       "boardUrl": "https://dme.gov.bd/site/view/notices",
       "tone": "emerald",
       "status": "ok",
-      "lastFetchedAt": "2026-12-02T13:57:21.222Z",
-      "lastSuccessAt": "2026-12-02T13:57:21.222Z",
+      "lastFetchedAt": "2026-12-08T01:33:33.790Z",
+      "lastSuccessAt": "2026-12-08T01:33:33.790Z",
       "errorMessage": "",
       "items": [
         {
           "id": "dme_1",
+          "sourceKey": "dme",
+          "sourceLabel": "মাদ্রাসা অধিদপ্তর",
+          "sourceFullLabel": "মাদ্রাসা শিক্ষা অধিদপ্তর",
+          "tone": "emerald",
+          "subject": "নতুন সৃজিত আঞ্চলিক কার্যালয়ে কর্মকর্তা পদায়ন ও দায়িত্ব প্রদান সংক্রান্ত",
+          "date": "০৭-১২-২০২৬",
+          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/8e859c0e-21e6-4c00-9ebf-6b403760569f.pdf",
+          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/8e859c0e-21e6-4c00-9ebf-6b403760569f.pdf",
+          "detailUrl": "https://dme.gov.bd/pages/notices/%E0%A6%A8%E0%A6%A4%E0%A7%81%E0%A6%A8-%E0%A6%B8%E0%A7%83%E0%A6%9C%E0%A6%BF%E0%A6%A4-%E0%A6%86%E0%A6%9E%E0%A7%8D%E0%A6%9A%E0%A6%B2%E0%A6%BF%E0%A6%95-%E0%A6%95%E0%A6%BE%E0%A6%B0%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%B2%E0%A7%9F%E0%A7%87-%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%AE%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A6%BE-%E0%A6%AA%E0%A6%A6%E0%A6%BE%E0%A7%9F%E0%A6%A8-%E0%A6%93-%E0%A6%A6%E0%A6%BE%E0%A7%9F%E0%A6%BF%E0%A6%A4%E0%A7%8D%E0%A6%AC-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%A6%E0%A6%BE%E0%A6%A8-%E0%A6%B8%E0%A6%82%E0%A6%95%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A4-1dnoj8-6b16b2639ea2e2973560b00f",
+          "isPdf": true,
+          "isNew": "yes"
+        },
+        {
+          "id": "dme_2",
+          "sourceKey": "dme",
+          "sourceLabel": "মাদ্রাসা অধিদপ্তর",
+          "sourceFullLabel": "মাদ্রাসা শিক্ষা অধিদপ্তর",
+          "tone": "emerald",
+          "subject": "পটুয়াখালী জেলার দশমিনা উপজেলাধীন রামবল্লভ দাখিল মাদ্রাসার সুপারিনটেনডেন্ট পদে নিয়োগ সংক্রান্ত অভিযোগের শুনানী প্রসঙ্গে।",
+          "date": "০৭-১২-২০২৬",
+          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/25af3c9e-1bf9-47ad-8cf5-2a3c83394472.pdf",
+          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/25af3c9e-1bf9-47ad-8cf5-2a3c83394472.pdf",
+          "detailUrl": "https://dme.gov.bd/pages/notices/%E0%A6%AA%E0%A6%9F%E0%A7%81%E0%A7%9F%E0%A6%BE%E0%A6%96%E0%A6%BE%E0%A6%B2%E0%A7%80-%E0%A6%9C%E0%A7%87%E0%A6%B2%E0%A6%BE%E0%A6%B0-%E0%A6%A6%E0%A6%B6%E0%A6%AE%E0%A6%BF%E0%A6%A8%E0%A6%BE-%E0%A6%89%E0%A6%AA%E0%A6%9C%E0%A7%87%E0%A6%B2%E0%A6%BE%E0%A6%A7%E0%A7%80%E0%A6%A8-%E0%A6%B0%E0%A6%BE%E0%A6%AE%E0%A6%AC%E0%A6%B2%E0%A7%8D%E0%A6%B2%E0%A6%AD-%E0%A6%A6%E0%A6%BE%E0%A6%96%E0%A6%BF%E0%A6%B2-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE%E0%A6%B0-%E0%A6%B8%E0%A7%81%E0%A6%AA%E0%A6%BE%E0%A6%B0%E0%A6%BF%E0%A6%A8%E0%A6%9F%E0%A7%87%E0%A6%A8%E0%A6%A1%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%9F-%E0%A6%AA%E0%A6%A6%E0%A7%87-%E0%A6%A8%E0%A6%BF%E0%A7%9F%E0%A7%8B%E0%A6%97-%E0%A6%B8%E0%A6%82%E0%A6%95%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A4-%E0%A6%85%E0%A6%AD%E0%A6%BF%E0%A6%AF%E0%A7%8B%E0%A6%97%E0%A7%87%E0%A6%B0-%E0%A6%B6%E0%A7%81%E0%A6%A8%E0%A6%BE%E0%A6%A8%E0%A7%80-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B8%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%87-wcvm8r-6b16a4950275ff0b72052f11",
+          "isPdf": true,
+          "isNew": "yes"
+        },
+        {
+          "id": "dme_3",
+          "sourceKey": "dme",
+          "sourceLabel": "মাদ্রাসা অধিদপ্তর",
+          "sourceFullLabel": "মাদ্রাসা শিক্ষা অধিদপ্তর",
+          "tone": "emerald",
+          "subject": "নোয়াখালী জেলার সোনাইমুড়ী উপজেলাধীন কাশিপুর মোহাম্মাদীয়া ফাজিল মাদ্রাসার ইংরেজি বিষয়ের সহকারী অধ্যাপক জনাব মোঃ হোসেন মিয়া (ইনডেক্স: C2012176) এর বিরুদ্ধে ভিন্ন নাম ও পরিচয়ে তিনটি মাদ্রাসায় এমপিওভুক্তির অভিযোগ প্রসঙ্গে।",
+          "date": "০৭-১২-২০২৬",
+          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/863c951e-fd04-4ad8-aa93-00acdc214e63.pdf",
+          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/863c951e-fd04-4ad8-aa93-00acdc214e63.pdf",
+          "detailUrl": "https://dme.gov.bd/pages/notices/%E0%A6%A8%E0%A7%8B%E0%A7%9F%E0%A6%BE%E0%A6%96%E0%A6%BE%E0%A6%B2%E0%A7%80-%E0%A6%9C%E0%A7%87%E0%A6%B2%E0%A6%BE%E0%A6%B0-%E0%A6%B8%E0%A7%8B%E0%A6%A8%E0%A6%BE%E0%A6%87%E0%A6%AE%E0%A7%81%E0%A7%9C%E0%A7%80-%E0%A6%89%E0%A6%AA%E0%A6%9C%E0%A7%87%E0%A6%B2%E0%A6%BE%E0%A6%A7%E0%A7%80%E0%A6%A8-%E0%A6%95%E0%A6%BE%E0%A6%B6%E0%A6%BF%E0%A6%AA%E0%A7%81%E0%A6%B0-%E0%A6%AE%E0%A7%8B%E0%A6%B9%E0%A6%BE%E0%A6%AE%E0%A7%8D%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%80%E0%A7%9F%E0%A6%BE-%E0%A6%AB%E0%A6%BE%E0%A6%9C%E0%A6%BF%E0%A6%B2-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE%E0%A6%B0-%E0%A6%87%E0%A6%82%E0%A6%B0%E0%A7%87%E0%A6%9C%E0%A6%BF-%E0%A6%AC%E0%A6%BF%E0%A6%B7%E0%A7%9F%E0%A7%87%E0%A6%B0-%E0%A6%B8%E0%A6%B9%E0%A6%95%E0%A6%BE%E0%A6%B0%E0%A7%80-%E0%A6%85%E0%A6%A7%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%AA%E0%A6%95-%E0%A6%9C%E0%A6%A8%E0%A6%BE%E0%A6%AC-%E0%A6%AE%E0%A7%8B%E0%A6%83-%E0%A6%B9%E0%A7%8B%E0%A6%B8%E0%A7%87%E0%A6%A8-%E0%A6%AE%E0%A6%BF%E0%A7%9F%E0%A6%BE-%E0%A6%87%E0%A6%A8%E0%A6%A1%E0%A7%87%E0%A6%95%E0%A7%8D%E0%A6%B8-c2012176-%E0%A6%8F%E0%A6%B0-%E0%A6%AC%E0%A6%BF%E0%A6%B0%E0%A7%81%E0%A6%A6%E0%A7%8D%E0%A6%A7%E0%A7%87-%E0%A6%AD%E0%A6%BF%E0%A6%A8%E0%A7%8D%E0%A6%A8-%E0%A6%A8%E0%A6%BE%E0%A6%AE-%E0%A6%93-%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%9A%E0%A7%9F%E0%A7%87-%E0%A6%A4%E0%A6%BF%E0%A6%A8%E0%A6%9F%E0%A6%BF-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE%E0%A7%9F-%E0%A6%8F%E0%A6%AE%E0%A6%AA%E0%A6%BF%E0%A6%93%E0%A6%AD%E0%A7%81%E0%A6%95%E0%A7%8D%E0%A6%A4%E0%A6%BF%E0%A6%B0-%E0%A6%85%E0%A6%AD%E0%A6%BF%E0%A6%AF%E0%A7%8B%E0%A6%97-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B8%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%87-dajrep-6b1653858b22d4dd69a4a12a",
+          "isPdf": true,
+          "isNew": "yes"
+        },
+        {
+          "id": "dme_4",
+          "sourceKey": "dme",
+          "sourceLabel": "মাদ্রাসা অধিদপ্তর",
+          "sourceFullLabel": "মাদ্রাসা শিক্ষা অধিদপ্তর",
+          "tone": "emerald",
+          "subject": "এমপিও ছাড় সংক্রান্ত: নভেম্বর/২০২৬ মাসের বেতন-ভাতাদির সরকারি অংশ প্রদান প্রসঙ্গে",
+          "date": "০৬-১২-২০২৬",
+          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/5a93cbbb-0243-4fca-87d1-6246be17af17.pdf",
+          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/5a93cbbb-0243-4fca-87d1-6246be17af17.pdf",
+          "detailUrl": "https://dme.gov.bd/pages/notices/%E0%A6%8F%E0%A6%AE%E0%A6%AA%E0%A6%BF%E0%A6%93-%E0%A6%9B%E0%A6%BE%E0%A7%9C-%E0%A6%B8%E0%A6%82%E0%A6%95%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A4-%E0%A6%A8%E0%A6%AD%E0%A7%87%E0%A6%AE%E0%A7%8D%E0%A6%AC%E0%A6%B0%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%AE%E0%A6%BE%E0%A6%B8%E0%A7%87%E0%A6%B0-%E0%A6%AC%E0%A7%87%E0%A6%A4%E0%A6%A8-%E0%A6%AD%E0%A6%BE%E0%A6%A4%E0%A6%BE%E0%A6%A6%E0%A6%BF%E0%A6%B0-%E0%A6%B8%E0%A6%B0%E0%A6%95%E0%A6%BE%E0%A6%B0%E0%A6%BF-%E0%A6%85%E0%A6%82%E0%A6%B6-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%A6%E0%A6%BE%E0%A6%A8-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B8%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%87-1fvxt6-6b14f8c41344d916c905650d",
+          "isPdf": true,
+          "isNew": "yes"
+        },
+        {
+          "id": "dme_5",
+          "sourceKey": "dme",
+          "sourceLabel": "মাদ্রাসা অধিদপ্তর",
+          "sourceFullLabel": "মাদ্রাসা শিক্ষা অধিদপ্তর",
+          "tone": "emerald",
+          "subject": "রংপুর জেলার পীরগঞ্জ উপজেলাধীন কুতুবপুর সদরা আমিনিয়া সিনিয়র আলিম মাদ্রাসার অধ্যক্ষের বিরুদ্ধে প্রাপ্ত অভিযোগের সরজমিনে তদন্ত সংক্রান্ত",
+          "date": "০৩-১২-২০২৬",
+          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/bc333724-c5e3-4a47-b198-6a8f6844c72e.pdf",
+          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/bc333724-c5e3-4a47-b198-6a8f6844c72e.pdf",
+          "detailUrl": "https://dme.gov.bd/pages/notices/%E0%A6%B0%E0%A6%82%E0%A6%AA%E0%A7%81%E0%A6%B0-%E0%A6%9C%E0%A7%87%E0%A6%B2%E0%A6%BE%E0%A6%B0-%E0%A6%AA%E0%A7%80%E0%A6%B0%E0%A6%97%E0%A6%9E%E0%A7%8D%E0%A6%9C-%E0%A6%89%E0%A6%AA%E0%A6%9C%E0%A7%87%E0%A6%B2%E0%A6%BE%E0%A6%A7%E0%A7%80%E0%A6%A8-%E0%A6%95%E0%A7%81%E0%A6%A4%E0%A7%81%E0%A6%AC%E0%A6%AA%E0%A7%81%E0%A6%B0-%E0%A6%B8%E0%A6%A6%E0%A6%B0%E0%A6%BE-%E0%A6%86%E0%A6%AE%E0%A6%BF%E0%A6%A8%E0%A6%BF%E0%A7%9F%E0%A6%BE-%E0%A6%B8%E0%A6%BF%E0%A6%A8%E0%A6%BF%E0%A7%9F%E0%A6%B0-%E0%A6%86%E0%A6%B2%E0%A6%BF%E0%A6%AE-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE%E0%A6%B0-%E0%A6%85%E0%A6%A7%E0%A7%8D%E0%A6%AF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A7%87%E0%A6%B0-%E0%A6%AC%E0%A6%BF%E0%A6%B0%E0%A7%81%E0%A6%A6%E0%A7%8D%E0%A6%A7%E0%A7%87-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%A4-%E0%A6%85%E0%A6%AD%E0%A6%BF%E0%A6%AF%E0%A7%8B%E0%A6%97%E0%A7%87%E0%A6%B0-%E0%A6%B8%E0%A6%B0%E0%A6%9C%E0%A6%AE%E0%A6%BF%E0%A6%A8%E0%A7%87-%E0%A6%A4%E0%A6%A6%E0%A6%A8%E0%A7%8D%E0%A6%A4-%E0%A6%B8%E0%A6%82%E0%A6%95%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A4-6m2t6w-6b112e4448165b9764d11c49",
+          "isPdf": true,
+          "isNew": "yes"
+        },
+        {
+          "id": "dme_6",
           "sourceKey": "dme",
           "sourceLabel": "মাদ্রাসা অধিদপ্তর",
           "sourceFullLabel": "মাদ্রাসা শিক্ষা অধিদপ্তর",
@@ -27,7 +97,7 @@
           "isNew": "yes"
         },
         {
-          "id": "dme_2",
+          "id": "dme_7",
           "sourceKey": "dme",
           "sourceLabel": "মাদ্রাসা অধিদপ্তর",
           "sourceFullLabel": "মাদ্রাসা শিক্ষা অধিদপ্তর",
@@ -41,7 +111,7 @@
           "isNew": "yes"
         },
         {
-          "id": "dme_3",
+          "id": "dme_8",
           "sourceKey": "dme",
           "sourceLabel": "মাদ্রাসা অধিদপ্তর",
           "sourceFullLabel": "মাদ্রাসা শিক্ষা অধিদপ্তর",
@@ -55,7 +125,7 @@
           "isNew": "yes"
         },
         {
-          "id": "dme_4",
+          "id": "dme_9",
           "sourceKey": "dme",
           "sourceLabel": "মাদ্রাসা অধিদপ্তর",
           "sourceFullLabel": "মাদ্রাসা শিক্ষা অধিদপ্তর",
@@ -69,7 +139,7 @@
           "isNew": "yes"
         },
         {
-          "id": "dme_5",
+          "id": "dme_10",
           "sourceKey": "dme",
           "sourceLabel": "মাদ্রাসা অধিদপ্তর",
           "sourceFullLabel": "মাদ্রাসা শিক্ষা অধিদপ্তর",
@@ -79,76 +149,6 @@
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/10/61eafd3f-d12a-4979-97f7-3c29def91867.pdf",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/10/61eafd3f-d12a-4979-97f7-3c29def91867.pdf",
           "detailUrl": "https://dme.gov.bd/pages/notices/%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B6%E0%A6%BF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%A3-%E0%A6%B8%E0%A6%82%E0%A6%95%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A4%E0%A6%83-%E0%A6%95%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%AA%E0%A6%BE%E0%A6%B8%E0%A6%BF%E0%A6%9F%E0%A6%BF-%E0%A6%A1%E0%A7%87%E0%A6%AD%E0%A7%87%E0%A6%B2%E0%A6%AA%E0%A6%AE%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%9F-%E0%A6%85%E0%A6%AC-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE-%E0%A6%8F%E0%A6%A1%E0%A7%81%E0%A6%95%E0%A7%87%E0%A6%B6%E0%A6%A8-%E0%A6%B8%E0%A7%8D%E0%A6%95%E0%A6%BF%E0%A6%AE%E0%A7%87%E0%A6%B0-%E0%A6%86%E0%A6%93%E0%A6%A4%E0%A6%BE%E0%A7%9F-%E0%A6%86%E0%A6%87%E0%A6%B8%E0%A6%BF%E0%A6%9F%E0%A6%BF-%E0%A6%AC%E0%A6%BF%E0%A6%B7%E0%A7%9F%E0%A7%87%E0%A6%B0-%E0%A7%AF%E0%A7%AB-%E0%A6%A4%E0%A6%AE-%E0%A7%A7%E0%A7%A6%E0%A7%A8-%E0%A6%A4%E0%A6%AE-%E0%A6%AC%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%9A%E0%A7%87%E0%A6%B0-%E0%A6%86%E0%A6%AC%E0%A6%BE%E0%A6%B8%E0%A6%BF%E0%A6%95-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B6%E0%A6%BF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%A3-%E0%A6%95%E0%A7%8B%E0%A6%B0%E0%A7%8D%E0%A6%B8%E0%A7%87-%E0%A6%85%E0%A6%82%E0%A6%B6%E0%A6%97%E0%A7%8D%E0%A6%B0%E0%A6%B9%E0%A6%A3-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B8%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%87-acwuxw-6b084cf4bdc454993994c356",
-          "isPdf": true,
-          "isNew": "yes"
-        },
-        {
-          "id": "dme_6",
-          "sourceKey": "dme",
-          "sourceLabel": "মাদ্রাসা অধিদপ্তর",
-          "sourceFullLabel": "মাদ্রাসা শিক্ষা অধিদপ্তর",
-          "tone": "emerald",
-          "subject": "প্রশিক্ষণ সংক্রান্তঃ ক্যাপাসিটি ডেভেলপমেন্ট অব মাদ্রাসা এডুকেশন স্কিমের আওতায় আইসিটি বিষয়ের ৮৫তম-৯৪তম ব্যাচের আবাসিক প্রশিক্ষণ কোর্সে অংশগ্রহণ প্রসঙ্গে।",
-          "date": "২৬-১১-২০২৬",
-          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/10/3a2de0aa-bc8f-49e8-97d6-f788257f2fcd.pdf",
-          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/10/3a2de0aa-bc8f-49e8-97d6-f788257f2fcd.pdf",
-          "detailUrl": "https://dme.gov.bd/pages/notices/%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B6%E0%A6%BF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%A3-%E0%A6%B8%E0%A6%82%E0%A6%95%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A4%E0%A6%83-%E0%A6%95%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%AA%E0%A6%BE%E0%A6%B8%E0%A6%BF%E0%A6%9F%E0%A6%BF-%E0%A6%A1%E0%A7%87%E0%A6%AD%E0%A7%87%E0%A6%B2%E0%A6%AA%E0%A6%AE%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%9F-%E0%A6%85%E0%A6%AC-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE-%E0%A6%8F%E0%A6%A1%E0%A7%81%E0%A6%95%E0%A7%87%E0%A6%B6%E0%A6%A8-%E0%A6%B8%E0%A7%8D%E0%A6%95%E0%A6%BF%E0%A6%AE%E0%A7%87%E0%A6%B0-%E0%A6%86%E0%A6%93%E0%A6%A4%E0%A6%BE%E0%A7%9F-%E0%A6%86%E0%A6%87%E0%A6%B8%E0%A6%BF%E0%A6%9F%E0%A6%BF-%E0%A6%AC%E0%A6%BF%E0%A6%B7%E0%A7%9F%E0%A7%87%E0%A6%B0-%E0%A7%AE%E0%A7%AB%E0%A6%A4%E0%A6%AE-%E0%A7%AF%E0%A7%AA%E0%A6%A4%E0%A6%AE-%E0%A6%AC%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%9A%E0%A7%87%E0%A6%B0-%E0%A6%86%E0%A6%AC%E0%A6%BE%E0%A6%B8%E0%A6%BF%E0%A6%95-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B6%E0%A6%BF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%A3-%E0%A6%95%E0%A7%8B%E0%A6%B0%E0%A7%8D%E0%A6%B8%E0%A7%87-%E0%A6%85%E0%A6%82%E0%A6%B6%E0%A6%97%E0%A7%8D%E0%A6%B0%E0%A6%B9%E0%A6%A3-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B8%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%87-icc7jd-6b084c304dd0494621ab58f5",
-          "isPdf": true,
-          "isNew": "yes"
-        },
-        {
-          "id": "dme_7",
-          "sourceKey": "dme",
-          "sourceLabel": "মাদ্রাসা অধিদপ্তর",
-          "sourceFullLabel": "মাদ্রাসা শিক্ষা অধিদপ্তর",
-          "tone": "emerald",
-          "subject": "রংপুর জেলার মিঠাপুকুর উপজেলাধীন \"আলীপুর ইসলামীয়া দাখিল মাদ্রাসা\"-এর সহকারী মৌলভী জনাব নুরউন নাহার (ইনডেক্স-M0028823)-কে বি.এড স্কেল প্রাপ্তির প্রয়োজনীয় ব্যবস্থা গ্রহণ না করায় অভিযোগ সংক্রান্ত শুনানী প্রসঙ্গে।",
-          "date": "২৪-১১-২০২৬",
-          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/10/56211607-095a-4bd5-9b7d-647e1f0accf9.pdf",
-          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/10/56211607-095a-4bd5-9b7d-647e1f0accf9.pdf",
-          "detailUrl": "https://dme.gov.bd/pages/notices/%E0%A6%B0%E0%A6%82%E0%A6%AA%E0%A7%81%E0%A6%B0-%E0%A6%9C%E0%A7%87%E0%A6%B2%E0%A6%BE%E0%A6%B0-%E0%A6%AE%E0%A6%BF%E0%A6%A0%E0%A6%BE%E0%A6%AA%E0%A7%81%E0%A6%95%E0%A7%81%E0%A6%B0-%E0%A6%89%E0%A6%AA%E0%A6%9C%E0%A7%87%E0%A6%B2%E0%A6%BE%E0%A6%A7%E0%A7%80%E0%A6%A8-%E0%A6%86%E0%A6%B2%E0%A7%80%E0%A6%AA%E0%A7%81%E0%A6%B0-%E0%A6%87%E0%A6%B8%E0%A6%B2%E0%A6%BE%E0%A6%AE%E0%A7%80%E0%A7%9F%E0%A6%BE-%E0%A6%A6%E0%A6%BE%E0%A6%96%E0%A6%BF%E0%A6%B2-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE-%E0%A6%8F%E0%A6%B0-%E0%A6%B8%E0%A6%B9%E0%A6%95%E0%A6%BE%E0%A6%B0%E0%A7%80-%E0%A6%AE%E0%A7%8C%E0%A6%B2%E0%A6%AD%E0%A7%80-%E0%A6%9C%E0%A6%A8%E0%A6%BE%E0%A6%AC-%E0%A6%A8%E0%A7%81%E0%A6%B0%E0%A6%89%E0%A6%A8-%E0%A6%A8%E0%A6%BE%E0%A6%B9%E0%A6%BE%E0%A6%B0-%E0%A6%87%E0%A6%A8%E0%A6%A1%E0%A7%87%E0%A6%95%E0%A7%8D%E0%A6%B8-m0028823-%E0%A6%95%E0%A7%87-%E0%A6%AC%E0%A6%BF%E0%A6%8F%E0%A6%A1-%E0%A6%B8%E0%A7%8D%E0%A6%95%E0%A7%87%E0%A6%B2-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%A4%E0%A6%BF%E0%A6%B0-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A7%9F%E0%A7%8B%E0%A6%9C%E0%A6%A8%E0%A7%80%E0%A7%9F-%E0%A6%AC%E0%A7%8D%E0%A6%AF%E0%A6%AC%E0%A6%B8%E0%A7%8D%E0%A6%A5%E0%A6%BE-%E0%A6%97%E0%A7%8D%E0%A6%B0%E0%A6%B9%E0%A6%A3-%E0%A6%A8%E0%A6%BE-%E0%A6%95%E0%A6%B0%E0%A6%BE%E0%A7%9F-%E0%A6%85%E0%A6%AD%E0%A6%BF%E0%A6%AF%E0%A7%8B%E0%A6%97-%E0%A6%B8%E0%A6%82%E0%A6%95%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A4-%E0%A6%B6%E0%A7%81%E0%A6%A8%E0%A6%BE%E0%A6%A8%E0%A7%80-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B8%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%87-6mvcct-6b05488c88a6e7617a044a64",
-          "isPdf": true,
-          "isNew": "yes"
-        },
-        {
-          "id": "dme_8",
-          "sourceKey": "dme",
-          "sourceLabel": "মাদ্রাসা অধিদপ্তর",
-          "sourceFullLabel": "মাদ্রাসা শিক্ষা অধিদপ্তর",
-          "tone": "emerald",
-          "subject": "বৃত্তি সংক্রান্তঃ দেশের ৩ টি সরকারি আলিয়া মাদ্রাসা ও এমপিওভুক্ত বেসরকারি মাদ্রাসায় অধ্যয়নরত এবং বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড হতে বৃত্তিপ্রাপ্ত (মেধা ও সাধারণ) শিক্ষার্থীদের তথ্য MIS Software-এ হালনাগাদ প্রসঙ্গে।",
-          "date": "২৩-১১-২০২৬",
-          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/10/0261e60f-d3b9-47f4-9e10-3765ce47eae3.pdf",
-          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/10/0261e60f-d3b9-47f4-9e10-3765ce47eae3.pdf",
-          "detailUrl": "https://dme.gov.bd/pages/notices/%E0%A6%AC%E0%A7%83%E0%A6%A4%E0%A7%8D%E0%A6%A4%E0%A6%BF-%E0%A6%B8%E0%A6%82%E0%A6%95%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A4%E0%A6%83-%E0%A6%A6%E0%A7%87%E0%A6%B6%E0%A7%87%E0%A6%B0-%E0%A7%A9-%E0%A6%9F%E0%A6%BF-%E0%A6%B8%E0%A6%B0%E0%A6%95%E0%A6%BE%E0%A6%B0%E0%A6%BF-%E0%A6%86%E0%A6%B2%E0%A6%BF%E0%A7%9F%E0%A6%BE-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE-%E0%A6%93-%E0%A6%8F%E0%A6%AE%E0%A6%AA%E0%A6%BF%E0%A6%93%E0%A6%AD%E0%A7%81%E0%A6%95%E0%A7%8D%E0%A6%A4-%E0%A6%AC%E0%A7%87%E0%A6%B8%E0%A6%B0%E0%A6%95%E0%A6%BE%E0%A6%B0%E0%A6%BF-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE%E0%A7%9F-%E0%A6%85%E0%A6%A7%E0%A7%8D%E0%A6%AF%E0%A7%9F%E0%A6%A8%E0%A6%B0%E0%A6%A4-%E0%A6%8F%E0%A6%AC%E0%A6%82-%E0%A6%AC%E0%A6%BE%E0%A6%82%E0%A6%B2%E0%A6%BE%E0%A6%A6%E0%A7%87%E0%A6%B6-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE-%E0%A6%B6%E0%A6%BF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE-%E0%A6%AC%E0%A7%8B%E0%A6%B0%E0%A7%8D%E0%A6%A1-%E0%A6%B9%E0%A6%A4%E0%A7%87-%E0%A6%AC%E0%A7%83%E0%A6%A4%E0%A7%8D%E0%A6%A4%E0%A6%BF%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%A4-%E0%A6%AE%E0%A7%87%E0%A6%A7%E0%A6%BE-%E0%A6%93-%E0%A6%B8%E0%A6%BE%E0%A6%A7%E0%A6%BE%E0%A6%B0%E0%A6%A3-%E0%A6%B6%E0%A6%BF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE%E0%A6%B0%E0%A7%8D%E0%A6%A5%E0%A7%80%E0%A6%A6%E0%A7%87%E0%A6%B0-%E0%A6%A4%E0%A6%A5%E0%A7%8D%E0%A6%AF-mis-software-%E0%A6%8F-%E0%A6%B9%E0%A6%BE%E0%A6%B2%E0%A6%A8%E0%A6%BE%E0%A6%97%E0%A6%BE%E0%A6%A6-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B8%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%87-k3057c-6b03dc5c16fb3d6bd1f1f00c",
-          "isPdf": true,
-          "isNew": "yes"
-        },
-        {
-          "id": "dme_9",
-          "sourceKey": "dme",
-          "sourceLabel": "মাদ্রাসা অধিদপ্তর",
-          "sourceFullLabel": "মাদ্রাসা শিক্ষা অধিদপ্তর",
-          "tone": "emerald",
-          "subject": "প্রশিক্ষণ সংক্রান্তঃ ক্যাপাসিটি ডেভেলপমেন্ট অব মাদ্রাসা এডুকেশন স্কিমের আওতায় আরবি বিষয়ের ৪১তম-৪৯তম ব্যাচের আবাসিক প্রশিক্ষণ কোর্সে অংশগ্রহণ প্রসঙ্গে।",
-          "date": "২০-১১-২০২৬",
-          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/10/b8b3d461-0a85-46cd-aac4-8ff14b0188d6.pdf",
-          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/10/b8b3d461-0a85-46cd-aac4-8ff14b0188d6.pdf",
-          "detailUrl": "https://dme.gov.bd/pages/notices/%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B6%E0%A6%BF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%A3-%E0%A6%B8%E0%A6%82%E0%A6%95%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A4%E0%A6%83-%E0%A6%95%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%AA%E0%A6%BE%E0%A6%B8%E0%A6%BF%E0%A6%9F%E0%A6%BF-%E0%A6%A1%E0%A7%87%E0%A6%AD%E0%A7%87%E0%A6%B2%E0%A6%AA%E0%A6%AE%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%9F-%E0%A6%85%E0%A6%AC-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE-%E0%A6%8F%E0%A6%A1%E0%A7%81%E0%A6%95%E0%A7%87%E0%A6%B6%E0%A6%A8-%E0%A6%B8%E0%A7%8D%E0%A6%95%E0%A6%BF%E0%A6%AE%E0%A7%87%E0%A6%B0-%E0%A6%86%E0%A6%93%E0%A6%A4%E0%A6%BE%E0%A7%9F-%E0%A6%86%E0%A6%B0%E0%A6%AC%E0%A6%BF-%E0%A6%AC%E0%A6%BF%E0%A6%B7%E0%A7%9F%E0%A7%87%E0%A6%B0-%E0%A7%AA%E0%A7%A7%E0%A6%A4%E0%A6%AE-%E0%A7%AA%E0%A7%AF%E0%A6%A4%E0%A6%AE-%E0%A6%AC%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%9A%E0%A7%87%E0%A6%B0-%E0%A6%86%E0%A6%AC%E0%A6%BE%E0%A6%B8%E0%A6%BF%E0%A6%95-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B6%E0%A6%BF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%A3-%E0%A6%95%E0%A7%8B%E0%A6%B0%E0%A7%8D%E0%A6%B8%E0%A7%87-%E0%A6%85%E0%A6%82%E0%A6%B6%E0%A6%97%E0%A7%8D%E0%A6%B0%E0%A6%B9%E0%A6%A3-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B8%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%87-b6cpjg-6affb94888a6e7617a028bf6",
-          "isPdf": true,
-          "isNew": "no"
-        },
-        {
-          "id": "dme_10",
-          "sourceKey": "dme",
-          "sourceLabel": "মাদ্রাসা অধিদপ্তর",
-          "sourceFullLabel": "মাদ্রাসা শিক্ষা অধিদপ্তর",
-          "tone": "emerald",
-          "subject": "প্রশিক্ষণ সংক্রান্তঃ ক্যাপাসিটি ডেভেলপমেন্ট অব মাদ্রাসা এডুকেশন স্কিমের আওতায় আরবি বিষয়ের ৩১তম-৪০তম ব্যাচের আবাসিক প্রশিক্ষণ কোর্সে অংশগ্রহণ প্রসঙ্গে।",
-          "date": "২০-১১-২০২৬",
-          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/10/edcceca6-fc09-4bcf-b1e7-5a82d0929b13.pdf",
-          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/10/edcceca6-fc09-4bcf-b1e7-5a82d0929b13.pdf",
-          "detailUrl": "https://dme.gov.bd/pages/notices/%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B6%E0%A6%BF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%A3-%E0%A6%B8%E0%A6%82%E0%A6%95%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A4%E0%A6%83-%E0%A6%95%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%AA%E0%A6%BE%E0%A6%B8%E0%A6%BF%E0%A6%9F%E0%A6%BF-%E0%A6%A1%E0%A7%87%E0%A6%AD%E0%A7%87%E0%A6%B2%E0%A6%AA%E0%A6%AE%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%9F-%E0%A6%85%E0%A6%AC-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE-%E0%A6%8F%E0%A6%A1%E0%A7%81%E0%A6%95%E0%A7%87%E0%A6%B6%E0%A6%A8-%E0%A6%B8%E0%A7%8D%E0%A6%95%E0%A6%BF%E0%A6%AE%E0%A7%87%E0%A6%B0-%E0%A6%86%E0%A6%93%E0%A6%A4%E0%A6%BE%E0%A7%9F-%E0%A6%86%E0%A6%B0%E0%A6%AC%E0%A6%BF-%E0%A6%AC%E0%A6%BF%E0%A6%B7%E0%A7%9F%E0%A7%87%E0%A6%B0-%E0%A7%A9%E0%A7%A7%E0%A6%A4%E0%A6%AE-%E0%A7%AA%E0%A7%A6%E0%A6%A4%E0%A6%AE-%E0%A6%AC%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%9A%E0%A7%87%E0%A6%B0-%E0%A6%86%E0%A6%AC%E0%A6%BE%E0%A6%B8%E0%A6%BF%E0%A6%95-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B6%E0%A6%BF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%A3-%E0%A6%95%E0%A7%8B%E0%A6%B0%E0%A7%8D%E0%A6%B8%E0%A7%87-%E0%A6%85%E0%A6%82%E0%A6%B6%E0%A6%97%E0%A7%8D%E0%A6%B0%E0%A6%B9%E0%A6%A3-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B8%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%87-eta68d-6affb6ff38bed40d37c74fa5",
           "isPdf": true,
           "isNew": "no"
         }
@@ -161,8 +161,8 @@
       "boardUrl": "https://bmeb.gov.bd/site/view/notices",
       "tone": "blue",
       "status": "ok",
-      "lastFetchedAt": "2026-12-02T13:57:21.222Z",
-      "lastSuccessAt": "2026-12-02T13:57:21.222Z",
+      "lastFetchedAt": "2026-12-08T01:33:33.790Z",
+      "lastSuccessAt": "2026-12-08T01:33:33.790Z",
       "errorMessage": "",
       "items": [
         {
@@ -171,11 +171,11 @@
           "sourceLabel": "মাদ্রাসা শিক্ষা বোর্ড",
           "sourceFullLabel": "বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড",
           "tone": "blue",
-          "subject": "আলিম (সাপ্লিমেন্টারি) পরীক্ষা-২০২৬ এর কন্ট্রোল রুমের দায়িত্বপ্রাপ্ত কর্মকর্তাগণের মোবাইল নম্বর",
-          "date": "০১-১২-২০২৬",
-          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/9b93cbdf-ccc3-42d9-9324-8194a58e20e0.pdf",
-          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/9b93cbdf-ccc3-42d9-9324-8194a58e20e0.pdf",
-          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A6%86%E0%A6%B2%E0%A6%BF%E0%A6%AE-%E0%A6%B8%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%B2%E0%A6%BF%E0%A6%AE%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%9F%E0%A6%BE%E0%A6%B0%E0%A6%BF-%E0%A6%AA%E0%A6%B0%E0%A7%80%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE-%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%8F%E0%A6%B0-%E0%A6%95%E0%A6%A8%E0%A7%8D%E0%A6%9F%E0%A7%8D%E0%A6%B0%E0%A7%8B%E0%A6%B2-%E0%A6%B0%E0%A7%81%E0%A6%AE%E0%A7%87%E0%A6%B0-%E0%A6%A6%E0%A6%BE%E0%A7%9F%E0%A6%BF%E0%A6%A4%E0%A7%8D%E0%A6%AC%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%A4-%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%AE%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A6%BE%E0%A6%97%E0%A6%A3%E0%A7%87%E0%A6%B0-%E0%A6%AE%E0%A7%8B%E0%A6%AC%E0%A6%BE%E0%A6%87%E0%A6%B2-%E0%A6%A8%E0%A6%AE%E0%A7%8D%E0%A6%AC%E0%A6%B0-z35lke-6b0e419c44ec1af971237406",
+          "subject": "২০২৬ সালের ইবতেদায়ী ৫ম ও দাখিল ৮ম শ্রেণীর বৃত্তি পরীক্ষা কেন্দ্রের চুড়ান্ত তালিকা",
+          "date": "০৭-১২-২০২৬",
+          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/52e204cc-d7fc-4f74-b0fb-315be9936ed3.pdf",
+          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/52e204cc-d7fc-4f74-b0fb-315be9936ed3.pdf",
+          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A7%87%E0%A6%B0-%E0%A6%87%E0%A6%AC%E0%A6%A4%E0%A7%87%E0%A6%A6%E0%A6%BE%E0%A7%9F%E0%A7%80-%E0%A7%AB%E0%A6%AE-%E0%A6%93-%E0%A6%A6%E0%A6%BE%E0%A6%96%E0%A6%BF%E0%A6%B2-%E0%A7%AE%E0%A6%AE-%E0%A6%B6%E0%A7%8D%E0%A6%B0%E0%A7%87%E0%A6%A3%E0%A7%80%E0%A6%B0-%E0%A6%AC%E0%A7%83%E0%A6%A4%E0%A7%8D%E0%A6%A4%E0%A6%BF-%E0%A6%AA%E0%A6%B0%E0%A7%80%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE-%E0%A6%95%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A7%87%E0%A6%B0-%E0%A6%9A%E0%A7%81%E0%A7%9C%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A4-%E0%A6%A4%E0%A6%BE%E0%A6%B2%E0%A6%BF%E0%A6%95%E0%A6%BE-wan8jt-6ae8be734fa8082d96822034",
           "isPdf": true,
           "isNew": "yes"
         },
@@ -185,11 +185,11 @@
           "sourceLabel": "মাদ্রাসা শিক্ষা বোর্ড",
           "sourceFullLabel": "বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড",
           "tone": "blue",
-          "subject": "৬ষ্ঠ,৭ম ও ৮ম শ্রেণির ছাড়পত্রের অনুমতি_461",
-          "date": "৩০-১১-২০২৬",
-          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/8a5a17df-37cc-46fa-b7b4-add1097d30a9.pdf",
-          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/8a5a17df-37cc-46fa-b7b4-add1097d30a9.pdf",
-          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A7%AC%E0%A6%B7%E0%A7%8D%E0%A6%A0%E0%A7%AD%E0%A6%AE-%E0%A6%93-%E0%A7%AE%E0%A6%AE-%E0%A6%B6%E0%A7%8D%E0%A6%B0%E0%A7%87%E0%A6%A3%E0%A6%BF%E0%A6%B0-%E0%A6%9B%E0%A6%BE%E0%A7%9C%E0%A6%AA%E0%A6%A4%E0%A7%8D%E0%A6%B0%E0%A7%87%E0%A6%B0-%E0%A6%85%E0%A6%A8%E0%A7%81%E0%A6%AE%E0%A6%A4%E0%A6%BF461-2eic3z-6b0d596e862c6f28f3d3dbc9",
+          "subject": "বৃত্তি পরীক্ষা ২০২৬ এর কন্ট্রোলরুমের দায়িত্বপ্রাপ্ত কর্মকর্তাগণের তালিকা",
+          "date": "০৭-১২-২০২৬",
+          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/4fff8189-9898-4c54-b1b0-3bd9e850f888.pdf",
+          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/4fff8189-9898-4c54-b1b0-3bd9e850f888.pdf",
+          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A6%AC%E0%A7%83%E0%A6%A4%E0%A7%8D%E0%A6%A4%E0%A6%BF-%E0%A6%AA%E0%A6%B0%E0%A7%80%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE-%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%8F%E0%A6%B0-%E0%A6%95%E0%A6%A8%E0%A7%8D%E0%A6%9F%E0%A7%8D%E0%A6%B0%E0%A7%8B%E0%A6%B2%E0%A6%B0%E0%A7%81%E0%A6%AE%E0%A7%87%E0%A6%B0-%E0%A6%A6%E0%A6%BE%E0%A7%9F%E0%A6%BF%E0%A6%A4%E0%A7%8D%E0%A6%AC%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%A4-%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%AE%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A6%BE%E0%A6%97%E0%A6%A3%E0%A7%87%E0%A6%B0-%E0%A6%A4%E0%A6%BE%E0%A6%B2%E0%A6%BF%E0%A6%95%E0%A6%BE-gfw1qf-6b16b2404b853171aa54cb8d",
           "isPdf": true,
           "isNew": "yes"
         },
@@ -199,11 +199,11 @@
           "sourceLabel": "মাদ্রাসা শিক্ষা বোর্ড",
           "sourceFullLabel": "বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড",
           "tone": "blue",
-          "subject": "জনাব মোঃ ইউনুস এর পাসপোর্ট এর অনুমতিপত্র এবং এনওসি",
-          "date": "৩০-১১-২০২৬",
-          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/f7ccd0ad-958f-48b2-8554-49659bb58d51.pdf",
-          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/f7ccd0ad-958f-48b2-8554-49659bb58d51.pdf",
-          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A6%9C%E0%A6%A8%E0%A6%BE%E0%A6%AC-%E0%A6%AE%E0%A7%8B%E0%A6%83-%E0%A6%87%E0%A6%89%E0%A6%A8%E0%A7%81%E0%A6%B8-%E0%A6%8F%E0%A6%B0-%E0%A6%AA%E0%A6%BE%E0%A6%B8%E0%A6%AA%E0%A7%8B%E0%A6%B0%E0%A7%8D%E0%A6%9F-%E0%A6%8F%E0%A6%B0-%E0%A6%85%E0%A6%A8%E0%A7%81%E0%A6%AE%E0%A6%A4%E0%A6%BF%E0%A6%AA%E0%A6%A4%E0%A7%8D%E0%A6%B0-%E0%A6%8F%E0%A6%AC%E0%A6%82-%E0%A6%8F%E0%A6%A8%E0%A6%93%E0%A6%B8%E0%A6%BF-x03948-6b0d40bceaa39c8ddfe195ac",
+          "subject": "মাদ্রাসায় কালেমা তাইয়্যেবা সংরক্ষণ ও প্রদর্শন প্রসঙ্গে",
+          "date": "০৭-১২-২০২৬",
+          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/445fc23d-9faa-45c0-9703-fa347c1b3931.pdf",
+          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/445fc23d-9faa-45c0-9703-fa347c1b3931.pdf",
+          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE%E0%A7%9F-%E0%A6%95%E0%A6%BE%E0%A6%B2%E0%A7%87%E0%A6%AE%E0%A6%BE-%E0%A6%A4%E0%A6%BE%E0%A6%87%E0%A7%9F%E0%A7%8D%E0%A6%AF%E0%A7%87%E0%A6%AC%E0%A6%BE-%E0%A6%B8%E0%A6%82%E0%A6%B0%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%A3-%E0%A6%93-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%A6%E0%A6%B0%E0%A7%8D%E0%A6%B6%E0%A6%A8-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B8%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%87-xjr779-6b1692cc48165b9764d257b5",
           "isPdf": true,
           "isNew": "yes"
         },
@@ -213,11 +213,11 @@
           "sourceLabel": "মাদ্রাসা শিক্ষা বোর্ড",
           "sourceFullLabel": "বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড",
           "tone": "blue",
-          "subject": "মোঃ ইউনুছ আলী এর পাসপোর্ট করার দাপ্তরিক অনুমতিপত্র ও এনওসি",
-          "date": "৩০-১১-২০২৬",
-          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/aae92977-6f28-46ff-84ce-e55bf300fd19.pdf",
-          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/aae92977-6f28-46ff-84ce-e55bf300fd19.pdf",
-          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A6%AE%E0%A7%8B%E0%A6%83-%E0%A6%87%E0%A6%89%E0%A6%A8%E0%A7%81%E0%A6%9B-%E0%A6%86%E0%A6%B2%E0%A7%80-%E0%A6%8F%E0%A6%B0-%E0%A6%AA%E0%A6%BE%E0%A6%B8%E0%A6%AA%E0%A7%8B%E0%A6%B0%E0%A7%8D%E0%A6%9F-%E0%A6%95%E0%A6%B0%E0%A6%BE%E0%A6%B0-%E0%A6%A6%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%A4%E0%A6%B0%E0%A6%BF%E0%A6%95-%E0%A6%85%E0%A6%A8%E0%A7%81%E0%A6%AE%E0%A6%A4%E0%A6%BF%E0%A6%AA%E0%A6%A4%E0%A7%8D%E0%A6%B0-%E0%A6%93-%E0%A6%8F%E0%A6%A8%E0%A6%93%E0%A6%B8%E0%A6%BF-2gq12z-6b0d405b34f2d6299b6c69d7",
+          "subject": "প্রোগ্রামার জনাব শেখ মোঃ জাহাঙ্গীর আলম এর পাসপোর্ট করার দাপ্তরিক অনুমতিপত্র এবং এনওসি",
+          "date": "০৭-১২-২০২৬",
+          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/7da8b94c-1543-47e7-a892-c77744b23cb9.pdf",
+          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/7da8b94c-1543-47e7-a892-c77744b23cb9.pdf",
+          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A7%8B%E0%A6%97%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%AE%E0%A6%BE%E0%A6%B0-%E0%A6%9C%E0%A6%A8%E0%A6%BE%E0%A6%AC-%E0%A6%B6%E0%A7%87%E0%A6%96-%E0%A6%AE%E0%A7%8B%E0%A6%83-%E0%A6%9C%E0%A6%BE%E0%A6%B9%E0%A6%BE%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%80%E0%A6%B0-%E0%A6%86%E0%A6%B2%E0%A6%AE-%E0%A6%8F%E0%A6%B0-%E0%A6%AA%E0%A6%BE%E0%A6%B8%E0%A6%AA%E0%A7%8B%E0%A6%B0%E0%A7%8D%E0%A6%9F-%E0%A6%95%E0%A6%B0%E0%A6%BE%E0%A6%B0-%E0%A6%A6%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%A4%E0%A6%B0%E0%A6%BF%E0%A6%95-%E0%A6%85%E0%A6%A8%E0%A7%81%E0%A6%AE%E0%A6%A4%E0%A6%BF%E0%A6%AA%E0%A6%A4%E0%A7%8D%E0%A6%B0-%E0%A6%8F%E0%A6%AC%E0%A6%82-%E0%A6%8F%E0%A6%A8%E0%A6%93%E0%A6%B8%E0%A6%BF-vc6vky-6b1687696e285cfb90b381b4",
           "isPdf": true,
           "isNew": "yes"
         },
@@ -227,11 +227,11 @@
           "sourceLabel": "মাদ্রাসা শিক্ষা বোর্ড",
           "sourceFullLabel": "বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড",
           "tone": "blue",
-          "subject": "বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ডের অধীনে ২০২৬ সালের গোপালগঞ্জ জেলার আলিম (সাপ্লিমেন্টারি) পরীক্ষা গোপালগঞ্জ জেলার পরিবর্তে মাদারীপুর জেলায় অনুষ্ঠিত হওয়া প্রসঙ্গে",
-          "date": "২৯-১১-২০২৬",
-          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/1460bdd8-4a21-4d58-9dc5-5b5f84633f5f.pdf",
-          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/1460bdd8-4a21-4d58-9dc5-5b5f84633f5f.pdf",
-          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A6%AC%E0%A6%BE%E0%A6%82%E0%A6%B2%E0%A6%BE%E0%A6%A6%E0%A7%87%E0%A6%B6-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE-%E0%A6%B6%E0%A6%BF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE-%E0%A6%AC%E0%A7%8B%E0%A6%B0%E0%A7%8D%E0%A6%A1%E0%A7%87%E0%A6%B0-%E0%A6%85%E0%A6%A7%E0%A7%80%E0%A6%A8%E0%A7%87-%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A7%87%E0%A6%B0-%E0%A6%97%E0%A7%8B%E0%A6%AA%E0%A6%BE%E0%A6%B2%E0%A6%97%E0%A6%9E%E0%A7%8D%E0%A6%9C-%E0%A6%9C%E0%A7%87%E0%A6%B2%E0%A6%BE%E0%A6%B0-%E0%A6%86%E0%A6%B2%E0%A6%BF%E0%A6%AE-%E0%A6%B8%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%B2%E0%A6%BF%E0%A6%AE%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%9F%E0%A6%BE%E0%A6%B0%E0%A6%BF-%E0%A6%AA%E0%A6%B0%E0%A7%80%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE-%E0%A6%97%E0%A7%8B%E0%A6%AA%E0%A6%BE%E0%A6%B2%E0%A6%97%E0%A6%9E%E0%A7%8D%E0%A6%9C-%E0%A6%9C%E0%A7%87%E0%A6%B2%E0%A6%BE%E0%A6%B0-%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%AC%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A7%87-%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A6%BE%E0%A6%B0%E0%A7%80%E0%A6%AA%E0%A7%81%E0%A6%B0-%E0%A6%9C%E0%A7%87%E0%A6%B2%E0%A6%BE%E0%A7%9F-%E0%A6%85%E0%A6%A8%E0%A7%81%E0%A6%B7%E0%A7%8D%E0%A6%A0%E0%A6%BF%E0%A6%A4-%E0%A6%B9%E0%A6%93%E0%A7%9F%E0%A6%BE-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B8%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%87-l79ssd-6b0c04ec4dd0494621abdf70",
+          "subject": "৬ষ্ঠ,৭ম ও ৮ম শ্রেণির ছাড়পত্রের অনুমতি_462",
+          "date": "০৭-১২-২০২৬",
+          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/98bd5478-4ec1-4888-97ce-3564376fce6d.pdf",
+          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/98bd5478-4ec1-4888-97ce-3564376fce6d.pdf",
+          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A7%AC%E0%A6%B7%E0%A7%8D%E0%A6%A0%E0%A7%AD%E0%A6%AE-%E0%A6%93-%E0%A7%AE%E0%A6%AE-%E0%A6%B6%E0%A7%8D%E0%A6%B0%E0%A7%87%E0%A6%A3%E0%A6%BF%E0%A6%B0-%E0%A6%9B%E0%A6%BE%E0%A7%9C%E0%A6%AA%E0%A6%A4%E0%A7%8D%E0%A6%B0%E0%A7%87%E0%A6%B0-%E0%A6%85%E0%A6%A8%E0%A7%81%E0%A6%AE%E0%A6%A4%E0%A6%BF462-uviktc-6b163d01dade5a4479391cc8",
           "isPdf": true,
           "isNew": "yes"
         },
@@ -241,11 +241,11 @@
           "sourceLabel": "মাদ্রাসা শিক্ষা বোর্ড",
           "sourceFullLabel": "বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড",
           "tone": "blue",
-          "subject": "বোর্ডের ওয়েব পেজ থেকে আলিম (সাপ্লিমেন্টারী) পরীক্ষা ২০২৬ এর ডিআর শীট ও এডমিট কার্ড প্রিন্ট সংক্রান্ত বিজ্ঞপ্তি।",
-          "date": "২৭-১১-২০২৬",
-          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/99322a5d-486a-4ca9-a371-643cf7456ded.pdf",
-          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/99322a5d-486a-4ca9-a371-643cf7456ded.pdf",
-          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A6%AC%E0%A7%8B%E0%A6%B0%E0%A7%8D%E0%A6%A1%E0%A7%87%E0%A6%B0-%E0%A6%93%E0%A7%9F%E0%A7%87%E0%A6%AC-%E0%A6%AA%E0%A7%87%E0%A6%9C-%E0%A6%A5%E0%A7%87%E0%A6%95%E0%A7%87-%E0%A6%86%E0%A6%B2%E0%A6%BF%E0%A6%AE-%E0%A6%B8%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%B2%E0%A6%BF%E0%A6%AE%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%9F%E0%A6%BE%E0%A6%B0%E0%A7%80-%E0%A6%AA%E0%A6%B0%E0%A7%80%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE-%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%8F%E0%A6%B0-%E0%A6%A1%E0%A6%BF%E0%A6%86%E0%A6%B0-%E0%A6%B6%E0%A7%80%E0%A6%9F-%E0%A6%93-%E0%A6%8F%E0%A6%A1%E0%A6%AE%E0%A6%BF%E0%A6%9F-%E0%A6%95%E0%A6%BE%E0%A6%B0%E0%A7%8D%E0%A6%A1-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%BF%E0%A6%A8%E0%A7%8D%E0%A6%9F-%E0%A6%B8%E0%A6%82%E0%A6%95%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A4-%E0%A6%AC%E0%A6%BF%E0%A6%9C%E0%A7%8D%E0%A6%9E%E0%A6%AA%E0%A7%8D%E0%A6%A4%E0%A6%BF-jebb7b-6b0972d044ec1af9712260ab",
+          "subject": "মাদ্রাসা পরিদর্শনকালে শিক্ষার্থীদের সন্তোষজনক উপস্থিতি প্রসঙ্গে",
+          "date": "০৭-১২-২০২৬",
+          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/e36f3a8f-7859-4150-8bdb-60a8e3f0f567.pdf",
+          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/e36f3a8f-7859-4150-8bdb-60a8e3f0f567.pdf",
+          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%BE-%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%A6%E0%A6%B0%E0%A7%8D%E0%A6%B6%E0%A6%A8%E0%A6%95%E0%A6%BE%E0%A6%B2%E0%A7%87-%E0%A6%B6%E0%A6%BF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE%E0%A6%B0%E0%A7%8D%E0%A6%A5%E0%A7%80%E0%A6%A6%E0%A7%87%E0%A6%B0-%E0%A6%B8%E0%A6%A8%E0%A7%8D%E0%A6%A4%E0%A7%8B%E0%A6%B7%E0%A6%9C%E0%A6%A8%E0%A6%95-%E0%A6%89%E0%A6%AA%E0%A6%B8%E0%A7%8D%E0%A6%A5%E0%A6%BF%E0%A6%A4%E0%A6%BF-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B8%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%87-mkq3f1-6b1630d50275ff0b7204b6dd",
           "isPdf": true,
           "isNew": "yes"
         },
@@ -255,11 +255,11 @@
           "sourceLabel": "মাদ্রাসা শিক্ষা বোর্ড",
           "sourceFullLabel": "বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড",
           "tone": "blue",
-          "subject": "২৯/১১/২০২৬ তারিখ বিকাল ৩:০০ টায় আলিম (সাপ্লিমেন্টারি) পরীক্ষা কেন্দ্রের ভারপ্রাপ্ত কর্মকর্তাদের সাথে জুম মিটিংয়ের নোটিশ",
-          "date": "২৭-১১-২০২৬",
-          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/20eff834-8bbd-4742-933b-7221421eccd5.pdf",
-          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/20eff834-8bbd-4742-933b-7221421eccd5.pdf",
-          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A7%A8%E0%A7%AF%E0%A7%A7%E0%A7%A7%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%A4%E0%A6%BE%E0%A6%B0%E0%A6%BF%E0%A6%96-%E0%A6%AC%E0%A6%BF%E0%A6%95%E0%A6%BE%E0%A6%B2-%E0%A7%A9%E0%A7%A6%E0%A7%A6-%E0%A6%9F%E0%A6%BE%E0%A7%9F-%E0%A6%86%E0%A6%B2%E0%A6%BF%E0%A6%AE-%E0%A6%B8%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%B2%E0%A6%BF%E0%A6%AE%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%9F%E0%A6%BE%E0%A6%B0%E0%A6%BF-%E0%A6%AA%E0%A6%B0%E0%A7%80%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE-%E0%A6%95%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%A6%E0%A7%8D%E0%A6%B0%E0%A7%87%E0%A6%B0-%E0%A6%AD%E0%A6%BE%E0%A6%B0%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%A4-%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%AE%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A6%BE%E0%A6%A6%E0%A7%87%E0%A6%B0-%E0%A6%B8%E0%A6%BE%E0%A6%A5%E0%A7%87-%E0%A6%9C%E0%A7%81%E0%A6%AE-%E0%A6%AE%E0%A6%BF%E0%A6%9F%E0%A6%BF%E0%A6%82%E0%A7%9F%E0%A7%87%E0%A6%B0-%E0%A6%A8%E0%A7%8B%E0%A6%9F%E0%A6%BF%E0%A6%B6-gn862t-6b09198fbdc454993994cc71",
+          "subject": "২০২৬ সালের ইবতেদায়ী ৫ম ও দাখিল ৮ম শ্রেণির বৃত্তি পরীক্ষা কেন্দ্র গোপালগঞ্জ জেলা থেকে পার্শ্ববর্তী জেলায় স্থানান্তর প্রসংগে",
+          "date": "০৫-১২-২০২৬",
+          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/b8c43b46-b9a0-48f1-9f77-c172e6e70345.pdf",
+          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/b8c43b46-b9a0-48f1-9f77-c172e6e70345.pdf",
+          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A7%87%E0%A6%B0-%E0%A6%87%E0%A6%AC%E0%A6%A4%E0%A7%87%E0%A6%A6%E0%A6%BE%E0%A7%9F%E0%A7%80-%E0%A7%AB%E0%A6%AE-%E0%A6%93-%E0%A6%A6%E0%A6%BE%E0%A6%96%E0%A6%BF%E0%A6%B2-%E0%A7%AE%E0%A6%AE-%E0%A6%B6%E0%A7%8D%E0%A6%B0%E0%A7%87%E0%A6%A3%E0%A6%BF%E0%A6%B0-%E0%A6%AC%E0%A7%83%E0%A6%A4%E0%A7%8D%E0%A6%A4%E0%A6%BF-%E0%A6%AA%E0%A6%B0%E0%A7%80%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE-%E0%A6%95%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%A6%E0%A7%8D%E0%A6%B0-%E0%A6%97%E0%A7%8B%E0%A6%AA%E0%A6%BE%E0%A6%B2%E0%A6%97%E0%A6%9E%E0%A7%8D%E0%A6%9C-%E0%A6%9C%E0%A7%87%E0%A6%B2%E0%A6%BE-%E0%A6%A5%E0%A7%87%E0%A6%95%E0%A7%87-%E0%A6%AA%E0%A6%BE%E0%A6%B0%E0%A7%8D%E0%A6%B6%E0%A7%8D%E0%A6%AC%E0%A6%AC%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A7%80-%E0%A6%9C%E0%A7%87%E0%A6%B2%E0%A6%BE%E0%A7%9F-%E0%A6%B8%E0%A7%8D%E0%A6%A5%E0%A6%BE%E0%A6%A8%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A4%E0%A6%B0-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B8%E0%A6%82%E0%A6%97%E0%A7%87-6blq7p-6b13a41b0275ff0b72042618",
           "isPdf": true,
           "isNew": "yes"
         },
@@ -269,11 +269,11 @@
           "sourceLabel": "মাদ্রাসা শিক্ষা বোর্ড",
           "sourceFullLabel": "বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড",
           "tone": "blue",
-          "subject": "আলিম (সাপ্লিমেন্টারি) পরীক্ষা ২০২৬ এর ভারপ্রাপ্ত কর্মকর্তাদের জন্য জরুরি নির্দেশনাবলী ও তথ্য ছক",
-          "date": "২৬-১১-২০২৬",
-          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/2f8e385e-a580-4fa3-8380-a1cf482d6d7a.pdf",
-          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/2f8e385e-a580-4fa3-8380-a1cf482d6d7a.pdf",
-          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A6%86%E0%A6%B2%E0%A6%BF%E0%A6%AE-%E0%A6%B8%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%B2%E0%A6%BF%E0%A6%AE%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%9F%E0%A6%BE%E0%A6%B0%E0%A6%BF-%E0%A6%AA%E0%A6%B0%E0%A7%80%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE-%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%8F%E0%A6%B0-%E0%A6%AD%E0%A6%BE%E0%A6%B0%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%A4-%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%AE%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A6%BE%E0%A6%A6%E0%A7%87%E0%A6%B0-%E0%A6%9C%E0%A6%A8%E0%A7%8D%E0%A6%AF-%E0%A6%9C%E0%A6%B0%E0%A7%81%E0%A6%B0%E0%A6%BF-%E0%A6%A8%E0%A6%BF%E0%A6%B0%E0%A7%8D%E0%A6%A6%E0%A7%87%E0%A6%B6%E0%A6%A8%E0%A6%BE%E0%A6%AC%E0%A6%B2%E0%A7%80-5o0luj-6b0805e1bdc454993994b433",
+          "subject": "০৫/১২/২০২৬ তারিখ সকাল ১১:০০টায় বৃত্তি পরীক্ষা ২০২৬ এর কেন্দ্র সচিবগণের সাথে জুম মিটিং অনুষ্ঠান বিষয়ক বিজ্ঞপ্তি।",
+          "date": "০২-১২-২০২৬",
+          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/5b6d0942-1719-417d-8b51-05f99979221e.pdf",
+          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/5b6d0942-1719-417d-8b51-05f99979221e.pdf",
+          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A7%A6%E0%A7%AB%E0%A7%A7%E0%A7%A8%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%A4%E0%A6%BE%E0%A6%B0%E0%A6%BF%E0%A6%96-%E0%A6%B8%E0%A6%95%E0%A6%BE%E0%A6%B2-%E0%A7%A7%E0%A7%A7%E0%A7%A6%E0%A7%A6%E0%A6%9F%E0%A6%BE%E0%A7%9F-%E0%A6%AC%E0%A7%83%E0%A6%A4%E0%A7%8D%E0%A6%A4%E0%A6%BF-%E0%A6%AA%E0%A6%B0%E0%A7%80%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE-%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%8F%E0%A6%B0-%E0%A6%95%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%A6%E0%A7%8D%E0%A6%B0-%E0%A6%B8%E0%A6%9A%E0%A6%BF%E0%A6%AC%E0%A6%97%E0%A6%A3%E0%A7%87%E0%A6%B0-%E0%A6%B8%E0%A6%BE%E0%A6%A5%E0%A7%87-%E0%A6%9C%E0%A7%81%E0%A6%AE-%E0%A6%AE%E0%A6%BF%E0%A6%9F%E0%A6%BF%E0%A6%82-%E0%A6%85%E0%A6%A8%E0%A7%81%E0%A6%B7%E0%A7%8D%E0%A6%A0%E0%A6%BE%E0%A6%A8-%E0%A6%AC%E0%A6%BF%E0%A6%B7%E0%A7%9F%E0%A6%95-%E0%A6%AC%E0%A6%BF%E0%A6%9C%E0%A7%8D%E0%A6%9E%E0%A6%AA%E0%A7%8D%E0%A6%A4%E0%A6%BF-8awby2-6b10eeaf8b22d4dd69a38af4",
           "isPdf": true,
           "isNew": "yes"
         },
@@ -283,11 +283,11 @@
           "sourceLabel": "মাদ্রাসা শিক্ষা বোর্ড",
           "sourceFullLabel": "বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড",
           "tone": "blue",
-          "subject": "\"মহান বিজয় দিবস ২০২৬\" যথাযথ মর্যাদায় উদযাপন প্রসঙ্গে",
-          "date": "২৬-১১-২০২৬",
-          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/9434e9e9-7453-4324-a339-0ccf28255598.pdf",
-          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/9434e9e9-7453-4324-a339-0ccf28255598.pdf",
-          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A6%AE%E0%A6%B9%E0%A6%BE%E0%A6%A8-%E0%A6%AC%E0%A6%BF%E0%A6%9C%E0%A7%9F-%E0%A6%A6%E0%A6%BF%E0%A6%AC%E0%A6%B8-%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%AF%E0%A6%A5%E0%A6%BE%E0%A6%AF%E0%A6%A5-%E0%A6%AE%E0%A6%B0%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%A6%E0%A6%BE%E0%A7%9F-%E0%A6%89%E0%A6%A6%E0%A6%AF%E0%A6%BE%E0%A6%AA%E0%A6%A8-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B8%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%87-sutrtb-6b07f596eaa39c8ddfe07323",
+          "subject": "২০২৬ সালের বৃত্তি পরীক্ষার প্রবেশপত্র, ডিআর শীট এবং পরিসংখ্যান ডাউনলোড সংক্রান্ত বিজ্ঞপ্তি।",
+          "date": "০২-১২-২০২৬",
+          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/41645ef8-cc31-4252-9765-d32227ab96b7.pdf",
+          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/41645ef8-cc31-4252-9765-d32227ab96b7.pdf",
+          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A7%87%E0%A6%B0-%E0%A6%AC%E0%A7%83%E0%A6%A4%E0%A7%8D%E0%A6%A4%E0%A6%BF-%E0%A6%AA%E0%A6%B0%E0%A7%80%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE%E0%A6%B0-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%AC%E0%A7%87%E0%A6%B6%E0%A6%AA%E0%A6%A4%E0%A7%8D%E0%A6%B0-%E0%A6%A1%E0%A6%BF%E0%A6%86%E0%A6%B0-%E0%A6%B6%E0%A7%80%E0%A6%9F-%E0%A6%8F%E0%A6%AC%E0%A6%82-%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%B8%E0%A6%82%E0%A6%96%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%A8-%E0%A6%A1%E0%A6%BE%E0%A6%89%E0%A6%A8%E0%A6%B2%E0%A7%8B%E0%A6%A1-%E0%A6%B8%E0%A6%82%E0%A6%95%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A4-%E0%A6%AC%E0%A6%BF%E0%A6%9C%E0%A7%8D%E0%A6%9E%E0%A6%AA%E0%A7%8D%E0%A6%A4%E0%A6%BF-knc1w2-6b10ef8448165b9764d0eb88",
           "isPdf": true,
           "isNew": "yes"
         },
@@ -297,11 +297,11 @@
           "sourceLabel": "মাদ্রাসা শিক্ষা বোর্ড",
           "sourceFullLabel": "বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড",
           "tone": "blue",
-          "subject": "১৪ ডিসেম্বর \"শহিদ বুদ্ধিজীবী দিবস-২০২৬\" যথাযথ মর্যাদায় পালন প্রসঙ্গে",
-          "date": "২৬-১১-২০২৬",
-          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/519d32a0-7d48-47b7-bdce-2bf212adb4fa.pdf",
-          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/10/519d32a0-7d48-47b7-bdce-2bf212adb4fa.pdf",
-          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A7%A7%E0%A7%AA-%E0%A6%A1%E0%A6%BF%E0%A6%B8%E0%A7%87%E0%A6%AE%E0%A7%8D%E0%A6%AC%E0%A6%B0-%E0%A6%B6%E0%A6%B9%E0%A6%BF%E0%A6%A6-%E0%A6%AC%E0%A7%81%E0%A6%A6%E0%A7%8D%E0%A6%A7%E0%A6%BF%E0%A6%9C%E0%A7%80%E0%A6%AC%E0%A7%80-%E0%A6%A6%E0%A6%BF%E0%A6%AC%E0%A6%B8-%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%AF%E0%A6%A5%E0%A6%BE%E0%A6%AF%E0%A6%A5-%E0%A6%AE%E0%A6%B0%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%A6%E0%A6%BE%E0%A7%9F-%E0%A6%AA%E0%A6%BE%E0%A6%B2%E0%A6%A8-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%B8%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%87-1zgqnw-6b07f54c88a6e7617a05864c",
+          "subject": "আলিম (সাপ্লিমেন্টারি) পরীক্ষা-২০২৬ এর কন্ট্রোল রুমের দায়িত্বপ্রাপ্ত কর্মকর্তাগণের মোবাইল নম্বর",
+          "date": "০১-১২-২০২৬",
+          "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/9b93cbdf-ccc3-42d9-9324-8194a58e20e0.pdf",
+          "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/9b93cbdf-ccc3-42d9-9324-8194a58e20e0.pdf",
+          "detailUrl": "https://bmeb.gov.bd/pages/notices/%E0%A6%86%E0%A6%B2%E0%A6%BF%E0%A6%AE-%E0%A6%B8%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%B2%E0%A6%BF%E0%A6%AE%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%9F%E0%A6%BE%E0%A6%B0%E0%A6%BF-%E0%A6%AA%E0%A6%B0%E0%A7%80%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE-%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%8F%E0%A6%B0-%E0%A6%95%E0%A6%A8%E0%A7%8D%E0%A6%9F%E0%A7%8D%E0%A6%B0%E0%A7%8B%E0%A6%B2-%E0%A6%B0%E0%A7%81%E0%A6%AE%E0%A7%87%E0%A6%B0-%E0%A6%A6%E0%A6%BE%E0%A7%9F%E0%A6%BF%E0%A6%A4%E0%A7%8D%E0%A6%AC%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%AA%E0%A7%8D%E0%A6%A4-%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%AE%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A6%BE%E0%A6%97%E0%A6%A3%E0%A7%87%E0%A6%B0-%E0%A6%AE%E0%A7%8B%E0%A6%AC%E0%A6%BE%E0%A6%87%E0%A6%B2-%E0%A6%A8%E0%A6%AE%E0%A7%8D%E0%A6%AC%E0%A6%B0-z35lke-6b0e419c44ec1af971237406",
           "isPdf": true,
           "isNew": "yes"
         }
@@ -314,12 +314,26 @@
       "boardUrl": "http://iau.edu.bd/allnotice/exam-related/",
       "tone": "violet",
       "status": "ok",
-      "lastFetchedAt": "2026-12-02T13:57:21.222Z",
-      "lastSuccessAt": "2026-12-02T13:57:21.222Z",
+      "lastFetchedAt": "2026-12-08T01:33:33.790Z",
+      "lastSuccessAt": "2026-12-08T01:33:33.790Z",
       "errorMessage": "",
       "items": [
         {
           "id": "iau_1",
+          "sourceKey": "iau",
+          "sourceLabel": "আরবি বিশ্ববিদ্যালয়",
+          "sourceFullLabel": "ইসলামি আরবি বিশ্ববিদ্যালয়",
+          "tone": "violet",
+          "subject": "ইসলামি আরবি বিশ্ববিদ্যালয় ০৮ (আট) টি প্রশাসনিক বিভাগীয় শহরে \"ইন্টারন্যাশনাল ল্যাঙ্গুয়েজ সেন্টার” (আঞ্চলিক কেন্দ্র) এর জন্য প্রভাষক ও ইন্সট্রাকটর এবং কর্মচারী পদে নিয়োগ বিজ্ঞপ্তি (নতুন)",
+          "date": "০৩-১২-২০২৬",
+          "link": "http://iau.edu.bd/wp-content/uploads/2026/12/cir1346.pdf",
+          "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/12/cir1346.pdf",
+          "detailUrl": "",
+          "isPdf": true,
+          "isNew": "yes"
+        },
+        {
+          "id": "iau_2",
           "sourceKey": "iau",
           "sourceLabel": "আরবি বিশ্ববিদ্যালয়",
           "sourceFullLabel": "ইসলামি আরবি বিশ্ববিদ্যালয়",
@@ -333,7 +347,7 @@
           "isNew": "yes"
         },
         {
-          "id": "iau_2",
+          "id": "iau_3",
           "sourceKey": "iau",
           "sourceLabel": "আরবি বিশ্ববিদ্যালয়",
           "sourceFullLabel": "ইসলামি আরবি বিশ্ববিদ্যালয়",
@@ -344,10 +358,10 @@
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/reg13708.pdf",
           "detailUrl": "",
           "isPdf": true,
-          "isNew": "yes"
+          "isNew": "no"
         },
         {
-          "id": "iau_3",
+          "id": "iau_4",
           "sourceKey": "iau",
           "sourceLabel": "আরবি বিশ্ববিদ্যালয়",
           "sourceFullLabel": "ইসলামি আরবি বিশ্ববিদ্যালয়",
@@ -358,10 +372,10 @@
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/exm935.pdf",
           "detailUrl": "",
           "isPdf": true,
-          "isNew": "yes"
+          "isNew": "no"
         },
         {
-          "id": "iau_4",
+          "id": "iau_5",
           "sourceKey": "iau",
           "sourceLabel": "আরবি বিশ্ববিদ্যালয়",
           "sourceFullLabel": "ইসলামি আরবি বিশ্ববিদ্যালয়",
@@ -372,10 +386,10 @@
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/exm933.pdf",
           "detailUrl": "",
           "isPdf": true,
-          "isNew": "yes"
+          "isNew": "no"
         },
         {
-          "id": "iau_5",
+          "id": "iau_6",
           "sourceKey": "iau",
           "sourceLabel": "আরবি বিশ্ববিদ্যালয়",
           "sourceFullLabel": "ইসলামি আরবি বিশ্ববিদ্যালয়",
@@ -386,10 +400,10 @@
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/exm931.pdf",
           "detailUrl": "",
           "isPdf": true,
-          "isNew": "yes"
+          "isNew": "no"
         },
         {
-          "id": "iau_6",
+          "id": "iau_7",
           "sourceKey": "iau",
           "sourceLabel": "আরবি বিশ্ববিদ্যালয়",
           "sourceFullLabel": "ইসলামি আরবি বিশ্ববিদ্যালয়",
@@ -403,7 +417,7 @@
           "isNew": "no"
         },
         {
-          "id": "iau_7",
+          "id": "iau_8",
           "sourceKey": "iau",
           "sourceLabel": "আরবি বিশ্ববিদ্যালয়",
           "sourceFullLabel": "ইসলামি আরবি বিশ্ববিদ্যালয়",
@@ -417,7 +431,7 @@
           "isNew": "no"
         },
         {
-          "id": "iau_8",
+          "id": "iau_9",
           "sourceKey": "iau",
           "sourceLabel": "আরবি বিশ্ববিদ্যালয়",
           "sourceFullLabel": "ইসলামি আরবি বিশ্ববিদ্যালয়",
@@ -431,7 +445,7 @@
           "isNew": "no"
         },
         {
-          "id": "iau_9",
+          "id": "iau_10",
           "sourceKey": "iau",
           "sourceLabel": "আরবি বিশ্ববিদ্যালয়",
           "sourceFullLabel": "ইসলামি আরবি বিশ্ববিদ্যালয়",
@@ -445,7 +459,7 @@
           "isNew": "no"
         },
         {
-          "id": "iau_10",
+          "id": "iau_11",
           "sourceKey": "iau",
           "sourceLabel": "আরবি বিশ্ববিদ্যালয়",
           "sourceFullLabel": "ইসলামি আরবি বিশ্ববিদ্যালয়",
@@ -459,7 +473,7 @@
           "isNew": "no"
         },
         {
-          "id": "iau_11",
+          "id": "iau_12",
           "sourceKey": "iau",
           "sourceLabel": "আরবি বিশ্ববিদ্যালয়",
           "sourceFullLabel": "ইসলামি আরবি বিশ্ববিদ্যালয়",
@@ -473,7 +487,7 @@
           "isNew": "no"
         },
         {
-          "id": "iau_12",
+          "id": "iau_13",
           "sourceKey": "iau",
           "sourceLabel": "আরবি বিশ্ববিদ্যালয়",
           "sourceFullLabel": "ইসলামি আরবি বিশ্ববিদ্যালয়",
@@ -487,7 +501,7 @@
           "isNew": "no"
         },
         {
-          "id": "iau_13",
+          "id": "iau_14",
           "sourceKey": "iau",
           "sourceLabel": "আরবি বিশ্ববিদ্যালয়",
           "sourceFullLabel": "ইসলামি আরবি বিশ্ববিদ্যালয়",
@@ -501,7 +515,7 @@
           "isNew": "no"
         },
         {
-          "id": "iau_14",
+          "id": "iau_15",
           "sourceKey": "iau",
           "sourceLabel": "আরবি বিশ্ববিদ্যালয়",
           "sourceFullLabel": "ইসলামি আরবি বিশ্ববিদ্যালয়",
@@ -510,20 +524,6 @@
           "date": "০২-১১-২০২৬",
           "link": "http://iau.edu.bd/wp-content/uploads/2026/11/kml423-1.pdf",
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/kml423-1.pdf",
-          "detailUrl": "",
-          "isPdf": true,
-          "isNew": "no"
-        },
-        {
-          "id": "iau_15",
-          "sourceKey": "iau",
-          "sourceLabel": "আরবি বিশ্ববিদ্যালয়",
-          "sourceFullLabel": "ইসলামি আরবি বিশ্ববিদ্যালয়",
-          "tone": "violet",
-          "subject": "কামিল (স্নাতকোত্তর) ১ম ও ২য় পর্ব পরীক্ষা-২০২৫ এর নিয়মিত, অনিয়মিত, প্রাইভেট মান উন্নয়ন এবং রিটেইক পরীক্ষার্থীদের ফরম পূরণ সংক্রান্ত সংশোধিত বিজ্ঞপ্তি",
-          "date": "২৭-১০-২০২৬",
-          "link": "http://iau.edu.bd/wp-content/uploads/2026/10/exm900.pdf",
-          "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/10/exm900.pdf",
           "detailUrl": "",
           "isPdf": true,
           "isNew": "no"
