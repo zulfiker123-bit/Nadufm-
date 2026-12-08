@@ -104,9 +104,10 @@ const upload = multer({
 });
 
 const app = express();
-const PORT = process.env.NGINX_PORT
+const rawPort = process.env.NGINX_PORT
   ? Number(process.env.DEFAULT_APP_PORT) || 3000
-  : Number(process.env.PORT) || 3000;
+  : (process.env.PORT || 3000);
+const PORT = /^\d+$/.test(String(rawPort)) ? Number(rawPort) : rawPort;
 const HOST = '0.0.0.0';
 
 function getHeadlines() {
@@ -6218,10 +6219,13 @@ app.delete('/api/admin/highlights/:id', requireAdminApi, verifySameOrigin, (req,
   });
 });
 
-const server = app.listen(PORT, HOST, () => {
-  console.log(`Madrasah portal server running at http://${HOST}:${PORT}`);
+const onServerReady = () => {
+  console.log(`Madrasah portal server running at ${typeof PORT === 'number' ? `http://${HOST}:${PORT}` : PORT}`);
   startExternalNoticeScheduler();
-});
+};
+const server = typeof PORT === 'number'
+  ? app.listen(PORT, HOST, onServerReady)
+  : app.listen(PORT, onServerReady);
 
 function shutdown() {
   if (typeof server.closeAllConnections === 'function') {
