@@ -1,7 +1,8 @@
-const CACHE_VERSION = 'nadufm-pwa-v28';
+const CACHE_VERSION = 'nadufm-pwa-v29';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const ADMIN_PAGE_CACHE = `${CACHE_VERSION}-admin-pages`;
+const TEACHER_PAGE_CACHE = `${CACHE_VERSION}-teacher-pages`;
 const API_CACHE = `${CACHE_VERSION}-api`;
 
 const PRECACHE_URLS = [
@@ -120,6 +121,12 @@ const ADMIN_PATHS = [
   '/id-card.php',
 ];
 
+const TEACHER_PATHS = [
+  '/teacher-portal',
+  '/teacher-portal.php',
+  '/teacher.php',
+];
+
 const AUTH_BYPASS_PATHS = [
   '/admin-login',
   '/admin-login.php',
@@ -129,9 +136,6 @@ const AUTH_BYPASS_PATHS = [
   '/teacher-login.php',
   '/teacher-logout',
   '/teacher-logout.php',
-  '/teacher-portal',
-  '/teacher-portal.php',
-  '/teacher.php',
 ];
 
 self.addEventListener('install', (event) => {
@@ -156,6 +160,10 @@ self.addEventListener('activate', (event) => {
 
 function isAdminPath(pathname) {
   return ADMIN_PATHS.includes(pathname);
+}
+
+function isTeacherPath(pathname) {
+  return TEACHER_PATHS.includes(pathname);
 }
 
 async function warmPagesList(urls, cacheName, requireNoRedirect) {
@@ -265,6 +273,10 @@ self.addEventListener('message', (event) => {
     event.waitUntil(caches.delete(ADMIN_PAGE_CACHE));
     return;
   }
+  if (data.type === 'CLEAR_TEACHER_CACHE') {
+    event.waitUntil(caches.delete(TEACHER_PAGE_CACHE));
+    return;
+  }
   if (data.type === 'SET_APP_BADGE') {
     const count = Number(data.count) || 0;
     if (self.registration) {
@@ -320,18 +332,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Page navigations (both public and authenticated admin routes)
+  // Page navigations (public, authenticated admin, and authenticated teacher routes)
   if (req.mode === 'navigate') {
     const adminRoute = isAdminPath(url.pathname);
-    const targetCacheName = adminRoute ? ADMIN_PAGE_CACHE : PAGE_CACHE;
+    const teacherRoute = isTeacherPath(url.pathname);
+    const targetCacheName = adminRoute
+      ? ADMIN_PAGE_CACHE
+      : (teacherRoute ? TEACHER_PAGE_CACHE : PAGE_CACHE);
 
     event.respondWith(
       fetch(req)
         .then((res) => {
           if (res && res.status === 200) {
             const finalPath = new URL(res.url || req.url).pathname;
-            const redirectedToLogin = res.redirected && finalPath.includes('admin-login');
-            if (!(adminRoute && redirectedToLogin)) {
+            const redirectedToLogin = res.redirected && (finalPath.includes('admin-login') || finalPath.includes('teacher-login'));
+            if (!((adminRoute || teacherRoute) && redirectedToLogin)) {
               const copy = res.clone();
               caches.open(targetCacheName).then((cache) => cache.put(req, copy));
             }

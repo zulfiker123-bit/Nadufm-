@@ -73,16 +73,28 @@ function resolveUrl(href, baseUrl) {
   const raw = decodeHtmlEntities(String(href || '')).trim();
   if (!raw || raw === '#' || /^javascript:/i.test(raw)) return '';
   try {
-    return new URL(raw, baseUrl).toString();
+    const resolved = baseUrl ? new URL(raw, baseUrl) : new URL(raw);
+    if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return '';
+    return resolved.toString();
   } catch {
     return '';
+  }
+}
+
+function isDirectPdfUrl(rawUrl) {
+  if (!rawUrl) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    return /\.pdf$/i.test(parsed.pathname || '');
+  } catch {
+    return false;
   }
 }
 
 function normalizeDateToBn(rawDate) {
   const txt = stripTags(rawDate).replace(/<!--[\s\S]*?-->/g, '').trim();
   if (!txt) return '';
-  // Match YYYY-MM-DD or MM/DD/YYYY or DD-MM-YYYY
   const isoMatch = txt.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (isoMatch) {
     return convertToBengali(`${isoMatch[3]}-${isoMatch[2]}-${isoMatch[1]}`);
@@ -114,11 +126,14 @@ function parseSortableTimestamp(rawDate) {
   return 0;
 }
 
-function isRecentNotice(dateText) {
-  const ts = parseSortableTimestamp(dateText);
-  if (!ts) return false;
-  const diffDays = (Date.now() - ts) / (1000 * 60 * 60 * 24);
-  return diffDays >= -2 && diffDays <= 10;
+function buildCleanExternalItem(sourceKey, idx, subject, pdfUrl) {
+  return {
+    id: `${sourceKey}_${idx + 1}`,
+    sourceKey,
+    subject,
+    pdfUrl,
+    link: pdfUrl,
+  };
 }
 
 async function fetchWithTimeout(url, accept = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8') {
@@ -134,6 +149,10 @@ async function fetchWithTimeout(url, accept = 'text/html,application/xhtml+xml,a
         'Accept-Language': 'bn-BD,bn;q=0.9,en;q=0.8',
       },
     });
+    const contentType = String(res.headers.get('content-type') || '').toLowerCase();
+    if (contentType.includes('application/pdf') || contentType.includes('application/octet-stream')) {
+      return { ok: false, status: res.status, text: '', finalUrl: res.url || url };
+    }
     const text = await res.text();
     return { ok: res.ok, status: res.status, text, finalUrl: res.url || url };
   } finally {
@@ -156,44 +175,20 @@ function parseNationalPortalTable(html, source) {
     if (!subject || subject.length < 4) continue;
 
     const filesCellMatch = rowHtml.match(/<td[^>]*data-column=["']files["'][^>]*>([\s\S]*?)<\/td>/i);
-    const dateCellMatch = rowHtml.match(/<td[^>]*data-column=["']publish_date["'][^>]*>([\s\S]*?)<\/td>/i);
-
     const fileLinks = filesCellMatch
       ? [...filesCellMatch[1].matchAll(/<a[^>]+href=["']([^"']+)["'][^>]*>/gi)]
           .map((m) => resolveUrl(m[1], source.baseUrl))
-          .filter(Boolean)
+          .filter((u) => isDirectPdfUrl(u))
       : [];
 
-    const detailMatch = rowHtml.match(/<a[^>]+href=["']([^"']*\/pages\/notices\/[^"']+)["'][^>]*>/i);
-    const detailUrl = detailMatch ? resolveUrl(detailMatch[1], source.baseUrl) : '';
-    const pdfUrl = fileLinks.find((u) => /\.pdf(\?|$)/i.test(u)) || fileLinks[0] || '';
-    const primaryLink = pdfUrl || detailUrl || source.boardUrl;
+    const pdfUrl = fileLinks[0] || '';
+    if (!pdfUrl) continue;
 
-    const dedupeKey = `${subject.toLowerCase()}|${primaryLink}`;
+    const dedupeKey = `${subject.toLowerCase()}|${pdfUrl}`;
     if (seen.has(dedupeKey)) continue;
     seen.add(dedupeKey);
 
-    let dateText = dateCellMatch ? normalizeDateToBn(dateCellMatch[1]) : '';
-    if (!dateText) {
-      const commentDate = rowHtml.match(/<!--\s*<td[^>]*>\s*([0-9/\-]+)\s*<\/td>\s*-->/i);
-      if (commentDate) dateText = normalizeDateToBn(commentDate[1]);
-    }
-
-    items.push({
-      id: `${source.key}_${items.length + 1}`,
-      sourceKey: source.key,
-      sourceLabel: source.shortLabel,
-      sourceFullLabel: source.label,
-      tone: source.tone,
-      subject,
-      date: dateText || 'সাম্প্রতিক',
-      link: primaryLink,
-      pdfUrl,
-      detailUrl,
-      isPdf: Boolean(pdfUrl),
-      isNew: isRecentNotice(dateText) ? 'yes' : 'no',
-    });
-
+    items.push(buildCleanExternalItem(source.key, items.length, subject, pdfUrl));
     if (items.length >= MAX_ITEMS_PER_SOURCE) break;
   }
 
@@ -209,8 +204,8 @@ function parseNationalPortalCards(html, source) {
     const liHtml = liMatch[1];
     const linkMatch = liHtml.match(/<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i);
     if (!linkMatch) continue;
-    const detailUrl = resolveUrl(linkMatch[1], source.baseUrl);
-    if (!detailUrl) continue;
+    const pdfUrl = resolveUrl(linkMatch[1], source.baseUrl);
+    if (!isDirectPdfUrl(pdfUrl)) continue;
 
     const pTitleMatch = liHtml.match(/<p[^>]*title=["']([^"']+)["'][^>]*>/i);
     const subject = decodeHtmlEntities(pTitleMatch ? pTitleMatch[1] : stripTags(linkMatch[2]))
@@ -218,28 +213,10 @@ function parseNationalPortalCards(html, source) {
       .trim();
     if (!subject || subject.length < 4) continue;
 
-    if (seen.has(detailUrl)) continue;
-    seen.add(detailUrl);
+    if (seen.has(pdfUrl)) continue;
+    seen.add(pdfUrl);
 
-    const dateSpanMatch = liHtml.match(/<span[^>]*class=["'][^"']*notice-tag[^"']*["'][^>]*>([\s\S]*?)<\/span>/i);
-    const dateText = dateSpanMatch ? normalizeDateToBn(dateSpanMatch[1]) : '';
-    const hasNewTag = /নতুন/i.test(liHtml);
-
-    items.push({
-      id: `${source.key}_${items.length + 1}`,
-      sourceKey: source.key,
-      sourceLabel: source.shortLabel,
-      sourceFullLabel: source.label,
-      tone: source.tone,
-      subject,
-      date: dateText || 'সাম্প্রতিক',
-      link: detailUrl,
-      pdfUrl: '',
-      detailUrl,
-      isPdf: /\.pdf(\?|$)/i.test(detailUrl),
-      isNew: hasNewTag || isRecentNotice(dateText) ? 'yes' : 'no',
-    });
-
+    items.push(buildCleanExternalItem(source.key, items.length, subject, pdfUrl));
     if (items.length >= MAX_ITEMS_PER_SOURCE) break;
   }
 
@@ -253,9 +230,9 @@ function parseIauTickerAnchors(html, source) {
   for (const m of matches) {
     const rawInner = m[2];
     const subMatch = rawInner.match(/<sub[^>]*>([\s\S]*?)<\/sub>/i);
-    if (!subMatch) continue; // Only pick dated notice ticker items
+    if (!subMatch) continue;
     const pdfUrl = resolveUrl(m[1], source.baseUrl);
-    if (!pdfUrl || seen.has(pdfUrl)) continue;
+    if (!isDirectPdfUrl(pdfUrl) || seen.has(pdfUrl)) continue;
     if (/INDOSLOTO|toto|slot/i.test(rawInner)) continue;
 
     const dateText = normalizeDateToBn(stripTags(subMatch[1]).replace(/\//g, '-'));
@@ -264,18 +241,7 @@ function parseIauTickerAnchors(html, source) {
 
     seen.add(pdfUrl);
     items.push({
-      id: `${source.key}_${items.length + 1}`,
-      sourceKey: source.key,
-      sourceLabel: source.shortLabel,
-      sourceFullLabel: source.label,
-      tone: source.tone,
-      subject,
-      date: dateText || 'সাম্প্রতিক',
-      link: pdfUrl,
-      pdfUrl,
-      detailUrl: '',
-      isPdf: true,
-      isNew: isRecentNotice(dateText) ? 'yes' : 'no',
+      ...buildCleanExternalItem(source.key, items.length, subject, pdfUrl),
       _sortTs: parseSortableTimestamp(dateText),
     });
   }
@@ -303,25 +269,14 @@ function parseIauNoticeTable(html, source) {
 
     const linkMatch = rowHtml.match(/<a[^>]+href=["']([^"']+)["'][^>]*>/i);
     const pdfUrl = linkMatch ? resolveUrl(linkMatch[1], source.baseUrl) : '';
-    if (!pdfUrl || seen.has(pdfUrl)) continue;
+    if (!isDirectPdfUrl(pdfUrl) || seen.has(pdfUrl)) continue;
 
     const rawDate = tds.length >= 3 ? stripTags(tds[2]) : '';
     const dateText = normalizeDateToBn(rawDate.replace(/\//g, '-'));
     seen.add(pdfUrl);
 
     items.push({
-      id: `${source.key}_${items.length + 1}`,
-      sourceKey: source.key,
-      sourceLabel: source.shortLabel,
-      sourceFullLabel: source.label,
-      tone: source.tone,
-      subject,
-      date: dateText || 'সাম্প্রতিক',
-      link: pdfUrl,
-      pdfUrl,
-      detailUrl: /\.pdf(\?|$)/i.test(pdfUrl) ? '' : pdfUrl,
-      isPdf: /\.pdf(\?|$)/i.test(pdfUrl),
-      isNew: isRecentNotice(dateText) ? 'yes' : 'no',
+      ...buildCleanExternalItem(source.key, items.length, subject, pdfUrl),
       _sortTs: parseSortableTimestamp(dateText),
     });
   }
@@ -341,7 +296,7 @@ async function fetchSourceNotices(source) {
     }
     const cardItems = parseNationalPortalCards(homeRes.text, source);
     if (cardItems.length > 0) return cardItems;
-    throw new Error('নোটিশ তালিকা পাওয়া যায়নি');
+    throw new Error('পিডিএফ নোটিশ তালিকা পাওয়া যায়নি');
   }
 
   // IAU: combine exam-related + administrative notice tables + homepage notice ticker
@@ -366,7 +321,7 @@ async function fetchSourceNotices(source) {
   for (const outcome of settled) {
     if (outcome.status !== 'fulfilled') continue;
     for (const item of outcome.value) {
-      const normKey = item.pdfUrl || item.link;
+      const normKey = item.pdfUrl;
       if (!normKey || seenLinks.has(normKey)) continue;
       seenLinks.add(normKey);
       merged.push(item);
@@ -378,10 +333,9 @@ async function fetchSourceNotices(source) {
   }
 
   merged.sort((a, b) => (b._sortTs || 0) - (a._sortTs || 0));
-  return merged.slice(0, MAX_ITEMS_PER_SOURCE).map((item, idx) => {
-    const { _sortTs, ...clean } = item;
-    return { ...clean, id: `${source.key}_${idx + 1}` };
-  });
+  return merged.slice(0, MAX_ITEMS_PER_SOURCE).map((item, idx) => (
+    buildCleanExternalItem(source.key, idx, item.subject, item.pdfUrl)
+  ));
 }
 
 function createEmptyCache() {
@@ -404,6 +358,21 @@ function createEmptyCache() {
     updatedAt: null,
     sources,
   };
+}
+
+function sanitizeCachedItems(rawItems, sourceKey) {
+  if (!Array.isArray(rawItems)) return [];
+  const cleaned = [];
+  const seen = new Set();
+  for (const item of rawItems) {
+    const subject = String(item?.subject || '').replace(/\s+/g, ' ').trim();
+    const pdfUrl = resolveUrl(item?.pdfUrl || item?.link || '', '');
+    if (!subject || !isDirectPdfUrl(pdfUrl) || seen.has(pdfUrl)) continue;
+    seen.add(pdfUrl);
+    cleaned.push(buildCleanExternalItem(sourceKey, cleaned.length, subject, pdfUrl));
+    if (cleaned.length >= MAX_ITEMS_PER_SOURCE) break;
+  }
+  return cleaned;
 }
 
 export function loadExternalNoticesCache() {
@@ -430,7 +399,7 @@ export function loadExternalNoticesCache() {
         lastFetchedAt: prev?.lastFetchedAt || null,
         lastSuccessAt: prev?.lastSuccessAt || null,
         errorMessage: prev?.errorMessage || '',
-        items: Array.isArray(prev?.items) ? prev.items : [],
+        items: sanitizeCachedItems(prev?.items, src.key),
       };
     }
     return out;
@@ -510,23 +479,24 @@ export async function refreshExternalNotices({ force = false } = {}) {
           lastFetchedAt: fetchedIso,
           lastSuccessAt: fetchedIso,
           errorMessage: '',
-          items: outcome.value,
+          items: sanitizeCachedItems(outcome.value, src.key),
         };
       } else {
         const errMsg = outcome.status === 'rejected'
           ? (outcome.reason?.message || 'তথ্য আনা সম্ভব হয়নি')
           : 'কোনো নোটিশ পাওয়া যায়নি';
+        const prevItems = sanitizeCachedItems(prev.items, src.key);
         cache.sources[src.key] = {
           key: src.key,
           label: src.label,
           shortLabel: src.shortLabel,
           boardUrl: src.boardUrl,
           tone: src.tone,
-          status: (prev.items && prev.items.length > 0) ? 'stale' : 'error',
+          status: prevItems.length > 0 ? 'stale' : 'error',
           lastFetchedAt: fetchedIso,
           lastSuccessAt: prev.lastSuccessAt || null,
           errorMessage: errMsg,
-          items: Array.isArray(prev.items) ? prev.items : [],
+          items: prevItems,
         };
       }
     });

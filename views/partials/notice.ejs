@@ -192,6 +192,16 @@
         renderNotices();
     }
 
+    function isValidExternalPdfUrl(rawUrl) {
+        if (!rawUrl) return false;
+        try {
+            const parsed = new URL(String(rawUrl));
+            return (parsed.protocol === 'https:' || parsed.protocol === 'http:') && /\.pdf$/i.test(parsed.pathname || '');
+        } catch {
+            return false;
+        }
+    }
+
     function renderExternalNoticeSections() {
         const stackEl = document.getElementById('external-notices-stack');
         if (!stackEl) return;
@@ -202,7 +212,9 @@
 
         stackEl.innerHTML = EXTERNAL_SECTION_META.map(meta => {
             const src = sourcesList.find(s => s.key === meta.key) || {};
-            const items = Array.isArray(src.items) ? src.items : [];
+            const items = (Array.isArray(src.items) ? src.items : []).filter(item =>
+                item && item.subject && isValidExternalPdfUrl(item.pdfUrl || item.link)
+            );
             const isExpanded = Boolean(expandedExternalSections[meta.key]);
             const visibleItems = isExpanded ? items : items.slice(0, 5);
             const subLine = meta.subtitle;
@@ -224,22 +236,15 @@
                     </li>`;
             } else {
                 listHtml = visibleItems.map(item => {
-                    const isNew = String(item.isNew || '').trim().toLowerCase() === 'yes';
-                    const rowIcon = item.isPdf ? noticeSvgMap['file-text'] : noticeSvgMap.bell;
-                    const targetLink = item.link || boardUrl;
+                    const pdfLink = item.pdfUrl || item.link;
                     return `
                         <li class="notice-item">
-                            <a href="${escapeHtml(targetLink)}" target="_blank" rel="noopener noreferrer" class="notice-link">
-                                <span class="notice-icon is-ext-${escapeHtml(meta.key)}" aria-hidden="true">${rowIcon}</span>
+                            <a href="${escapeHtml(pdfLink)}" target="_blank" rel="noopener noreferrer" class="notice-link">
+                                <span class="notice-icon is-ext-${escapeHtml(meta.key)}" aria-hidden="true">${noticeSvgMap['file-text']}</span>
                                 <span class="notice-body">
                                     <span class="notice-subject">${escapeHtml(item.subject)}</span>
-                                    <span class="notice-meta">
-                                        <span>${escapeHtml(item.date || 'সাম্প্রতিক')}</span>
-                                        ${item.isPdf ? '<span class="notice-pdf-badge">PDF</span>' : ''}
-                                        ${isNew ? '<span aria-hidden="true">·</span><span class="notice-new-label">নতুন</span>' : ''}
-                                    </span>
                                 </span>
-                                <span class="notice-chevron" aria-hidden="true">${noticeSvgMap.chevron}</span>
+                                <span class="notice-pdf-badge">PDF ↗</span>
                             </a>
                         </li>`;
                 }).join('');
