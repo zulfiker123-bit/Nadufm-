@@ -54,8 +54,18 @@
         .modal-box { background: #fff; width: 100%; max-width: 480px; border-radius: 16px; padding: 20px; box-shadow: 0 24px 50px rgba(15,23,42,0.28); max-height: 92vh; overflow-y: auto; }
         .modal-box h3 { font-size: 1.05rem; color: #14532d; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(15,23,42,0.08); }
         .pick-box { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; padding: 7px; border: 1px solid rgba(15,23,42,0.1); border-radius: 8px; background: #f8faf9; max-height: 112px; overflow-y: auto; }
-        .pick-chip { border: 1px solid rgba(15,23,42,0.14); background: #fff; color: #334155; border-radius: 6px; padding: 3px 8px; font-family: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+        .pick-chip { border: 1px solid rgba(15,23,42,0.14); background: #fff; color: #334155; border-radius: 6px; padding: 4px 9px; font-family: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
         .pick-chip.active { background: #15803d; color: #fff; border-color: #14532d; }
+        .cs-cards-wrap { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; max-height: 250px; overflow-y: auto; }
+        .cs-card { border: 1px solid rgba(21,128,61,0.22); border-radius: 10px; padding: 9px 10px; background: #f8faf9; }
+        .cs-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+        .cs-card-title { font-weight: 700; font-size: 0.88rem; color: #14532d; }
+        .cs-card-actions { display: flex; gap: 6px; align-items: center; }
+        .cs-mini-btn { border: 1px solid rgba(15,23,42,0.14); background: #fff; color: #334155; border-radius: 6px; padding: 2px 7px; font-family: inherit; font-size: 0.74rem; font-weight: 600; cursor: pointer; }
+        .cs-mini-btn.remove { color: #b91c1c; border-color: #fca5a5; background: #fef2f2; }
+        .cs-card-subs { display: flex; flex-wrap: wrap; gap: 5px; }
+        .cs-summary { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: #ecfdf5; border: 1px solid #bbf7d0; color: #14532d; font-size: 0.8rem; font-weight: 600; line-height: 1.45; }
+        .cs-summary.is-empty { background: #f8fafc; border-color: rgba(15,23,42,0.1); color: #64748b; }
         @media (max-width: 920px) { .wrap { grid-template-columns: 1fr; } }
     </style>
 </head>
@@ -158,14 +168,10 @@
                     <input type="password" id="accPassword" placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড">
                 </div>
                 <div class="field">
-                    <label for="accSubjects">নম্বর আপডেটের অনুমোদিত বিষয় (ক্লিক করে নির্বাচন করুন)</label>
-                    <input type="text" id="accSubjects" placeholder="নিচের সক্রিয় বিষয় থেকে বেছে নিন" oninput="syncTeacherChipPicker('accSubjects', 'accSubjectChips')">
-                    <div id="accSubjectChips" class="pick-box"></div>
-                </div>
-                <div class="field">
-                    <label for="accClasses">অনুমোদিত শ্রেণি (সব শ্রেণির জন্য ফাঁকা রাখুন)</label>
-                    <input type="text" id="accClasses" placeholder="নিচের সক্রিয় শ্রেণি থেকে বেছে নিন" oninput="syncTeacherChipPicker('accClasses', 'accClassChips')">
-                    <div id="accClassChips" class="pick-box"></div>
+                    <label>শ্রেণিভিত্তিক অনুমোদিত বিষয় (আগে শ্রেণি বেছে নিয়ে ঐ শ্রেণির বিষয় নির্ধারণ করুন)</label>
+                    <div id="accClassSelectChips" class="pick-box"></div>
+                    <div id="accClassSubjectCards" class="cs-cards-wrap"></div>
+                    <div id="accRuleSummary" class="cs-summary is-empty"></div>
                 </div>
                 <div class="field">
                     <label for="accMarksAccess">মার্ক এন্ট্রির অনুমতি</label>
@@ -199,21 +205,40 @@
         let academicClasses = <%- JSON.stringify(typeof academicClasses !== 'undefined' ? academicClasses : []).replace(/</g, '\\u003c') %>;
         let academicSubjects = <%- JSON.stringify(typeof academicSubjects !== 'undefined' ? academicSubjects : []).replace(/</g, '\\u003c') %>;
 
-        function getActiveSubjectNames() {
+        function getActiveSubjectObjects() {
             return (academicSubjects || [])
                 .filter(s => s && s.active !== false)
                 .slice()
-                .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999))
+                .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+        }
+
+        function getActiveSubjectNames() {
+            return getActiveSubjectObjects()
                 .map(s => String(s.name || '').trim())
                 .filter(Boolean);
         }
 
-        function getActiveClassNames() {
+        function getActiveClassObjects() {
             return (academicClasses || [])
                 .filter(c => c && c.active !== false)
                 .slice()
-                .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999))
+                .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+        }
+
+        function getActiveClassNames() {
+            return getActiveClassObjects()
                 .map(c => String(c.name || '').trim())
+                .filter(Boolean);
+        }
+
+        function getSubjectsForClassId(classId) {
+            const cid = String(classId || '').trim();
+            return getActiveSubjectObjects()
+                .filter(s => {
+                    const cids = Array.isArray(s.classIds) ? s.classIds.map(String) : [];
+                    return !cid || cids.length === 0 || cids.includes(cid);
+                })
+                .map(s => String(s.name || '').trim())
                 .filter(Boolean);
         }
 
@@ -225,7 +250,7 @@
             const inp = document.getElementById(inputId);
             const box = document.getElementById(boxId);
             if (!inp || !box) return;
-            const items = boxId === 'accClassChips' ? getActiveClassNames() : getActiveSubjectNames();
+            const items = getActiveSubjectNames();
             const curSet = new Set(parseCommaValues(inp.value).map(x => x.toLowerCase()));
             box.innerHTML = items.length
                 ? items.map(nm => `<button type="button" class="pick-chip ${curSet.has(nm.toLowerCase()) ? 'active' : ''}" onclick="toggleTeacherChip('${esc(inputId)}','${esc(boxId)}','${esc(nm)}')">${esc(nm)}</button>`).join('')
@@ -280,12 +305,15 @@
                 } else if (meta.hasPassword) {
                     accBadge = '<span class="badge badge-ok">পাসওয়ার্ড সক্রিয়</span>';
                 }
+                const classRules = Array.isArray(meta.assignedClassSubjects) ? meta.assignedClassSubjects : [];
                 const subsTxt = meta.hasAllMarksAccess
                     ? 'সকল বিষয় অনুমোদিত (' + (t.subject || 'প্রশাসনিক') + ')'
-                    : ((meta.assignedSubjects && meta.assignedSubjects.length) ? meta.assignedSubjects.join(', ') : (t.subject || '—'));
+                    : (classRules.length
+                        ? classRules.map(r => (r.className || r.classId) + ': ' + (r.subjects || []).join(', ')).join(' | ')
+                        : ((meta.assignedSubjects && meta.assignedSubjects.length) ? meta.assignedSubjects.join(', ') : (t.subject || '—')));
                 const roleBadge = meta.hasAllMarksAccess
                     ? '<span class="badge" style="background:#eff6ff; color:#1d4ed8;">সকল শ্রেণি ও বিষয়</span>'
-                    : '<span class="badge" style="background:#f1f5f9; color:#334155;">নির্ধারিত বিষয়</span>';
+                    : '<span class="badge" style="background:#f1f5f9; color:#334155;">নির্ধারিত শ্রেণি ও বিষয়</span>';
                 return `
                     <tr>
                         <td><img src="${esc(photoSrc)}" alt="${esc(t.name)}" class="avatar" onerror="this.src='/logo.png'"></td>
@@ -319,6 +347,140 @@
             document.getElementById('tabLeavesPane').hidden = tab !== 'leaves';
         }
 
+        // Per-class subject assignment state inside account modal:
+        // Map<classKey, { classId, className, subjects: string[] }>
+        let modalClassRuleMap = new Map();
+        let modalLegacyFallbackInfo = '';
+
+        function resolveClassKeyForObj(c) {
+            return String(c.id || c.name || '').trim();
+        }
+
+        function findActiveClassObj(classId, className) {
+            const active = getActiveClassObjects();
+            return active.find(c => (
+                (classId && String(c.id) === String(classId)) ||
+                (className && String(c.name || '').trim().toLowerCase() === String(className).trim().toLowerCase())
+            )) || null;
+        }
+
+        function renderAccountClassSubjectEditor() {
+            const chipsEl = document.getElementById('accClassSelectChips');
+            const cardsEl = document.getElementById('accClassSubjectCards');
+            const summaryEl = document.getElementById('accRuleSummary');
+            if (!chipsEl || !cardsEl || !summaryEl) return;
+
+            const activeClasses = getActiveClassObjects();
+            chipsEl.innerHTML = activeClasses.length
+                ? activeClasses.map(c => {
+                    const key = resolveClassKeyForObj(c);
+                    const hasCard = modalClassRuleMap.has(key);
+                    const subCount = hasCard ? (modalClassRuleMap.get(key).subjects || []).length : 0;
+                    const label = subCount > 0 ? `${c.name} (${bnNum(subCount)})` : c.name;
+                    return `<button type="button" class="pick-chip ${hasCard ? 'active' : ''}" data-act="toggle-class" data-ckey="${esc(key)}">${hasCard ? '✓ ' : ''}${esc(label)}</button>`;
+                }).join('')
+                : '<span style="font-size:0.78rem; color:#64748b;">কোনো সক্রিয় শ্রেণি পাওয়া যায়নি</span>';
+
+            // Order cards following curriculum order, then any extra legacy entries
+            const orderedEntries = [];
+            const seenKeys = new Set();
+            for (const c of activeClasses) {
+                const key = resolveClassKeyForObj(c);
+                if (modalClassRuleMap.has(key)) {
+                    orderedEntries.push([key, modalClassRuleMap.get(key)]);
+                    seenKeys.add(key);
+                }
+            }
+            for (const [k, v] of modalClassRuleMap.entries()) {
+                if (!seenKeys.has(k)) orderedEntries.push([k, v]);
+            }
+
+            if (orderedEntries.length === 0) {
+                cardsEl.innerHTML = '';
+            } else {
+                cardsEl.innerHTML = orderedEntries.map(([key, rule]) => {
+                    const clsSubjects = getSubjectsForClassId(rule.classId);
+                    const selectedSet = new Set((rule.subjects || []).map(s => s.toLowerCase()));
+                    // Keep any custom/legacy subject that might not be in clsSubjects yet
+                    const allChipNames = clsSubjects.slice();
+                    (rule.subjects || []).forEach(s => {
+                        if (!allChipNames.some(x => x.toLowerCase() === s.toLowerCase())) {
+                            allChipNames.push(s);
+                        }
+                    });
+                    const subsHtml = allChipNames.length
+                        ? allChipNames.map(sub => {
+                            const isOn = selectedSet.has(sub.toLowerCase());
+                            return `<button type="button" class="pick-chip ${isOn ? 'active' : ''}" data-act="toggle-sub" data-ckey="${esc(key)}" data-sub="${esc(sub)}">${esc(sub)}</button>`;
+                        }).join('')
+                        : '<span style="font-size:0.76rem; color:#64748b;">এই শ্রেণিতে কোনো সক্রিয় বিষয় যুক্ত নেই</span>';
+                    return `
+                        <div class="cs-card">
+                            <div class="cs-card-head">
+                                <span class="cs-card-title">${esc(rule.className || rule.classId)} — বিষয় নির্বাচন করুন</span>
+                                <div class="cs-card-actions">
+                                    <button type="button" class="cs-mini-btn" data-act="all-subs" data-ckey="${esc(key)}">সব</button>
+                                    <button type="button" class="cs-mini-btn remove" data-act="remove-class" data-ckey="${esc(key)}">বাদ দিন</button>
+                                </div>
+                            </div>
+                            <div class="cs-card-subs">${subsHtml}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const validSummaryParts = orderedEntries
+                .filter(([, r]) => r.subjects && r.subjects.length > 0)
+                .map(([, r]) => `${r.className || r.classId}: ${r.subjects.join(', ')}`);
+
+            if (validSummaryParts.length > 0) {
+                summaryEl.className = 'cs-summary';
+                summaryEl.textContent = 'অনুমোদিত তালিকা: ' + validSummaryParts.join(' | ');
+            } else {
+                summaryEl.className = 'cs-summary is-empty';
+                summaryEl.textContent = modalLegacyFallbackInfo || 'উপরের তালিকা থেকে শ্রেণিতে ক্লিক করে প্রতিটি শ্রেণির জন্য আলাদা বিষয় বেছে নিন।';
+            }
+        }
+
+        document.getElementById('accClassSelectChips').addEventListener('click', function (e) {
+            const btn = e.target.closest('button[data-act="toggle-class"]');
+            if (!btn) return;
+            const key = btn.getAttribute('data-ckey');
+            if (modalClassRuleMap.has(key)) {
+                modalClassRuleMap.delete(key);
+            } else {
+                const clsObj = getActiveClassObjects().find(c => resolveClassKeyForObj(c) === key);
+                modalClassRuleMap.set(key, {
+                    classId: clsObj ? String(clsObj.id) : key,
+                    className: clsObj ? String(clsObj.name || '').trim() : key,
+                    subjects: [],
+                });
+            }
+            renderAccountClassSubjectEditor();
+        });
+
+        document.getElementById('accClassSubjectCards').addEventListener('click', function (e) {
+            const btn = e.target.closest('button[data-act]');
+            if (!btn) return;
+            const act = btn.getAttribute('data-act');
+            const key = btn.getAttribute('data-ckey');
+            const rule = modalClassRuleMap.get(key);
+            if (!rule) return;
+
+            if (act === 'remove-class') {
+                modalClassRuleMap.delete(key);
+            } else if (act === 'all-subs') {
+                const clsSubs = getSubjectsForClassId(rule.classId);
+                rule.subjects = (rule.subjects.length === clsSubs.length) ? [] : clsSubs.slice();
+            } else if (act === 'toggle-sub') {
+                const sub = btn.getAttribute('data-sub') || '';
+                const idx = rule.subjects.findIndex(x => x.toLowerCase() === sub.toLowerCase());
+                if (idx >= 0) rule.subjects.splice(idx, 1);
+                else if (sub) rule.subjects.push(sub);
+            }
+            renderAccountClassSubjectEditor();
+        });
+
         function openAccountModal(teacherId) {
             const t = teachers.find(x => String(x.id) === String(teacherId));
             if (!t) return;
@@ -326,10 +488,41 @@
             document.getElementById('accTeacherId').value = t.id;
             document.getElementById('accModalTitle').textContent = (t.name || 'শিক্ষক') + ' (' + (t.index_no || 'ইনডেক্স নেই') + ')';
             document.getElementById('accPassword').value = '';
-            document.getElementById('accSubjects').value = (meta.assignedSubjects || []).join(', ');
-            document.getElementById('accClasses').value = (meta.assignedClasses || []).join(', ');
-            syncTeacherChipPicker('accSubjects', 'accSubjectChips');
-            syncTeacherChipPicker('accClasses', 'accClassChips');
+
+            modalClassRuleMap = new Map();
+            modalLegacyFallbackInfo = '';
+
+            const savedRules = Array.isArray(meta.assignedClassSubjects) ? meta.assignedClassSubjects : [];
+            if (savedRules.length > 0) {
+                savedRules.forEach(r => {
+                    const matched = findActiveClassObj(r.classId, r.className);
+                    const key = matched ? resolveClassKeyForObj(matched) : String(r.classId || r.className);
+                    modalClassRuleMap.set(key, {
+                        classId: matched ? String(matched.id) : String(r.classId || ''),
+                        className: matched ? String(matched.name || '').trim() : String(r.className || ''),
+                        subjects: Array.isArray(r.subjects) ? r.subjects.slice() : [],
+                    });
+                });
+            } else if (Array.isArray(meta.assignedClasses) && meta.assignedClasses.length > 0) {
+                const legacySubs = Array.isArray(meta.assignedSubjects) ? meta.assignedSubjects : [];
+                meta.assignedClasses.forEach(clsName => {
+                    const matched = findActiveClassObj('', clsName);
+                    const key = matched ? resolveClassKeyForObj(matched) : String(clsName);
+                    const validForCls = matched ? getSubjectsForClassId(matched.id) : [];
+                    const filteredSubs = validForCls.length
+                        ? legacySubs.filter(ls => validForCls.some(vs => vs.toLowerCase() === ls.toLowerCase()))
+                        : legacySubs.slice();
+                    modalClassRuleMap.set(key, {
+                        classId: matched ? String(matched.id) : '',
+                        className: matched ? String(matched.name || '').trim() : String(clsName),
+                        subjects: filteredSubs.length ? filteredSubs : legacySubs.slice(),
+                    });
+                });
+            } else if (Array.isArray(meta.assignedSubjects) && meta.assignedSubjects.length > 0) {
+                modalLegacyFallbackInfo = `পূর্বে শ্রেণি নির্দিষ্ট না করে বিষয় ছিল (${meta.assignedSubjects.join(', ')})। এখন উপর থেকে প্রতিটি শ্রেণির জন্য আলাদা বিষয় বেছে সংরক্ষণ করুন।`;
+            }
+
+            renderAccountClassSubjectEditor();
             document.getElementById('accMarksAccess').value = meta.marksAccess || 'auto';
             document.getElementById('accClQuota').value = meta.casualLeaveQuota || 20;
             document.getElementById('accIsActive').checked = meta.isActive !== false;
@@ -342,11 +535,17 @@
 
         document.getElementById('accountForm').addEventListener('submit', async function (e) {
             e.preventDefault();
+            const assignedClassSubjects = Array.from(modalClassRuleMap.values())
+                .filter(r => Array.isArray(r.subjects) && r.subjects.length > 0)
+                .map(r => ({
+                    classId: r.classId || '',
+                    className: r.className || '',
+                    subjects: r.subjects.slice(),
+                }));
             const payload = {
                 teacherId: document.getElementById('accTeacherId').value,
                 password: document.getElementById('accPassword').value.trim(),
-                assignedSubjects: document.getElementById('accSubjects').value,
-                assignedClasses: document.getElementById('accClasses').value,
+                assignedClassSubjects,
                 marksAccess: document.getElementById('accMarksAccess').value,
                 casualLeaveQuota: document.getElementById('accClQuota').value,
                 isActive: document.getElementById('accIsActive').checked,

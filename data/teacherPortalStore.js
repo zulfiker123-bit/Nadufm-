@@ -101,7 +101,79 @@ export function parseSubjectTokens(rawText) {
     .filter(Boolean);
 }
 
+function normalizeClassComparable(raw) {
+  return bnToEnNumber(String(raw || ''))
+    .replace(/শ্রেণি|শ্রেণী|class/gi, '')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+export function normalizeClassSubjectRules(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  const merged = [];
+  const byKey = new Map();
+  for (const entry of rawList) {
+    if (!entry || typeof entry !== 'object') continue;
+    const classId = String(entry.classId || '').trim();
+    const className = String(entry.className || '').trim();
+    const rawSubs = Array.isArray(entry.subjects)
+      ? entry.subjects
+      : parseSubjectTokens(entry.subjects || '');
+    const cleanSubs = [];
+    const seenSub = new Set();
+    for (const s of rawSubs) {
+      const txt = String(s || '').trim();
+      const key = txt.toLowerCase();
+      if (!txt || seenSub.has(key)) continue;
+      seenSub.add(key);
+      cleanSubs.push(txt);
+    }
+    if ((!classId && !className) || cleanSubs.length === 0) continue;
+    const mapKey = classId
+      ? `id:${classId.toLowerCase()}`
+      : `name:${normalizeClassComparable(className)}`;
+    if (byKey.has(mapKey)) {
+      const existing = byKey.get(mapKey);
+      if (!existing.classId && classId) existing.classId = classId;
+      if (!existing.className && className) existing.className = className;
+      const existSet = new Set(existing.subjects.map((x) => x.toLowerCase()));
+      for (const s of cleanSubs) {
+        if (!existSet.has(s.toLowerCase())) {
+          existSet.add(s.toLowerCase());
+          existing.subjects.push(s);
+        }
+      }
+    } else {
+      const obj = { classId, className, subjects: cleanSubs };
+      byKey.set(mapKey, obj);
+      merged.push(obj);
+    }
+  }
+  return merged;
+}
+
+export function getTeacherClassSubjectRules(account) {
+  return normalizeClassSubjectRules(account?.assignedClassSubjects);
+}
+
 export function getTeacherAssignedSubjects(teacher, account) {
+  const rules = getTeacherClassSubjectRules(account);
+  if (rules.length > 0) {
+    const out = [];
+    const seen = new Set();
+    for (const r of rules) {
+      for (const s of r.subjects) {
+        const k = s.toLowerCase();
+        if (!seen.has(k)) {
+          seen.add(k);
+          out.push(s);
+        }
+      }
+    }
+    return out;
+  }
   const explicit = Array.isArray(account?.assignedSubjects) ? account.assignedSubjects : [];
   const cleanExplicit = explicit.map((s) => String(s || '').trim()).filter(Boolean);
   if (cleanExplicit.length > 0) return cleanExplicit;
@@ -115,6 +187,10 @@ export function getTeacherAssignedSubjects(teacher, account) {
 }
 
 export function getTeacherAssignedClasses(account) {
+  const rules = getTeacherClassSubjectRules(account);
+  if (rules.length > 0) {
+    return rules.map((r) => r.className || r.classId).filter(Boolean);
+  }
   const list = Array.isArray(account?.assignedClasses) ? account.assignedClasses : [];
   return list.map((s) => String(s || '').trim()).filter(Boolean);
 }
@@ -170,66 +246,92 @@ export function getTeacherMarksRoleLabel(teacher, account) {
   return 'বিশেষ অনুমোদন (সকল শ্রেণি ও সকল বিষয়)';
 }
 
-export function isSubjectAllowedForTeacher(teacher, account, columnLabel) {
-  if (hasAllSubjectMarksPrivilege(teacher, account)) {
-    return Boolean(String(columnLabel || '').trim());
+function doesAssignedSubjectMatchLabel(sub, colNorm) {
+  const subNorm = normalizeSubjectComparable(sub);
+  if (!subNorm) return false;
+  if (subNorm === 'all' || subNorm === 'সব' || subNorm === 'সকল') return true;
+  if (colNorm === subNorm) return true;
+  if (subNorm.length >= 2 && (colNorm.includes(subNorm) || subNorm.includes(colNorm))) {
+    return true;
   }
-  const assigned = getTeacherAssignedSubjects(teacher, account);
-  if (assigned.length === 0) return false;
+  if (
+    (/কুরআন|কোরআন|তাজবিদ|quran/i.test(subNorm) && /কুরআন|কোরআন|তাজবিদ|quran/i.test(colNorm)) ||
+    (/আরবি|arabic/i.test(subNorm) && /আরবি|arabic/i.test(colNorm)) ||
+    (/বাংলা|bangla|bengali/i.test(subNorm) && /বাংলা|bangla|bengali/i.test(colNorm)) ||
+    (/ইংরেজি|english/i.test(subNorm) && /ইংরেজি|english/i.test(colNorm)) ||
+    (/গণিত|math/i.test(subNorm) && /গণিত|math/i.test(colNorm)) ||
+    (/তথ্য|আইসিটি|ict|computer|কম্পিউটার/i.test(subNorm) && /তথ্য|আইসিটি|ict|computer|কম্পিউটার/i.test(colNorm)) ||
+    (/ইসলাম|আকাইদ|ফিকহ|হাদিস|তাফসির|islamic/i.test(subNorm) && /ইসলাম|আকাইদ|ফিকহ|হাদিস|তাফসির|islamic/i.test(colNorm)) ||
+    (/সমাজ|ইতিহাস|পৌরনীতি|social/i.test(subNorm) && /সমাজ|ইতিহাস|পৌরনীতি|social/i.test(colNorm)) ||
+    (/কৃষি|agri/i.test(subNorm) && /কৃষি|agri/i.test(colNorm)) ||
+    (/গার্হস্থ্য|home/i.test(subNorm) && /গার্হস্থ্য|home/i.test(colNorm)) ||
+    (/শারীরিক|physical/i.test(subNorm) && /শারীরিক|physical/i.test(colNorm)) ||
+    (/বিজ্ঞান|পদার্থ|রসায়ন|জীব|science/i.test(subNorm) && /বিজ্ঞান|পদার্থ|রসায়ন|জীব|science/i.test(colNorm)) ||
+    (/অর্থনীতি|economics/i.test(subNorm) && /অর্থনীতি|economics/i.test(colNorm))
+  ) {
+    return true;
+  }
+  return false;
+}
 
-  const colNorm = normalizeSubjectComparable(columnLabel);
-  if (!colNorm) return false;
-
-  for (const sub of assigned) {
-    const subNorm = normalizeSubjectComparable(sub);
-    if (!subNorm) continue;
-    if (subNorm === 'all' || subNorm === 'সব' || subNorm === 'সকল') return true;
-    if (colNorm === subNorm) return true;
-    if (subNorm.length >= 2 && (colNorm.includes(subNorm) || subNorm.includes(colNorm))) {
-      return true;
-    }
-    // Special common Bangla/madrasah aliases
-    if (
-      (/কুরআন|কোরআন|তাজবিদ|quran/i.test(subNorm) && /কুরআন|কোরআন|তাজবিদ|quran/i.test(colNorm)) ||
-      (/আরবি|arabic/i.test(subNorm) && /আরবি|arabic/i.test(colNorm)) ||
-      (/বাংলা|bangla|bengali/i.test(subNorm) && /বাংলা|bangla|bengali/i.test(colNorm)) ||
-      (/ইংরেজি|english/i.test(subNorm) && /ইংরেজি|english/i.test(colNorm)) ||
-      (/গণিত|math/i.test(subNorm) && /গণিত|math/i.test(colNorm)) ||
-      (/তথ্য|আইসিটি|ict|computer|কম্পিউটার/i.test(subNorm) && /তথ্য|আইসিটি|ict|computer|কম্পিউটার/i.test(colNorm)) ||
-      (/ইসলাম|আকাইদ|ফিকহ|হাদিস|তাফসির|islamic/i.test(subNorm) && /ইসলাম|আকাইদ|ফিকহ|হাদিস|তাফসির|islamic/i.test(colNorm)) ||
-      (/সমাজ|ইতিহাস|পৌরনীতি|social/i.test(subNorm) && /সমাজ|ইতিহাস|পৌরনীতি|social/i.test(colNorm)) ||
-      (/কৃষি|agri/i.test(subNorm) && /কৃষি|agri/i.test(colNorm)) ||
-      (/গার্হস্থ্য|home/i.test(subNorm) && /গার্হস্থ্য|home/i.test(colNorm)) ||
-      (/শারীরিক|physical/i.test(subNorm) && /শারীরিক|physical/i.test(colNorm)) ||
-      (/বিজ্ঞান|পদার্থ|রসায়ন|জীব|science/i.test(subNorm) && /বিজ্ঞান|পদার্থ|রসায়ন|জীব|science/i.test(colNorm)) ||
-      (/অর্থনীতি|economics/i.test(subNorm) && /অর্থনীতি|economics/i.test(colNorm))
-    ) {
+function doesExamMatchClassRef(refId, refName, exam) {
+  const exObj = typeof exam === 'string' ? { classId: exam, className: exam } : (exam || {});
+  const rId = normalizeClassComparable(refId);
+  const rName = normalizeClassComparable(refName);
+  const exId = normalizeClassComparable(exObj.classId || '');
+  const exName = normalizeClassComparable(exObj.className || '');
+  if (rId && exId && rId === exId) return true;
+  if (rName && exName && rName === exName) return true;
+  if (rId && exName && rId === exName) return true;
+  if (rName && exId && rName === exId) return true;
+  if (rName && exName && rName.length >= 3 && exName.length >= 3) {
+    const levelRe = /আলিম|ফাজিল|কামিল|দাখিল|ইবতেদায়ী|ইবতেদায়ী/;
+    const rLvl = rName.match(levelRe)?.[0] || '';
+    const exLvl = exName.match(levelRe)?.[0] || '';
+    if (rLvl === exLvl && (exName.includes(rName) || rName.includes(exName))) {
       return true;
     }
   }
   return false;
 }
 
-function normalizeClassComparable(raw) {
-  return bnToEnNumber(String(raw || ''))
-    .replace(/শ্রেণি|শ্রেণী|class/gi, '')
-    .replace(/\([^)]*\)/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
+export function isSubjectAllowedForTeacher(teacher, account, columnLabel, exam = null) {
+  if (hasAllSubjectMarksPrivilege(teacher, account)) {
+    return Boolean(String(columnLabel || '').trim());
+  }
+  const colNorm = normalizeSubjectComparable(columnLabel);
+  if (!colNorm) return false;
+
+  const rules = getTeacherClassSubjectRules(account);
+  if (rules.length > 0) {
+    const hasExamContext = Boolean(
+      typeof exam === 'string'
+        ? exam.trim()
+        : (exam && (exam.classId || exam.className))
+    );
+    const relevantRules = hasExamContext
+      ? rules.filter((r) => doesExamMatchClassRef(r.classId, r.className, exam))
+      : rules;
+    if (relevantRules.length === 0) return false;
+    return relevantRules.some((r) =>
+      r.subjects.some((sub) => doesAssignedSubjectMatchLabel(sub, colNorm))
+    );
+  }
+
+  const assigned = getTeacherAssignedSubjects(teacher, account);
+  if (assigned.length === 0) return false;
+  return assigned.some((sub) => doesAssignedSubjectMatchLabel(sub, colNorm));
 }
 
 export function isClassAllowedForTeacher(account, exam, teacher = null) {
   if (teacher && hasAllSubjectMarksPrivilege(teacher, account)) return true;
+  const rules = getTeacherClassSubjectRules(account);
+  if (rules.length > 0) {
+    return rules.some((r) => doesExamMatchClassRef(r.classId, r.className, exam));
+  }
   const assignedClasses = getTeacherAssignedClasses(account);
   if (assignedClasses.length === 0) return true;
-  const exId = normalizeClassComparable(exam?.classId || '');
-  const exName = normalizeClassComparable(exam?.className || '');
-  return assignedClasses.some((c) => {
-    const lc = normalizeClassComparable(c);
-    if (!lc) return false;
-    return lc === exId || lc === exName || (exName && (exName.includes(lc) || lc.includes(exName)));
-  });
+  return assignedClasses.some((c) => doesExamMatchClassRef(c, c, exam));
 }
 
 export function sanitizeTeacherPublicProfile(teacher, account) {
@@ -243,6 +345,7 @@ export function sanitizeTeacherPublicProfile(teacher, account) {
     mpo_date: teacher.mpo_date || '',
     mobile: teacher.mobile || '',
     photo: teacher.photo || 'logo.png',
+    assignedClassSubjects: getTeacherClassSubjectRules(account),
     assignedSubjects: getTeacherAssignedSubjects(teacher, account),
     assignedClasses: getTeacherAssignedClasses(account),
     marksAccess: ['all', 'assigned'].includes(String(account?.marksAccess || '').toLowerCase())

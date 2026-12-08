@@ -2338,12 +2338,36 @@
                 .toLowerCase();
         }
 
+        function doesRuleMatchClassClient(rule, clsObj) {
+            if (!rule || !clsObj) return false;
+            var rId = normPortalToken(rule.classId || '');
+            var rName = normPortalToken(rule.className || '');
+            var cid = normPortalToken(clsObj.id || '');
+            var cname = normPortalToken(clsObj.name || '');
+            if (rId && cid && rId === cid) return true;
+            if (rName && cname && rName === cname) return true;
+            if (rId && cname && rId === cname) return true;
+            if (rName && cid && rName === cid) return true;
+            return false;
+        }
+
         function getTeacherAllowedClasses() {
             var allActive = (STATE.academicClasses || [])
                 .filter(function (c) { return c && c.active !== false; })
                 .slice()
                 .sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
             if (STATE.teacher && STATE.teacher.hasAllMarksAccess) return allActive;
+
+            var rules = Array.isArray(STATE.teacher && STATE.teacher.assignedClassSubjects)
+                ? STATE.teacher.assignedClassSubjects
+                : [];
+            if (rules.length > 0) {
+                var ruleFiltered = allActive.filter(function (c) {
+                    return rules.some(function (r) { return doesRuleMatchClassClient(r, c); });
+                });
+                return ruleFiltered.length ? ruleFiltered : allActive;
+            }
+
             var assigned = Array.isArray(STATE.teacher && STATE.teacher.assignedClasses) ? STATE.teacher.assignedClasses : [];
             if (!assigned.length) return allActive;
             var filtered = allActive.filter(function (c) {
@@ -2372,16 +2396,42 @@
                 .slice()
                 .sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
             var hasAll = Boolean(STATE.teacher && STATE.teacher.hasAllMarksAccess);
-            var assignedSubs = Array.isArray(STATE.teacher && STATE.teacher.assignedSubjects) ? STATE.teacher.assignedSubjects : [];
-            if (!hasAll && assignedSubs.length) {
-                var subFiltered = subs.filter(function (s) {
-                    var sn = normPortalToken(s.name);
-                    return assignedSubs.some(function (a) {
-                        var at = normPortalToken(a);
-                        return at && (sn === at || sn.indexOf(at) !== -1 || at.indexOf(sn) !== -1);
+            if (!hasAll) {
+                var rules = Array.isArray(STATE.teacher && STATE.teacher.assignedClassSubjects)
+                    ? STATE.teacher.assignedClassSubjects
+                    : [];
+                if (rules.length > 0) {
+                    var matchedRules = cls
+                        ? rules.filter(function (r) { return doesRuleMatchClassClient(r, cls); })
+                        : (className
+                            ? rules.filter(function (r) { return normPortalToken(r.className) === normPortalToken(className); })
+                            : []);
+                    var allowedForClass = [];
+                    matchedRules.forEach(function (r) {
+                        (r.subjects || []).forEach(function (s) { allowedForClass.push(s); });
                     });
-                });
-                if (subFiltered.length) subs = subFiltered;
+                    if (className) {
+                        subs = subs.filter(function (s) {
+                            var sn = normPortalToken(s.name);
+                            return allowedForClass.some(function (a) {
+                                var at = normPortalToken(a);
+                                return at && (sn === at || sn.indexOf(at) !== -1 || at.indexOf(sn) !== -1);
+                            });
+                        });
+                    }
+                } else {
+                    var assignedSubs = Array.isArray(STATE.teacher && STATE.teacher.assignedSubjects) ? STATE.teacher.assignedSubjects : [];
+                    if (assignedSubs.length) {
+                        var subFiltered = subs.filter(function (s) {
+                            var sn = normPortalToken(s.name);
+                            return assignedSubs.some(function (a) {
+                                var at = normPortalToken(a);
+                                return at && (sn === at || sn.indexOf(at) !== -1 || at.indexOf(sn) !== -1);
+                            });
+                        });
+                        if (subFiltered.length) subs = subFiltered;
+                    }
+                }
             }
             return subs.map(function (s) {
                 var fm = (cid && s.classFullMarks && Number(s.classFullMarks[cid]) > 0) ? Number(s.classFullMarks[cid]) : (Number(s.fullMarks) || 100);
@@ -2537,10 +2587,15 @@
                 roleEl.style.color = t.hasAllMarksAccess ? '#15803d' : '#1d4ed8';
             }
 
+            var classRules = Array.isArray(t.assignedClassSubjects) ? t.assignedClassSubjects : [];
             var subs = Array.isArray(t.assignedSubjects) ? t.assignedSubjects : [];
             var subEl = document.getElementById('profileSubjects');
             if (t.hasAllMarksAccess) {
                 subEl.textContent = 'সকল বিষয় অনুমোদিত (প্রশাসনিক / অফিস)' + (subs.length ? (' · ' + subs.join(', ')) : '');
+            } else if (classRules.length) {
+                subEl.textContent = classRules.map(function (r) {
+                    return (r.className || r.classId) + ': ' + (r.subjects || []).join(', ');
+                }).join(' · ');
             } else if (subs.length) {
                 subEl.textContent = subs.join(' · ');
             } else {

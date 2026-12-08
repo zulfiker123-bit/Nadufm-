@@ -86,6 +86,8 @@ import {
   normalizeMobileDigits,
   hashTeacherPassword,
   verifyTeacherPassword,
+  normalizeClassSubjectRules,
+  getTeacherClassSubjectRules,
   getTeacherAssignedSubjects,
   getTeacherAssignedClasses,
   isSubjectAllowedForTeacher,
@@ -468,6 +470,7 @@ function buildTeacherAccountsMeta(teachers, tStore) {
     const acc = tStore.accounts?.[t.id] || {};
     meta[t.id] = {
       hasPassword: Boolean(acc.passwordHash),
+      assignedClassSubjects: getTeacherClassSubjectRules(acc),
       assignedSubjects: getTeacherAssignedSubjects(t, acc),
       assignedClasses: getTeacherAssignedClasses(acc),
       marksAccess: ['all', 'assigned'].includes(String(acc.marksAccess || '').toLowerCase())
@@ -1910,16 +1913,48 @@ app.post('/api/admin/teacher-account', requireAdminApi, verifySameOrigin, (req, 
     next.passwordHash = hashTeacherPassword(pw);
   }
 
-  if (Array.isArray(body.assignedSubjects)) {
-    next.assignedSubjects = body.assignedSubjects.map((s) => String(s || '').trim()).filter(Boolean);
-  } else if (typeof body.assignedSubjects === 'string') {
-    next.assignedSubjects = body.assignedSubjects.split(/[,|\n]+/).map((s) => s.trim()).filter(Boolean);
-  }
+  if (Array.isArray(body.assignedClassSubjects)) {
+    const activeClasses = getActiveAcademicClasses(portal);
+    const enriched = body.assignedClassSubjects.map((entry) => {
+      const cid = String(entry?.classId || '').trim();
+      const cname = String(entry?.className || '').trim();
+      const matched = activeClasses.find((c) => (
+        (cid && String(c.id) === cid) ||
+        (cname && String(c.name || '').trim().toLowerCase() === cname.toLowerCase())
+      ));
+      return {
+        classId: matched ? String(matched.id) : cid,
+        className: matched ? String(matched.name || '').trim() : cname,
+        subjects: Array.isArray(entry?.subjects) ? entry.subjects : [],
+      };
+    });
+    const normalizedRules = normalizeClassSubjectRules(enriched);
+    next.assignedClassSubjects = normalizedRules;
+    next.assignedClasses = normalizedRules.map((r) => r.className || r.classId).filter(Boolean);
+    const subSet = new Set();
+    const derivedSubs = [];
+    for (const r of normalizedRules) {
+      for (const s of r.subjects) {
+        const k = s.toLowerCase();
+        if (!subSet.has(k)) {
+          subSet.add(k);
+          derivedSubs.push(s);
+        }
+      }
+    }
+    next.assignedSubjects = derivedSubs;
+  } else {
+    if (Array.isArray(body.assignedSubjects)) {
+      next.assignedSubjects = body.assignedSubjects.map((s) => String(s || '').trim()).filter(Boolean);
+    } else if (typeof body.assignedSubjects === 'string') {
+      next.assignedSubjects = body.assignedSubjects.split(/[,|\n]+/).map((s) => s.trim()).filter(Boolean);
+    }
 
-  if (Array.isArray(body.assignedClasses)) {
-    next.assignedClasses = body.assignedClasses.map((s) => String(s || '').trim()).filter(Boolean);
-  } else if (typeof body.assignedClasses === 'string') {
-    next.assignedClasses = body.assignedClasses.split(/[,|\n]+/).map((s) => s.trim()).filter(Boolean);
+    if (Array.isArray(body.assignedClasses)) {
+      next.assignedClasses = body.assignedClasses.map((s) => String(s || '').trim()).filter(Boolean);
+    } else if (typeof body.assignedClasses === 'string') {
+      next.assignedClasses = body.assignedClasses.split(/[,|\n]+/).map((s) => s.trim()).filter(Boolean);
+    }
   }
 
   if (body.casualLeaveQuota !== undefined) {
@@ -3887,7 +3922,7 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     const classAllowed = isClassAllowedForTeacher(account, ex, teacher);
     const cols = Array.isArray(ex.columns) ? ex.columns : [];
     const editableColumnKeys = classAllowed
-      ? cols.filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label)).map((c) => c.key)
+      ? cols.filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label, ex)).map((c) => c.key)
       : [];
     const yr = String(ex.year || '২০২৬').trim();
     return {
@@ -4133,7 +4168,7 @@ app.post('/api/teacher/results/prepare-sheet', requireTeacherApi, verifySameOrig
 
   const cols = Array.isArray(exam.columns) ? exam.columns : [];
   const editableColumnKeys = cols
-    .filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label))
+    .filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label, exam))
     .map((c) => c.key);
 
   const nextAvailableYears = getActiveAcademicYears(portal).map((y) => ({
@@ -4191,7 +4226,7 @@ app.post('/api/teacher/results/update-marks', requireTeacherApi, verifySameOrigi
   const colByKey = new Map(cols.map((c) => [String(c.key), c]));
   const editableKeys = new Set(
     cols
-      .filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label))
+      .filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label, exam))
       .map((c) => String(c.key))
   );
 
