@@ -508,6 +508,25 @@
         .adv-details summary:hover { color: var(--brand); }
         .adv-details[open] summary { color: var(--brand); margin-bottom: 12px; }
 
+        .excel-import-box {
+            margin-top: 12px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(21, 128, 61, 0.22);
+            border-radius: 14px;
+            background: #ffffff;
+            padding: 14px;
+        }
+
+        .excel-import-box-head {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--brand);
+            margin-bottom: 10px;
+        }
+
         .result-guide-box {
             background: linear-gradient(180deg, #f7fcf8 0%, #ffffff 100%);
             border: 1px solid rgba(21, 128, 61, 0.22);
@@ -2494,9 +2513,9 @@
 
             <div id="resultsUploadStatus" class="upload-status-box" style="margin-bottom: 10px;"></div>
 
-            <details class="adv-details" style="margin-bottom: 10px;">
-                <summary><i class="fas fa-file-excel" aria-hidden="true"></i> ঐচ্ছিক: আগে তৈরি করা Excel / CSV ফাইল থেকে ইমপোর্ট করুন</summary>
-                <div class="exam-context-bar" style="margin-top:10px;">
+            <div class="excel-import-box">
+                <div class="excel-import-box-head"><i class="fas fa-file-excel" aria-hidden="true"></i> আগে তৈরি করা Excel / CSV ফাইল থেকে ইমপোর্ট করুন</div>
+                <div class="exam-context-bar">
                     <div class="field">
                         <label for="examClassSelect">ইমপোর্ট শ্রেণি</label>
                         <select id="examClassSelect" onchange="onExamClassSelectChange()"></select>
@@ -2542,7 +2561,7 @@
                         </label>
                     </div>
                 </div>
-            </details>
+            </div>
         </div>
 
         <div id="activeExamPublishBanner" class="active-publish-bar is-draft is-hidden"></div>
@@ -5786,13 +5805,8 @@
             const clsLabel = formatClassLabelClient(exam.className, exam.classId);
             container.innerHTML = `
                 <div class="empty-state">
-                    <i class="fas fa-table" aria-hidden="true"></i>
-                    <p>${esc(clsLabel)}-এর রেজাল্ট শিট এখনো খালি রয়েছে। এক্সেল ছাড়াই সরাসরি এন্ট্রি শুরু করতে নিচের যেকোনো একটি বাটনে ক্লিক করুন:</p>
-                    <div class="btn-group" style="justify-content:center; margin-top:12px;">
-                        <button type="button" class="btn btn-primary btn-sm" onclick="importStudentsToResultSheet()"><i class="fas fa-user-plus" aria-hidden="true"></i> শিক্ষার্থী তালিকা থেকে আনুন</button>
-                        <button type="button" class="btn btn-blue btn-sm" onclick="addMultipleResultRows(5)"><i class="fas fa-list-ol" aria-hidden="true"></i> খালি শিট শুরু করুন (৫টি সারি)</button>
-                        <button type="button" class="btn btn-outline btn-sm" onclick="addResultRow()"><i class="fas fa-plus" aria-hidden="true"></i> ১টি সারি যোগ করুন</button>
-                    </div>
+                    <i class="fas fa-file-excel" aria-hidden="true"></i>
+                    <p>${esc(clsLabel)}-এর রেজাল্ট শিট এখনো খালি রয়েছে। উপরের বক্স থেকে Excel / CSV ফাইল ইমপোর্ট করলে এখানে ফলাফল শিট দেখাবে।</p>
                 </div>
             `;
             return;
