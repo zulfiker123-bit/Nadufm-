@@ -126,11 +126,12 @@ function parseSortableTimestamp(rawDate) {
   return 0;
 }
 
-function buildCleanExternalItem(sourceKey, idx, subject, pdfUrl) {
+function buildCleanExternalItem(sourceKey, idx, subject, pdfUrl, dateText = '') {
   return {
     id: `${sourceKey}_${idx + 1}`,
     sourceKey,
     subject,
+    date: normalizeDateToBn(dateText),
     pdfUrl,
     link: pdfUrl,
   };
@@ -184,11 +185,20 @@ function parseNationalPortalTable(html, source) {
     const pdfUrl = fileLinks[0] || '';
     if (!pdfUrl) continue;
 
+    const dateCellMatch = rowHtml.match(/<td[^>]*data-column=["']publish_date["'][^>]*>([\s\S]*?)<\/td>/i);
+    let dateText = dateCellMatch ? normalizeDateToBn(dateCellMatch[1]) : '';
+    if (!dateText) {
+      const commentDateMatch = rowHtml.match(/<!--\s*<td[^>]*>\s*([\d০-৯/-]{6,12})\s*<\/td>\s*-->/i);
+      if (commentDateMatch) {
+        dateText = normalizeDateToBn(commentDateMatch[1]);
+      }
+    }
+
     const dedupeKey = `${subject.toLowerCase()}|${pdfUrl}`;
     if (seen.has(dedupeKey)) continue;
     seen.add(dedupeKey);
 
-    items.push(buildCleanExternalItem(source.key, items.length, subject, pdfUrl));
+    items.push(buildCleanExternalItem(source.key, items.length, subject, pdfUrl, dateText));
     if (items.length >= MAX_ITEMS_PER_SOURCE) break;
   }
 
@@ -213,10 +223,13 @@ function parseNationalPortalCards(html, source) {
       .trim();
     if (!subject || subject.length < 4) continue;
 
+    const tagDateMatch = liHtml.match(/<span[^>]*class=["'][^"']*notice-tag[^"']*["'][^>]*>([\s\S]*?)<\/span>/i);
+    const dateText = tagDateMatch ? normalizeDateToBn(tagDateMatch[1]) : '';
+
     if (seen.has(pdfUrl)) continue;
     seen.add(pdfUrl);
 
-    items.push(buildCleanExternalItem(source.key, items.length, subject, pdfUrl));
+    items.push(buildCleanExternalItem(source.key, items.length, subject, pdfUrl, dateText));
     if (items.length >= MAX_ITEMS_PER_SOURCE) break;
   }
 
@@ -241,7 +254,7 @@ function parseIauTickerAnchors(html, source) {
 
     seen.add(pdfUrl);
     items.push({
-      ...buildCleanExternalItem(source.key, items.length, subject, pdfUrl),
+      ...buildCleanExternalItem(source.key, items.length, subject, pdfUrl, dateText),
       _sortTs: parseSortableTimestamp(dateText),
     });
   }
@@ -276,7 +289,7 @@ function parseIauNoticeTable(html, source) {
     seen.add(pdfUrl);
 
     items.push({
-      ...buildCleanExternalItem(source.key, items.length, subject, pdfUrl),
+      ...buildCleanExternalItem(source.key, items.length, subject, pdfUrl, dateText),
       _sortTs: parseSortableTimestamp(dateText),
     });
   }
@@ -334,7 +347,7 @@ async function fetchSourceNotices(source) {
 
   merged.sort((a, b) => (b._sortTs || 0) - (a._sortTs || 0));
   return merged.slice(0, MAX_ITEMS_PER_SOURCE).map((item, idx) => (
-    buildCleanExternalItem(source.key, idx, item.subject, item.pdfUrl)
+    buildCleanExternalItem(source.key, idx, item.subject, item.pdfUrl, item.date)
   ));
 }
 
@@ -369,7 +382,7 @@ function sanitizeCachedItems(rawItems, sourceKey) {
     const pdfUrl = resolveUrl(item?.pdfUrl || item?.link || '', '');
     if (!subject || !isDirectPdfUrl(pdfUrl) || seen.has(pdfUrl)) continue;
     seen.add(pdfUrl);
-    cleaned.push(buildCleanExternalItem(sourceKey, cleaned.length, subject, pdfUrl));
+    cleaned.push(buildCleanExternalItem(sourceKey, cleaned.length, subject, pdfUrl, item?.date || ''));
     if (cleaned.length >= MAX_ITEMS_PER_SOURCE) break;
   }
   return cleaned;
@@ -444,7 +457,12 @@ export function isExternalCacheStale(maxAgeMs = AUTO_REFRESH_INTERVAL_MS) {
   const cache = loadExternalNoticesCache();
   if (!cache.updatedAt) return true;
   const age = Date.now() - Date.parse(cache.updatedAt);
-  return !Number.isFinite(age) || age > maxAgeMs;
+  if (!Number.isFinite(age) || age > maxAgeMs) return true;
+  const sources = Object.values(cache.sources || {});
+  if (sources.some((s) => s.status === 'ok' && Array.isArray(s.items) && s.items.length > 0 && s.items.every((it) => !it.date))) {
+    return true;
+  }
+  return false;
 }
 
 export async function refreshExternalNotices({ force = false } = {}) {

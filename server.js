@@ -60,6 +60,7 @@ import {
   getUnifiedStudents,
   getClassesAndRolls,
   findUnifiedStudents,
+  promoteStudentsInStore,
   normalizeClassInput,
   normalizeRollKey,
   normalizeYearKey,
@@ -94,6 +95,9 @@ import {
   isClassAllowedForTeacher,
   hasAllSubjectMarksPrivilege,
   getTeacherMarksRoleLabel,
+  isNctbBookAllowedForTeacher,
+  filterNctbBooksForTeacher,
+  filterNctbClassesForTeacher,
   sanitizeTeacherPublicProfile,
 } from './data/teacherPortalStore.js';
 
@@ -2323,6 +2327,7 @@ function buildStudentRowFromAdmission(adm, mapping = {}) {
 
 function syncApprovedAdmissionToExcelStudents(adm) {
   const store = loadExcelStore();
+  const portal = loadPortalStore();
   if (!store.students) store.students = { columns: [], mapping: {}, rows: [], updatedAt: null };
   const mapping = store.students.mapping || {};
   const rows = Array.isArray(store.students.rows) ? [...store.students.rows] : [];
@@ -2330,7 +2335,29 @@ function syncApprovedAdmissionToExcelStudents(adm) {
   const admIdStr = String(adm.id);
   const existingIdx = rows.findIndex((r) => String(r._admId || '') === admIdStr);
   if (existingIdx !== -1) {
-    rows[existingIdx] = { ...rows[existingIdx], ...rowObj };
+    const curRow = rows[existingIdx];
+    const classCol = mapping.class_name || 'class_name';
+    const rollCol = mapping.roll || 'roll';
+    const sessionCol = mapping.session || 'session';
+    const curClassKey = normalizeClassInput(curRow[classCol] || curRow.class_name || '', portal).key;
+    const admClassKey = normalizeClassInput(adm.student_class || '', portal).key;
+    const alreadyPromoted = Boolean(
+      curRow._promotedFrom
+      || (Array.isArray(curRow._promotionHistory) && curRow._promotionHistory.length > 0)
+      || (curClassKey && admClassKey && curClassKey !== admClassKey)
+    );
+    if (alreadyPromoted) {
+      const merged = { ...curRow, ...rowObj };
+      merged[classCol] = curRow[classCol];
+      if (curRow.class_name !== undefined) merged.class_name = curRow.class_name;
+      merged[rollCol] = curRow[rollCol];
+      if (curRow.roll !== undefined) merged.roll = curRow.roll;
+      merged[sessionCol] = curRow[sessionCol];
+      if (curRow.session !== undefined) merged.session = curRow.session;
+      rows[existingIdx] = merged;
+    } else {
+      rows[existingIdx] = { ...curRow, ...rowObj };
+    }
   } else {
     rows.unshift(rowObj);
   }
@@ -2914,6 +2941,26 @@ app.post('/api/excel/students/save', requireAdminApi, verifySameOrigin, (req, re
   };
   saveExcelStore(store);
   res.json({ message: 'শিক্ষার্থীদের ডেটা সংরক্ষণ করা হয়েছে।', state: serializeExcelState(store) });
+});
+
+app.post('/api/excel/promote-students', requireAdminApi, verifySameOrigin, (req, res) => {
+  try {
+    const store = loadExcelStore();
+    const portal = loadPortalStore();
+    const result = promoteStudentsInStore(store, portal, req.body || {}, { createBackup: true });
+    if (result.portalChanged) {
+      savePortalStore(portal);
+    }
+    saveExcelStore(store);
+    res.json({
+      ok: true,
+      ...result,
+      message: `${convertToBengali(result.promotedCount)} জন শিক্ষার্থী সফলভাবে "${result.targetClassName}" (${result.targetSessionLabel}) শ্রেণিতে প্রমোশন দেওয়া হয়েছে।${result.targetExamAdded > 0 ? ` নতুন শ্রেণির নম্বর শিটেও ${convertToBengali(result.targetExamAdded)} জন যুক্ত হয়েছে।` : ''}`,
+      state: serializeExcelState(store, portal),
+    });
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'শিক্ষার্থী প্রমোশন সম্পন্ন করা যায়নি।' });
+  }
 });
 
 app.post('/api/excel/documents/save', requireAdminApi, verifySameOrigin, (req, res) => {
@@ -4006,6 +4053,9 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     studentsList: students,
   });
 
+  const allowedNctbBooks = filterNctbBooksForTeacher(teacher, account, listNctbBooksPublic());
+  const allowedNctbClasses = filterNctbClassesForTeacher(allowedNctbBooks, NCTB_CLASSES);
+
   res.setHeader('Cache-Control', 'no-store');
   res.json({
     teacher: sanitizeTeacherPublicProfile(teacher, account),
@@ -4028,8 +4078,8 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     notes,
     attendanceRecords,
     todayRoutines,
-    nctbBooks: listNctbBooksPublic(),
-    nctbClasses: NCTB_CLASSES,
+    nctbBooks: allowedNctbBooks,
+    nctbClasses: allowedNctbClasses,
     nctbLevelLabels: NCTB_LEVEL_LABELS,
     homeworkLogs,
     studentObservations,
@@ -4134,7 +4184,9 @@ app.post('/api/teacher/results/prepare-sheet', requireTeacherApi, verifySameOrig
       const sessMatches = bnToEnNumber(String(s.session || '')).match(/(?:19|20)\d{2}/g) || [];
       return sessMatches.includes(yearKey);
     });
-    const candidates = yearMatched.length > 0 ? yearMatched : allStudents;
+    const activeRosterFallback = allStudents.filter((s) => s.source !== 'results');
+    const candidates = yearMatched.length > 0 ? yearMatched : activeRosterFallback;
+    const idCol = exam.mapping?.id || '';
 
     const toAppend = [];
     for (const stu of candidates) {
@@ -4148,6 +4200,7 @@ app.post('/api/teacher/results/prepare-sheet', requireTeacherApi, verifySameOrig
       rowObj[nameCol] = String(stu.name_bn || stu.name_en || '');
       rowObj[fatherCol] = String(stu.father_bn || '');
       rowObj[groupCol] = String(stu.group || '');
+      if (idCol) rowObj[idCol] = String(stu.id || stu.reg_no || '');
       toAppend.push(rowObj);
       addedStudents++;
     }
@@ -5191,20 +5244,29 @@ async function resolveNctbPdfStream(book, signal) {
 }
 
 app.get('/api/teacher/nctb-books', requireTeacherApi, (req, res) => {
+  const { teacher, account } = req.teacherSession;
+  const books = filterNctbBooksForTeacher(teacher, account, listNctbBooksPublic());
+  const classes = filterNctbClassesForTeacher(books, NCTB_CLASSES);
   res.setHeader('Cache-Control', 'no-store');
   res.json({
     ok: true,
-    books: listNctbBooksPublic(),
-    classes: NCTB_CLASSES,
+    books,
+    classes,
     levelLabels: NCTB_LEVEL_LABELS,
   });
 });
 
 app.get('/api/teacher/nctb-books/:bookId/download', requireTeacherApi, async (req, res) => {
+  const { teacher, account } = req.teacherSession;
   const bookId = String(req.params.bookId || '').trim();
   const book = getNctbBookById(bookId);
   if (!book) {
     return res.status(404).json({ error: 'পাঠ্যবইটি তালিকায় পাওয়া যায়নি।' });
+  }
+  if (!isNctbBookAllowedForTeacher(teacher, account, book)) {
+    return res.status(403).json({
+      error: 'এই পাঠ্যবইটি আপনার নির্ধারিত শ্রেণি বা বিষয়ের অন্তর্ভুক্ত নয়।',
+    });
   }
 
   const abortCtrl = new AbortController();

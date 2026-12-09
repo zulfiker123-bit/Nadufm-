@@ -134,6 +134,11 @@
             const isExternal = /^https?:\/\//i.test(targetLink);
             const bnIdx = window.NadufmOffline ? window.NadufmOffline.bnNum(unreadOrder) : String(unreadOrder);
 
+            const dateHtml = item.date ? `<span>${escapeHtml(item.date)}</span>` : '';
+            const newHtml = isUnreadNew
+                ? `${dateHtml ? '<span aria-hidden="true">·</span>' : ''}<span class="notice-index-badge">${escapeHtml(bnIdx)}</span><span class="notice-new-label">নতুন</span>`
+                : (isNew ? `${dateHtml ? '<span aria-hidden="true">·</span>' : ''}<span class="notice-new-label">নতুন</span>` : '');
+
             const li = document.createElement('li');
             li.className = 'notice-item';
             li.innerHTML = `
@@ -141,10 +146,7 @@
                     <span class="notice-icon" aria-hidden="true">${iconHtml}</span>
                     <span class="notice-body">
                         <span class="notice-subject">${escapeHtml(item.subject)}</span>
-                        <span class="notice-meta">
-                            <span>${escapeHtml(item.date)}</span>
-                            ${isUnreadNew ? `<span aria-hidden="true">·</span><span class="notice-index-badge">${escapeHtml(bnIdx)}</span><span class="notice-new-label">নতুন</span>` : (isNew ? '<span aria-hidden="true">·</span><span class="notice-new-label">নতুন</span>' : '')}
-                        </span>
+                        ${(dateHtml || newHtml) ? `<span class="notice-meta">${dateHtml}${newHtml}</span>` : ''}
                     </span>
                     <span class="notice-chevron" aria-hidden="true">${noticeSvgMap.chevron}</span>
                 </a>`;
@@ -237,12 +239,14 @@
             } else {
                 listHtml = visibleItems.map(item => {
                     const pdfLink = item.pdfUrl || item.link;
+                    const dateStr = String(item.date || '').trim();
                     return `
                         <li class="notice-item">
                             <a href="${escapeHtml(pdfLink)}" target="_blank" rel="noopener noreferrer" class="notice-link">
                                 <span class="notice-icon is-ext-${escapeHtml(meta.key)}" aria-hidden="true">${noticeSvgMap['file-text']}</span>
                                 <span class="notice-body">
                                     <span class="notice-subject">${escapeHtml(item.subject)}</span>
+                                    ${dateStr ? `<span class="notice-meta"><span>${escapeHtml(dateStr)}</span></span>` : ''}
                                 </span>
                                 <span class="notice-pdf-badge">PDF ↗</span>
                             </a>
@@ -347,7 +351,7 @@
                 const hasCachedItems = snap.notices.external.sources.some(s => Array.isArray(s.items) && s.items.length > 0);
                 const serverHasItems = externalNoticeState && Array.isArray(externalNoticeState.sources)
                     && externalNoticeState.sources.some(s => Array.isArray(s.items) && s.items.length > 0);
-                if (hasCachedItems || !serverHasItems) {
+                if (!serverHasItems && hasCachedItems) {
                     externalNoticeState = snap.notices.external;
                     renderExternalNoticeSections();
                 }
@@ -376,7 +380,9 @@
 
         const hasAnyExternal = externalNoticeState && Array.isArray(externalNoticeState.sources)
             && externalNoticeState.sources.some(s => Array.isArray(s.items) && s.items.length > 0);
-        if (!hasAnyExternal && navigator.onLine !== false) {
+        const missingExternalDates = externalNoticeState && Array.isArray(externalNoticeState.sources)
+            && externalNoticeState.sources.some(s => Array.isArray(s.items) && s.items.length > 0 && s.items.every(it => !it.date));
+        if ((!hasAnyExternal || missingExternalDates) && navigator.onLine !== false) {
             triggerExternalNoticeRefresh();
         }
     });

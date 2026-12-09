@@ -1815,7 +1815,7 @@
                 <!-- 11B. NCTB MADRASAH BOARD TEXTBOOKS & OFFLINE LIBRARY -->
                 <section id="panel-nctb-books" class="tp-panel" hidden>
                     <div class="nctb-stats-strip">
-                        <div class="att-summary-cell"><span>NCTB মাদ্রাসা পাঠ্যবই</span><strong id="nctbStatTotal">১১১</strong></div>
+                        <div class="att-summary-cell"><span>নির্ধারিত NCTB পাঠ্যবই</span><strong id="nctbStatTotal">০</strong></div>
                         <div class="att-summary-cell"><span>অফলাইনে সংরক্ষিত</span><strong id="nctbStatOffline" style="color:#15803d;">০</strong></div>
                         <div class="att-summary-cell"><span>সংরক্ষিত মেমোরি</span><strong id="nctbStatStorage" style="color:#1d4ed8;">০ MB</strong></div>
                         <div class="att-summary-cell"><span>নেটওয়ার্ক অবস্থা</span><strong id="nctbConnState" style="font-size:1rem;">অনলাইন</strong></div>
@@ -1829,6 +1829,8 @@
                                 <button type="button" id="nctbClearAllBtn" class="btn btn-sm btn-red" onclick="clearAllNctbOfflineBooks()" hidden>সব অফলাইন কপি মুছুন</button>
                             </div>
                         </div>
+
+                        <p id="nctbScopeBanner" style="margin:0 0 12px; font-size:0.86rem; color:#475569; font-weight:600;"></p>
 
                         <div class="sub-tabs" id="nctbLevelTabs">
                             <button type="button" class="sub-tab active" data-level="all" onclick="setNctbLevelFilter('all')">সকল স্তর</button>
@@ -2619,8 +2621,11 @@
             var scActiveCount = (STATE.specialCareStudents || []).filter(function (x) { return x.status !== 'resolved'; }).length;
             var todayDay = getTodayBanglaWeekdayClient();
             var todayPersonalCount = (STATE.todayRoutines || []).filter(function (x) { return !x.day || x.day === todayDay; }).length;
-            var totalNctbCount = (STATE.nctbBooks || []).length;
-            var offlineNctbCount = Object.keys(STATE.nctbCachedMap || {}).length;
+            var nctbBooksList = Array.isArray(STATE.nctbBooks) ? STATE.nctbBooks : [];
+            var totalNctbCount = nctbBooksList.length;
+            var offlineNctbCount = nctbBooksList.filter(function (b) {
+                return Boolean((STATE.nctbCachedMap || {})[b.id]);
+            }).length;
 
             setFeatureMetaText('featMetaSpecialCare', bnNum(scActiveCount) + ' জন নিবিড় তত্ত্বাবধানে');
             setFeatureMetaText('featMetaTodayRoutine', bnNum(todayPersonalCount || (STATE.todayRoutines || []).length) + 'টি ক্লাস নির্ধারিত');
@@ -4205,9 +4210,12 @@
         function renderNctbBooks() {
             var books = Array.isArray(STATE.nctbBooks) ? STATE.nctbBooks : [];
             var cacheMap = STATE.nctbCachedMap || {};
-            var cachedIds = Object.keys(cacheMap);
-            var totalBytes = cachedIds.reduce(function (sum, k) {
-                return sum + (Number(cacheMap[k] && cacheMap[k].size) || 0);
+            var allCachedIds = Object.keys(cacheMap);
+            var allowedOfflineBooks = books.filter(function (b) {
+                return Boolean(cacheMap[b.id]);
+            });
+            var totalBytes = allowedOfflineBooks.reduce(function (sum, b) {
+                return sum + (Number(cacheMap[b.id] && cacheMap[b.id].size) || 0);
             }, 0);
 
             var statTotal = document.getElementById('nctbStatTotal');
@@ -4215,12 +4223,47 @@
             var statStorage = document.getElementById('nctbStatStorage');
             var clearAllBtn = document.getElementById('nctbClearAllBtn');
             if (statTotal) statTotal.textContent = bnNum(books.length);
-            if (statOffline) statOffline.textContent = bnNum(cachedIds.length);
+            if (statOffline) statOffline.textContent = bnNum(allowedOfflineBooks.length);
             if (statStorage) statStorage.textContent = formatNctbSize(totalBytes);
-            if (clearAllBtn) clearAllBtn.hidden = cachedIds.length === 0;
+            if (clearAllBtn) clearAllBtn.hidden = allCachedIds.length === 0;
             updateNctbNetworkStatusUi();
 
+            var scopeBanner = document.getElementById('nctbScopeBanner');
+            if (scopeBanner) {
+                var t = STATE.teacher || {};
+                if (t.hasAllMarksAccess) {
+                    scopeBanner.textContent = 'সকল শ্রেণি ও বিষয়ের অনুমোদন অনুযায়ী সম্পূর্ণ NCTB তালিকা প্রদর্শিত হচ্ছে।';
+                } else if (books.length > 0) {
+                    var subsLabel = Array.isArray(t.assignedSubjects) && t.assignedSubjects.length
+                        ? t.assignedSubjects.join(', ')
+                        : (t.subject || 'নির্ধারিত বিষয়');
+                    scopeBanner.textContent = 'শুধুমাত্র আপনার নির্ধারিত শ্রেণি ও বিষয় (' + subsLabel + ') অনুযায়ী পাঠ্যবই প্রদর্শিত হচ্ছে।';
+                } else {
+                    scopeBanner.textContent = 'আপনার প্রোফাইলে নির্ধারিত শ্রেণি ও বিষয়ের সাথে সামঞ্জস্যপূর্ণ NCTB পাঠ্যবই এখানে প্রদর্শিত হবে।';
+                }
+            }
+
+            var hasLevel = {
+                ebtedayi: books.some(function (b) { return b.level === 'ebtedayi'; }),
+                dakhil: books.some(function (b) { return b.level === 'dakhil'; }),
+                alim: books.some(function (b) { return b.level === 'alim'; }),
+            };
             var lvl = STATE.nctbLevelFilter || 'all';
+            if ((lvl === 'ebtedayi' || lvl === 'dakhil' || lvl === 'alim') && !hasLevel[lvl]) {
+                STATE.nctbLevelFilter = 'all';
+                lvl = 'all';
+                renderNctbClassOptions();
+            }
+            document.querySelectorAll('#nctbLevelTabs .sub-tab').forEach(function (btn) {
+                var tabLevel = btn.getAttribute('data-level');
+                if (tabLevel === 'ebtedayi' || tabLevel === 'dakhil' || tabLevel === 'alim') {
+                    btn.hidden = !hasLevel[tabLevel];
+                } else {
+                    btn.hidden = false;
+                }
+                btn.classList.toggle('active', tabLevel === lvl);
+            });
+
             var clsFilter = (document.getElementById('nctbClassFilter') && document.getElementById('nctbClassFilter').value) || '';
             var q = ((document.getElementById('nctbSearchBox') && document.getElementById('nctbSearchBox').value) || '').trim().toLowerCase();
 
@@ -4241,9 +4284,14 @@
             var grid = document.getElementById('nctbBooksGrid');
             if (!grid) return;
             if (!filtered.length) {
-                var emptyMsg = lvl === 'offline'
-                    ? 'এখনো কোনো NCTB বই অফলাইনে ডাউনলোড করা হয়নি। যেকোনো বইয়ের কার্ডে "অফলাইন ডাউনলোড" ক্লিক করলে অফলাইনেও পড়তে পারবেন।'
-                    : 'এই ফিল্টারে কোনো পাঠ্যবই পাওয়া যায়নি।';
+                var emptyMsg = '';
+                if (books.length === 0) {
+                    emptyMsg = 'আপনার প্রোফাইলে এখনো কোনো নির্ধারিত শ্রেণি বা বিষয়ের NCTB পাঠ্যবই পাওয়া যায়নি। অ্যাডমিন প্যানেল থেকে বিষয় নির্ধারণ করলে সংশ্লিষ্ট বইগুলো এখানে ডাউনলোড ও পড়তে পারবেন।';
+                } else if (lvl === 'offline') {
+                    emptyMsg = 'আপনার নির্ধারিত কোনো NCTB বই এখনো অফলাইনে ডাউনলোড করা হয়নি। যেকোনো বইয়ের কার্ডে "অফলাইন ডাউনলোড" ক্লিক করলে অফলাইনেও পড়তে পারবেন।';
+                } else {
+                    emptyMsg = 'এই ফিল্টারে কোনো পাঠ্যবই পাওয়া যায়নি।';
+                }
                 grid.innerHTML = '<p style="color:#64748b; grid-column:1 / -1; padding:14px 4px;">' + esc(emptyMsg) + '</p>';
                 return;
             }

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-08T13:30:33.082Z",
+  "updatedAt": "2026-12-09T01:56:34.828Z",
   "sources": {
     "dme": {
       "key": "dme",
@@ -8,14 +8,15 @@
       "boardUrl": "https://dme.gov.bd/site/view/notices",
       "tone": "emerald",
       "status": "ok",
-      "lastFetchedAt": "2026-12-08T13:30:33.082Z",
-      "lastSuccessAt": "2026-12-08T13:30:33.082Z",
+      "lastFetchedAt": "2026-12-09T01:56:34.828Z",
+      "lastSuccessAt": "2026-12-09T01:56:34.828Z",
       "errorMessage": "",
       "items": [
         {
           "id": "dme_1",
           "sourceKey": "dme",
           "subject": "এমপিওভুক্ত বেসরকারি মাদ্রাসাসমূহের অবকাঠামোগত তথ্য প্রেরণ সংক্রান্ত",
+          "date": "০৮-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/fba0c325-fadb-403d-8316-01667560f457.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/fba0c325-fadb-403d-8316-01667560f457.pdf"
         },
@@ -23,6 +24,7 @@
           "id": "dme_2",
           "sourceKey": "dme",
           "subject": "ভোলা জেলার বোরহানউদ্দিন উপজেলাধীন টবগী রাস্তার মাথা শরীফিয়া দাখিল মাদ্রাসার সুপার জনাব মোঃ নিজামউদ্দিনের নিয়োগ সংক্রান্ত অভিযোগের বিষয়ে শুনানি গ্রহণ প্রসঙ্গে।",
+          "date": "০৮-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/066d554a-b2a0-4841-a04d-9ff2afcdab11.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/066d554a-b2a0-4841-a04d-9ff2afcdab11.pdf"
         },
@@ -30,6 +32,7 @@
           "id": "dme_3",
           "sourceKey": "dme",
           "subject": "নোয়াখালী জেলার সোনাইমুড়ী উপজেলাধীন কাশিপুর মোহাম্মাদীয়া ফাজিল মাদ্রাসার ইংরেজি বিষয়ের সহকারী অধ্যাপক জনাব মোঃ হোসেন মিয়া (ইনডেক্স: C2012176) এর বিরুদ্ধে ভিন্ন নাম ও পরিচয়ে তিনটি মাদ্রাসায় এমপিওভুক্তির অভিযোগ প্রসঙ্গে।",
+          "date": "০৭-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/863df6d7-278f-4c41-b49e-18680a248872.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/863df6d7-278f-4c41-b49e-18680a248872.pdf"
         },
@@ -37,6 +40,7 @@
           "id": "dme_4",
           "sourceKey": "dme",
           "subject": "নতুন সৃজিত আঞ্চলিক কার্যালয়ে কর্মকর্তা পদায়ন ও দায়িত্ব প্রদান সংক্রান্ত",
+          "date": "০৭-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/8e859c0e-21e6-4c00-9ebf-6b403760569f.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/8e859c0e-21e6-4c00-9ebf-6b403760569f.pdf"
         },
@@ -44,6 +48,7 @@
           "id": "dme_5",
           "sourceKey": "dme",
           "subject": "পটুয়াখালী জেলার দশমিনা উপজেলাধীন রামবল্লভ দাখিল মাদ্রাসার সুপারিনটেনডেন্ট পদে নিয়োগ সংক্রান্ত অভিযোগের শুনানী প্রসঙ্গে।",
+          "date": "০৭-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/25af3c9e-1bf9-47ad-8cf5-2a3c83394472.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/25af3c9e-1bf9-47ad-8cf5-2a3c83394472.pdf"
         },
@@ -51,6 +56,7 @@
           "id": "dme_6",
           "sourceKey": "dme",
           "subject": "এমপিও ছাড় সংক্রান্ত: নভেম্বর/২০২৬ মাসের বেতন-ভাতাদির সরকারি অংশ প্রদান প্রসঙ্গে",
+          "date": "০৬-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/5a93cbbb-0243-4fca-87d1-6246be17af17.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/5a93cbbb-0243-4fca-87d1-6246be17af17.pdf"
         },
@@ -58,6 +64,7 @@
           "id": "dme_7",
           "sourceKey": "dme",
           "subject": "রংপুর জেলার পীরগঞ্জ উপজেলাধীন কুতুবপুর সদরা আমিনিয়া সিনিয়র আলিম মাদ্রাসার অধ্যক্ষের বিরুদ্ধে প্রাপ্ত অভিযোগের সরজমিনে তদন্ত সংক্রান্ত",
+          "date": "০৩-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/bc333724-c5e3-4a47-b198-6a8f6844c72e.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/bc333724-c5e3-4a47-b198-6a8f6844c72e.pdf"
         },
@@ -65,6 +72,7 @@
           "id": "dme_8",
           "sourceKey": "dme",
           "subject": "স্নাতক (পাস) ও ফাজিল পর্যায়ের শিক্ষার্থীদের উপবৃত্তির আবেদন এন্ট্রির বিজ্ঞপ্তি ২০২৬",
+          "date": "০২-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/390d9542-fa8e-4c1a-b059-fb2479a68c34.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/390d9542-fa8e-4c1a-b059-fb2479a68c34.pdf"
         },
@@ -72,6 +80,7 @@
           "id": "dme_9",
           "sourceKey": "dme",
           "subject": "পিরোজপুর জেলার ইন্দুরকানী উপজেলাধীন টগড়া দারুল ইসলামিয়া কামিল মাদ্রাসার অধ্যক্ষকে প্রশাসনিক কাজে বাধা প্রদান ও বেতন ভাতা প্রদান না করা প্রসঙ্গে।",
+          "date": "০১-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/978630a9-49c4-4ac1-9b90-2dd387d3540d.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/978630a9-49c4-4ac1-9b90-2dd387d3540d.pdf"
         },
@@ -79,6 +88,7 @@
           "id": "dme_10",
           "sourceKey": "dme",
           "subject": "পিরোজপুর জেলার মঠবাড়িয়া উপজেলার তুষখালী নেছারিয়া সিদ্দিকিয়া (এন এস) দাখিল মাদ্রাসায় কর্মরত ভারপ্রাপ্ত সুপারের বিরুদ্ধে অভিযোগ বিষয়ে শুনানী প্রসঙ্গে।",
+          "date": "০১-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/64605667-b524-4197-b874-674ddffa0d31.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dme/2026/11/64605667-b524-4197-b874-674ddffa0d31.pdf"
         }
@@ -91,14 +101,15 @@
       "boardUrl": "https://bmeb.gov.bd/site/view/notices",
       "tone": "blue",
       "status": "ok",
-      "lastFetchedAt": "2026-12-08T13:30:33.082Z",
-      "lastSuccessAt": "2026-12-08T13:30:33.082Z",
+      "lastFetchedAt": "2026-12-09T01:56:34.828Z",
+      "lastSuccessAt": "2026-12-09T01:56:34.828Z",
       "errorMessage": "",
       "items": [
         {
           "id": "bmeb_1",
           "sourceKey": "bmeb",
           "subject": "২০২৬ সালের ইবতেদায়ী ৫ম ও দাখিল ৮ম শ্রেণীর বৃত্তি পরীক্ষা কেন্দ্রের চুড়ান্ত তালিকা",
+          "date": "০৭-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/52e204cc-d7fc-4f74-b0fb-315be9936ed3.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/52e204cc-d7fc-4f74-b0fb-315be9936ed3.pdf"
         },
@@ -106,6 +117,7 @@
           "id": "bmeb_2",
           "sourceKey": "bmeb",
           "subject": "বৃত্তি পরীক্ষা ২০২৬ এর কন্ট্রোলরুমের দায়িত্বপ্রাপ্ত কর্মকর্তাগণের তালিকা",
+          "date": "০৭-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/4fff8189-9898-4c54-b1b0-3bd9e850f888.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/4fff8189-9898-4c54-b1b0-3bd9e850f888.pdf"
         },
@@ -113,6 +125,7 @@
           "id": "bmeb_3",
           "sourceKey": "bmeb",
           "subject": "মাদ্রাসায় কালেমা তাইয়্যেবা সংরক্ষণ ও প্রদর্শন প্রসঙ্গে",
+          "date": "০৭-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/445fc23d-9faa-45c0-9703-fa347c1b3931.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/445fc23d-9faa-45c0-9703-fa347c1b3931.pdf"
         },
@@ -120,6 +133,7 @@
           "id": "bmeb_4",
           "sourceKey": "bmeb",
           "subject": "প্রোগ্রামার জনাব শেখ মোঃ জাহাঙ্গীর আলম এর পাসপোর্ট করার দাপ্তরিক অনুমতিপত্র এবং এনওসি",
+          "date": "০৭-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/7da8b94c-1543-47e7-a892-c77744b23cb9.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/7da8b94c-1543-47e7-a892-c77744b23cb9.pdf"
         },
@@ -127,6 +141,7 @@
           "id": "bmeb_5",
           "sourceKey": "bmeb",
           "subject": "৬ষ্ঠ,৭ম ও ৮ম শ্রেণির ছাড়পত্রের অনুমতি_462",
+          "date": "০৭-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/98bd5478-4ec1-4888-97ce-3564376fce6d.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/98bd5478-4ec1-4888-97ce-3564376fce6d.pdf"
         },
@@ -134,6 +149,7 @@
           "id": "bmeb_6",
           "sourceKey": "bmeb",
           "subject": "মাদ্রাসা পরিদর্শনকালে শিক্ষার্থীদের সন্তোষজনক উপস্থিতি প্রসঙ্গে",
+          "date": "০৭-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/e36f3a8f-7859-4150-8bdb-60a8e3f0f567.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/e36f3a8f-7859-4150-8bdb-60a8e3f0f567.pdf"
         },
@@ -141,6 +157,7 @@
           "id": "bmeb_7",
           "sourceKey": "bmeb",
           "subject": "২০২৬ সালের ইবতেদায়ী ৫ম ও দাখিল ৮ম শ্রেণির বৃত্তি পরীক্ষা কেন্দ্র গোপালগঞ্জ জেলা থেকে পার্শ্ববর্তী জেলায় স্থানান্তর প্রসংগে",
+          "date": "০৫-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/b8c43b46-b9a0-48f1-9f77-c172e6e70345.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/b8c43b46-b9a0-48f1-9f77-c172e6e70345.pdf"
         },
@@ -148,6 +165,7 @@
           "id": "bmeb_8",
           "sourceKey": "bmeb",
           "subject": "০৫/১২/২০২৬ তারিখ সকাল ১১:০০টায় বৃত্তি পরীক্ষা ২০২৬ এর কেন্দ্র সচিবগণের সাথে জুম মিটিং অনুষ্ঠান বিষয়ক বিজ্ঞপ্তি।",
+          "date": "০২-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/5b6d0942-1719-417d-8b51-05f99979221e.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/5b6d0942-1719-417d-8b51-05f99979221e.pdf"
         },
@@ -155,6 +173,7 @@
           "id": "bmeb_9",
           "sourceKey": "bmeb",
           "subject": "২০২৬ সালের বৃত্তি পরীক্ষার প্রবেশপত্র, ডিআর শীট এবং পরিসংখ্যান ডাউনলোড সংক্রান্ত বিজ্ঞপ্তি।",
+          "date": "০২-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/41645ef8-cc31-4252-9765-d32227ab96b7.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/41645ef8-cc31-4252-9765-d32227ab96b7.pdf"
         },
@@ -162,6 +181,7 @@
           "id": "bmeb_10",
           "sourceKey": "bmeb",
           "subject": "আলিম (সাপ্লিমেন্টারি) পরীক্ষা-২০২৬ এর কন্ট্রোল রুমের দায়িত্বপ্রাপ্ত কর্মকর্তাগণের মোবাইল নম্বর",
+          "date": "০১-১২-২০২৬",
           "pdfUrl": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/9b93cbdf-ccc3-42d9-9324-8194a58e20e0.pdf",
           "link": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bmeb/2026/11/9b93cbdf-ccc3-42d9-9324-8194a58e20e0.pdf"
         }
@@ -174,14 +194,15 @@
       "boardUrl": "http://iau.edu.bd/allnotice/exam-related/",
       "tone": "violet",
       "status": "ok",
-      "lastFetchedAt": "2026-12-08T13:30:33.082Z",
-      "lastSuccessAt": "2026-12-08T13:30:33.082Z",
+      "lastFetchedAt": "2026-12-09T01:56:34.828Z",
+      "lastSuccessAt": "2026-12-09T01:56:34.828Z",
       "errorMessage": "",
       "items": [
         {
           "id": "iau_1",
           "sourceKey": "iau",
           "subject": "ইসলামি আরবি বিশ্ববিদ্যালয় ০৮ (আট) টি প্রশাসনিক বিভাগীয় শহরে \"ইন্টারন্যাশনাল ল্যাঙ্গুয়েজ সেন্টার” (আঞ্চলিক কেন্দ্র) এর জন্য প্রভাষক ও ইন্সট্রাকটর এবং কর্মচারী পদে নিয়োগ বিজ্ঞপ্তি (নতুন)",
+          "date": "০৩-১২-২০২৬",
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/12/cir1346.pdf",
           "link": "http://iau.edu.bd/wp-content/uploads/2026/12/cir1346.pdf"
         },
@@ -189,6 +210,7 @@
           "id": "iau_2",
           "sourceKey": "iau",
           "subject": "ইসলামি আরবি বিশ্ববিদ্যালয়ের সম্মানিত শিক্ষক, কর্মকর্তা, কর্মচারী এবং বিশ্ববিদ্যালয়ের অধীনে পরিচালিত ফাজিল ও কামিল মাদরাসার সংশ্লিষ্ট সকলের অবগতির জন্য জনপ্রশাসন মন্ত্রণালয়ের প্রজ্ঞাপন অনুযায়ী ০১ ডিসেম্বর ২০২৬ খ্রি. হতে নতুন অফিস সময়সূচি নির্ধারণ প্রসঙ্গে",
+          "date": "০১-১২-২০২৬",
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/12/ord509.pdf",
           "link": "http://iau.edu.bd/wp-content/uploads/2026/12/ord509.pdf"
         },
@@ -196,6 +218,7 @@
           "id": "iau_3",
           "sourceKey": "iau",
           "subject": "ইসলামি আরবি বিশ্ববিদ্যালয়ের অধিভুক্ত ও প্রাথমিক পাঠদান অনুমতিপ্রাপ্ত মাদরাসাসমূহের জন্য জেলা ও বিভাগীয় পর্যায়ে \"বিশ্ব আরবি ভাষা দিবস-২০২৬\" প্রতিযোগিতা উদযাপন সংক্রান্ত",
+          "date": "২৫-১১-২০২৬",
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/reg13708.pdf",
           "link": "http://iau.edu.bd/wp-content/uploads/2026/11/reg13708.pdf"
         },
@@ -203,6 +226,7 @@
           "id": "iau_4",
           "sourceKey": "iau",
           "subject": "কামিল মাস্টার্স (১ বছর মেয়াদী) পরীক্ষা-২০২৫ এর উত্তরপত্র মূল্যায়নের জন্য পরীক্ষক আবেদন সংক্রান্ত",
+          "date": "২৪-১১-২০২৬",
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/exm935.pdf",
           "link": "http://iau.edu.bd/wp-content/uploads/2026/11/exm935.pdf"
         },
@@ -210,6 +234,7 @@
           "id": "iau_5",
           "sourceKey": "iau",
           "subject": "ফাজিল (পাস) পরীক্ষা-২০২৫ এর পরীক্ষার্থীদের তথ্য ও আনুষঙ্গিক মালামাল জমাদান প্রসঙ্গে (সংশোধিত বিজ্ঞপ্তি)",
+          "date": "২৩-১১-২০২৬",
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/exm933.pdf",
           "link": "http://iau.edu.bd/wp-content/uploads/2026/11/exm933.pdf"
         },
@@ -217,6 +242,7 @@
           "id": "iau_6",
           "sourceKey": "iau",
           "subject": "কামিল মাস্টার্স (০১ বছর মেয়াদী) পরীক্ষা-২০২৫ এর অলিখিত উত্তরপত্র বিতরণ প্রসঙ্গে",
+          "date": "২৩-১১-২০২৬",
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/exm931.pdf",
           "link": "http://iau.edu.bd/wp-content/uploads/2026/11/exm931.pdf"
         },
@@ -224,6 +250,7 @@
           "id": "iau_7",
           "sourceKey": "iau",
           "subject": "কামিল (স্নাতকোত্তর) ০২ বছর মেয়াদী ১ম ও ২য় পর্ব এবং কামিল মাস্টার্স ০১ বছর মেয়াদী পরীক্ষা-২০২৫ এর সময়সূচি",
+          "date": "১৯-১১-২০২৬",
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/exm925.pdf",
           "link": "http://iau.edu.bd/wp-content/uploads/2026/11/exm925.pdf"
         },
@@ -231,6 +258,7 @@
           "id": "iau_8",
           "sourceKey": "iau",
           "subject": "ইসলামি আরবি বিশ্ববিদ্যালয় থেকে প্রকাশিতব্য ২০২৭ সালের ডায়েরিতে বিশ্ববিদ্যালয়ের অধিভুক্ত মাদরাসার নাম, ই-মেইল ও মোবাইল/টেলিফোন নম্বর সংশোধন প্রসঙ্গে",
+          "date": "১৯-১১-২০২৬",
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/prs575.pdf",
           "link": "http://iau.edu.bd/wp-content/uploads/2026/11/prs575.pdf"
         },
@@ -238,6 +266,7 @@
           "id": "iau_9",
           "sourceKey": "iau",
           "subject": "কামিল (স্নাতকোত্তর) ১ম ও ২য় পর্ব পরীক্ষা-২০২৫ এর অলিখিত উত্তরপত্র বিতরণ প্রসঙ্গ",
+          "date": "১৮-১১-২০২৬",
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/exm922.pdf",
           "link": "http://iau.edu.bd/wp-content/uploads/2026/11/exm922.pdf"
         },
@@ -245,6 +274,7 @@
           "id": "iau_10",
           "sourceKey": "iau",
           "subject": "ফাজিল (পাস) পরীক্ষা-২০২৫ এর পরীক্ষার্থীদের তথ্য ও আনুষঙ্গিক মালামাল জমাদান প্রসঙ্গে",
+          "date": "১৮-১১-২০২৬",
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/exm921.pdf",
           "link": "http://iau.edu.bd/wp-content/uploads/2026/11/exm921.pdf"
         },
@@ -252,6 +282,7 @@
           "id": "iau_11",
           "sourceKey": "iau",
           "subject": "কামিল মাস্টার্স (১ বছর মেয়াদী) পরীক্ষা-২০২৫ এর পরীক্ষার্থীদের ফরম পূরণ সংক্রান্ত বিজ্ঞপ্তি",
+          "date": "১২-১১-২০২৬",
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/exm914.pdf",
           "link": "http://iau.edu.bd/wp-content/uploads/2026/11/exm914.pdf"
         },
@@ -259,6 +290,7 @@
           "id": "iau_12",
           "sourceKey": "iau",
           "subject": "ইসলামি আরবি বিশ্ববিদ্যালয়ের অধিভুক্ত ফাজিল ও কামিল মাদরাসা সমূহে আগামী ৭ই নভেম্বর ২০২৬ তারিখ জাতীয় বিপ্লব ও সংহতি দিবস উদযাপন উপলক্ষে বিশেষ আলোচনা সভা ও রচনা প্রতিযোগিতার আয়োজন করা প্রসঙ্গে",
+          "date": "০৫-১১-২০২৬",
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/reg488.pdf",
           "link": "http://iau.edu.bd/wp-content/uploads/2026/11/reg488.pdf"
         },
@@ -266,6 +298,7 @@
           "id": "iau_13",
           "sourceKey": "iau",
           "subject": "ইসলামি আরবি বিশ্ববিদ্যালয়ের অধীন পরিচালিত ফাজিল ও কামিল স্তরের মাদরাসায় নজরুল বর্ষ পালন উপলক্ষে জাতীয় কবি কাজী নজরুল ইসলামের আদর্শ, চেতনা ও সৃষ্টিকে জাতির কর্ম ও মননে সমুন্নত রাখার প্রয়াসে বিভাগীয় পরিচালনা কমিটি",
+          "date": "০৫-১১-২০২৬",
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/ord13659.pdf",
           "link": "http://iau.edu.bd/wp-content/uploads/2026/11/ord13659.pdf"
         },
@@ -273,6 +306,7 @@
           "id": "iau_14",
           "sourceKey": "iau",
           "subject": "ইসলামি আরবি বিশ্ববিদ্যালয়ের অধীন পরিচালিত ফাজিল ও কামিল স্তরের মাদরাসায় নজরুল বর্ষ পালন উপলক্ষে জাতীয় কবি কাজী নজরুল ইসলামের আদর্শ, চেতনা ও সৃষ্টিকে জাতির কর্ম ও মননে সমুন্নত রাখার প্রয়াসে বিভাগীয় পর্যায়ে প্রতিযোগিতার সমন্বয়কগণের তালিকা ও ভেন্যু প্রসঙ্গে",
+          "date": "০৪-১১-২০২৬",
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/reg13653.pdf",
           "link": "http://iau.edu.bd/wp-content/uploads/2026/11/reg13653.pdf"
         },
@@ -280,6 +314,7 @@
           "id": "iau_15",
           "sourceKey": "iau",
           "subject": "\"দক্ষতা ভিত্তিক মাদরাসা শিক্ষা ও কর্মসংস্থান: আগামীর বাংলদেশ বিনির্মাণে সরকারের ভাবনা\" শীর্ষক সেমিনার-২০২৬ এ অংশগ্রহণ সংক্রান্ত (রংপুর বিভাগ)",
+          "date": "০২-১১-২০২৬",
           "pdfUrl": "http://iau.edu.bd/wp-content/uploads/2026/11/kml423-1.pdf",
           "link": "http://iau.edu.bd/wp-content/uploads/2026/11/kml423-1.pdf"
         }
