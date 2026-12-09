@@ -2475,26 +2475,8 @@
                     <select id="examNameSelect" onchange="onExamNameSelectChange()"></select>
                     <input type="text" id="examNameInput" class="is-hidden" style="margin-top:6px;" placeholder="যেমন: অর্ধ-বার্ষিক পরীক্ষা" oninput="onCustomExamMetaInput()">
                 </div>
-                <div class="field">
-                    <label for="examPassPercent">পাস নম্বর (%)</label>
-                    <input type="number" id="examPassPercent" min="10" max="80" value="33" oninput="updatePromoConfig()">
-                </div>
-                <div class="field">
-                    <label for="examMaxPromoteFail">অটো-প্রমোশন সীমা</label>
-                    <select id="examMaxPromoteFail" onchange="updatePromoConfig()">
-                        <option value="0">প্রমোশন বন্ধ (ফেল অকৃতকার্য)</option>
-                        <option value="1">সর্বোচ্চ ১ বিষয়ে ফেল প্রমোট</option>
-                        <option value="2">সর্বোচ্চ ২ বিষয়ে ফেল প্রমোট</option>
-                        <option value="3">সর্বোচ্চ ৩ বিষয়ে ফেল প্রমোট</option>
-                        <option value="99">সকল ফেল প্রমোট</option>
-                    </select>
-                </div>
 
                 <div class="exam-context-actions">
-                    <div class="btn-group">
-                        <button type="button" class="btn btn-amber btn-sm" onclick="openPromotionModal('results')" title="উত্তীর্ণ শিক্ষার্থীদের পরবর্তী শ্রেণিতে প্রমোশন ও নতুন রোল দিন"><i class="fas fa-graduation-cap" aria-hidden="true"></i> পরবর্তী শ্রেণিতে প্রমোশন</button>
-                        <button type="button" class="btn btn-outline btn-sm" onclick="importAllClassesStudentsToSheets()" title="১ম ট্যাবের শিক্ষার্থী তালিকা থেকে সব শ্রেণির রেজাল্ট শিটে রোল ও নাম আনুন"><i class="fas fa-users" aria-hidden="true"></i> সব শ্রেণিতে শিক্ষার্থী সিঙ্ক</button>
-                    </div>
                     <div class="btn-group" id="examGroupPublishControls"></div>
                 </div>
             </div>
@@ -4862,9 +4844,12 @@
             }
         }
 
-        document.getElementById('examPassPercent').value = active?.passPercent || 33;
-        document.getElementById('examMaxPromoteFail').value = String(active?.maxPromoteFail ?? 0);
-        document.getElementById('examPromoLabel').value = active?.promotionLabel || 'বিশেষ বিবেচনায় প্রমোটেড';
+        const passEl = document.getElementById('examPassPercent');
+        if (passEl) passEl.value = active?.passPercent || 33;
+        const maxPromoEl = document.getElementById('examMaxPromoteFail');
+        if (maxPromoEl) maxPromoEl.value = String(active?.maxPromoteFail ?? 0);
+        const promoLabelEl = document.getElementById('examPromoLabel');
+        if (promoLabelEl) promoLabelEl.value = active?.promotionLabel || 'বিশেষ বিবেচনায় প্রমোটেড';
     }
 
     function onExamClassSelectChange() {
@@ -4960,9 +4945,12 @@
 
     function updatePromoConfig() {
         const exam = getActiveExam();
-        exam.passPercent = Number(document.getElementById('examPassPercent').value) || 33;
-        exam.maxPromoteFail = Number(document.getElementById('examMaxPromoteFail').value) || 0;
-        exam.promotionLabel = document.getElementById('examPromoLabel').value || 'বিশেষ বিবেচনায় প্রমোটেড';
+        const passEl = document.getElementById('examPassPercent');
+        const maxPromoEl = document.getElementById('examMaxPromoteFail');
+        const promoLabelEl = document.getElementById('examPromoLabel');
+        if (passEl) exam.passPercent = Number(passEl.value) || 33;
+        if (maxPromoEl) exam.maxPromoteFail = Number(maxPromoEl.value) || 0;
+        if (promoLabelEl) exam.promotionLabel = promoLabelEl.value || 'বিশেষ বিবেচনায় প্রমোটেড';
         markDirty('results', true);
         renderClassResultUploadGrid();
         renderResultsTableAndStats();
