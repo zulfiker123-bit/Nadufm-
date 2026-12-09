@@ -2549,33 +2549,6 @@
                     </div>
                 </div>
             </details>
-
-            <details class="adv-details">
-                <summary><i class="fas fa-cog" aria-hidden="true"></i> বিষয়সমূহ, পূর্ণমান, প্রমোশন মন্তব্য ও ফিল্ড ম্যাপিং (<span id="advConfigClassLabel"></span>)</summary>
-                <div class="grid-2" style="margin-bottom: 12px;">
-                    <div class="field">
-                        <label>প্রমোশন মন্তব্য</label>
-                        <input type="text" id="examPromoLabel" value="বিশেষ বিবেচনায় প্রমোটেড" oninput="updatePromoConfig()">
-                    </div>
-                    <div class="btn-group" style="align-items:flex-end;">
-                        <button type="button" class="btn btn-amber btn-sm" onclick="bulkPromoteFailed(true)"><i class="fas fa-check-double" aria-hidden="true"></i> সকল ফেলকৃত প্রমোট করুন</button>
-                        <button type="button" class="btn btn-outline btn-sm" onclick="bulkPromoteFailed(null)"><i class="fas fa-undo" aria-hidden="true"></i> প্রমোশন রিসেট</button>
-                    </div>
-                </div>
-                <div style="font-weight:700; font-size:0.84rem; color:var(--brand); margin-bottom:8px;">বিষয়সমূহের নাম ও পূর্ণমান:</div>
-                <div class="subject-marks-grid" id="resultsSubjectsGrid"></div>
-                <div class="quick-entry-subadd" style="margin:8px 0 14px;">
-                    <select id="advNewSubName" onchange="onCurriculumSubjectSelectPick(this, 'advNewSubFm', 'advNewSubOpt')" style="min-width:200px;" aria-label="শ্রেণির নির্ধারিত বিষয় নির্বাচন"></select>
-                    <input type="number" id="advNewSubFm" value="100" min="5" max="500" style="width:92px;" title="পাঠ্যক্রম নির্ধারিত পূর্ণমান" aria-label="নতুন বিষয়ের পূর্ণমান" readonly>
-                    <label style="display:inline-flex; align-items:center; gap:4px; font-size:0.8rem; color:#475569; cursor:pointer; white-space:nowrap;">
-                        <input type="checkbox" id="advNewSubOpt"> ৪র্থ বিষয়
-                    </label>
-                    <button type="button" class="btn btn-outline btn-sm" onclick="addSubjectColumnFromInputs('advNewSubName','advNewSubFm','advNewSubOpt')"><i class="fas fa-plus" aria-hidden="true"></i> বিষয় যোগ করুন</button>
-                    <button type="button" class="btn btn-blue btn-sm" onclick="syncActiveSheetFromCurriculum()" title="বিষয় ও শ্রেণি ব্যবস্থাপনা অনুযায়ী এই শ্রেণির বিষয় ও পূর্ণমান সিঙ্ক করুন"><i class="fas fa-sync-alt" aria-hidden="true"></i> পাঠ্যক্রম থেকে বিষয় সেট করুন</button>
-                </div>
-                <div style="font-weight:700; font-size:0.84rem; color:var(--brand); margin:8px 0;">কলাম ফিল্ড ম্যাপিং:</div>
-                <div class="grid-4" id="resultsMappingGrid"></div>
-            </details>
         </div>
 
         <div id="activeExamPublishBanner" class="active-publish-bar is-draft is-hidden"></div>
