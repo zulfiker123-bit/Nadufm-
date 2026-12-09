@@ -2455,12 +2455,6 @@
                 </div>
                 <div class="btn-group">
                     <span id="resultsDirtyNote" class="dirty-note"><i class="fas fa-circle" style="font-size:0.5rem;" aria-hidden="true"></i> অসংরক্ষিত পরিবর্তন</span>
-                    <button type="button" class="btn btn-outline btn-sm" onclick="exportComputedResultsExcel()" title="বর্তমান শ্রেণির সম্পূর্ণ রেজাল্ট Excel ডাউনলোড"><i class="fas fa-file-excel" aria-hidden="true"></i> শ্রেণির Excel</button>
-                    <button type="button" class="btn btn-outline btn-sm" onclick="exportAllClassesResultsExcel()" title="সকল শ্রেণির কমপ্লিট রেজাল্ট একসাথে ডাউনলোড"><i class="fas fa-file-export" aria-hidden="true"></i> সব শ্রেণির কমপ্লিট রেজাল্ট</button>
-                    <button type="button" class="btn btn-outline btn-sm" onclick="openCompleteTabulationInStudio()" title="সম্পূর্ণ ট্যাবুলেশন শিট প্রিন্ট ও PDF"><i class="fas fa-clipboard-list" aria-hidden="true"></i> ট্যাবুলেশন (A4)</button>
-                    <button type="button" class="btn btn-blue btn-sm" onclick="openBatchMarksheets()"><i class="fas fa-print" aria-hidden="true"></i> সব মার্কশিট (A4)</button>
-                    <button type="button" class="btn btn-amber btn-sm" onclick="openBackupModal()"><i class="fas fa-database" aria-hidden="true"></i> ব্যাকআপ ও রিস্টোর</button>
-                    <button type="button" id="resultsSaveBtnTop" class="btn btn-primary btn-sm" onclick="saveResultsSheet()"><i class="fas fa-save" aria-hidden="true"></i> ফলাফল সংরক্ষণ</button>
                 </div>
             </div>
 
@@ -2564,31 +2558,18 @@
 
         <!-- Result, Merit List & Marksheet Spreadsheet Card -->
         <div class="card">
-            <div class="card-head">
-                <div class="btn-group">
-                    <select id="resultsTableClassSelect" class="toolbar-class-select" aria-label="শ্রেণি নির্বাচন" onchange="selectClassResult(this.value)"></select>
-                    <div class="seg-group" role="tablist" aria-label="ফলাফল দেখার ধরন">
-                        <button type="button" class="seg-btn active" id="btnViewEditor" onclick="setResultSubView('editor')">রেজাল্ট শিট</button>
-                        <button type="button" class="seg-btn" id="btnViewQuick" onclick="setResultSubView('quick')">দ্রুত নম্বর এন্ট্রি</button>
-                        <button type="button" class="seg-btn" id="btnViewMerit" onclick="setResultSubView('merit')">মেধা তালিকা</button>
-                        <button type="button" class="seg-btn" id="btnViewMarksheet" onclick="setResultSubView('marksheet')">মার্কশিট</button>
-                    </div>
-                    <div class="seg-group" role="tablist" aria-label="ফলাফল স্ট্যাটাস ফিল্টার">
-                        <button type="button" class="seg-btn active" data-res-status="all" onclick="setResultStatusFilter('all')">সকল</button>
-                        <button type="button" class="seg-btn" data-res-status="Passed" onclick="setResultStatusFilter('Passed')">উত্তীর্ণ</button>
-                        <button type="button" class="seg-btn" data-res-status="Promoted" onclick="setResultStatusFilter('Promoted')">প্রমোটেড</button>
-                        <button type="button" class="seg-btn" data-res-status="Failed" onclick="setResultStatusFilter('Failed')">অকৃতকার্য</button>
-                    </div>
-                </div>
-                <div class="btn-group">
-                    <input type="search" id="resultsSearchInput" class="search-toolbar-input" placeholder="নাম বা রোল খুঁজুন..." oninput="renderResultsTable()" style="min-width:160px;">
-                    <button type="button" class="btn btn-outline btn-sm" onclick="importStudentsToResultSheet()" title="শিক্ষার্থী তালিকা থেকে এই শ্রেণির রোল ও নাম নিয়ে আসুন"><i class="fas fa-user-plus" aria-hidden="true"></i> শিক্ষার্থী আনুন</button>
-                    <button type="button" class="btn btn-outline btn-sm" onclick="addMultipleResultRows(5)" title="খালি ৫টি সারি যোগ করুন"><i class="fas fa-list-ol" aria-hidden="true"></i> +৫ সারি</button>
-                    <button type="button" class="btn btn-outline btn-sm" onclick="addResultRow()"><i class="fas fa-plus" aria-hidden="true"></i> +১ সারি</button>
-                    <button type="button" id="resultsSaveBtnBottom" class="btn btn-primary btn-sm" onclick="saveResultsSheet()"><i class="fas fa-save" aria-hidden="true"></i> সংরক্ষণ করুন</button>
-                </div>
-            </div>
             <div id="resultsTableContainer"></div>
+        </div>
+
+        <div class="card">
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline btn-sm" onclick="exportComputedResultsExcel()" title="বর্তমান শ্রেণির সম্পূর্ণ রেজাল্ট Excel ডাউনলোড"><i class="fas fa-file-excel" aria-hidden="true"></i> শ্রেণির Excel</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="exportAllClassesResultsExcel()" title="সকল শ্রেণির কমপ্লিট রেজাল্ট একসাথে ডাউনলোড"><i class="fas fa-file-export" aria-hidden="true"></i> সব শ্রেণির কমপ্লিট রেজাল্ট</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="openCompleteTabulationInStudio()" title="সম্পূর্ণ ট্যাবুলেশন শিট প্রিন্ট ও PDF"><i class="fas fa-clipboard-list" aria-hidden="true"></i> ট্যাবুলেশন (A4)</button>
+                <button type="button" class="btn btn-blue btn-sm" onclick="openBatchMarksheets()"><i class="fas fa-print" aria-hidden="true"></i> সব মার্কশিট (A4)</button>
+                <button type="button" class="btn btn-amber btn-sm" onclick="openBackupModal()"><i class="fas fa-database" aria-hidden="true"></i> ব্যাকআপ ও রিস্টোর</button>
+                <button type="button" id="resultsSaveBtnTop" class="btn btn-primary btn-sm" onclick="saveResultsSheet()"><i class="fas fa-save" aria-hidden="true"></i> ফলাফল সংরক্ষণ</button>
+            </div>
         </div>
     </section>
 
