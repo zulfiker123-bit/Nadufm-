@@ -134,11 +134,6 @@
             const isExternal = /^https?:\/\//i.test(targetLink);
             const bnIdx = window.NadufmOffline ? window.NadufmOffline.bnNum(unreadOrder) : String(unreadOrder);
 
-            const dateHtml = item.date ? `<span>${escapeHtml(item.date)}</span>` : '';
-            const newHtml = isUnreadNew
-                ? `${dateHtml ? '<span aria-hidden="true">·</span>' : ''}<span class="notice-index-badge">${escapeHtml(bnIdx)}</span><span class="notice-new-label">নতুন</span>`
-                : (isNew ? `${dateHtml ? '<span aria-hidden="true">·</span>' : ''}<span class="notice-new-label">নতুন</span>` : '');
-
             const li = document.createElement('li');
             li.className = 'notice-item';
             li.innerHTML = `
@@ -146,7 +141,10 @@
                     <span class="notice-icon" aria-hidden="true">${iconHtml}</span>
                     <span class="notice-body">
                         <span class="notice-subject">${escapeHtml(item.subject)}</span>
-                        ${(dateHtml || newHtml) ? `<span class="notice-meta">${dateHtml}${newHtml}</span>` : ''}
+                        <span class="notice-meta">
+                            <span>${escapeHtml(item.date)}</span>
+                            ${isUnreadNew ? `<span aria-hidden="true">·</span><span class="notice-index-badge">${escapeHtml(bnIdx)}</span><span class="notice-new-label">নতুন</span>` : (isNew ? '<span aria-hidden="true">·</span><span class="notice-new-label">নতুন</span>' : '')}
+                        </span>
                     </span>
                     <span class="notice-chevron" aria-hidden="true">${noticeSvgMap.chevron}</span>
                 </a>`;
@@ -194,16 +192,6 @@
         renderNotices();
     }
 
-    function isValidExternalPdfUrl(rawUrl) {
-        if (!rawUrl) return false;
-        try {
-            const parsed = new URL(String(rawUrl));
-            return (parsed.protocol === 'https:' || parsed.protocol === 'http:') && /\.pdf$/i.test(parsed.pathname || '');
-        } catch {
-            return false;
-        }
-    }
-
     function renderExternalNoticeSections() {
         const stackEl = document.getElementById('external-notices-stack');
         if (!stackEl) return;
@@ -214,9 +202,7 @@
 
         stackEl.innerHTML = EXTERNAL_SECTION_META.map(meta => {
             const src = sourcesList.find(s => s.key === meta.key) || {};
-            const items = (Array.isArray(src.items) ? src.items : []).filter(item =>
-                item && item.subject && isValidExternalPdfUrl(item.pdfUrl || item.link)
-            );
+            const items = Array.isArray(src.items) ? src.items : [];
             const isExpanded = Boolean(expandedExternalSections[meta.key]);
             const visibleItems = isExpanded ? items : items.slice(0, 5);
             const subLine = meta.subtitle;
@@ -238,17 +224,22 @@
                     </li>`;
             } else {
                 listHtml = visibleItems.map(item => {
-                    const pdfLink = item.pdfUrl || item.link;
-                    const dateStr = String(item.date || '').trim();
+                    const isNew = String(item.isNew || '').trim().toLowerCase() === 'yes';
+                    const rowIcon = item.isPdf ? noticeSvgMap['file-text'] : noticeSvgMap.bell;
+                    const targetLink = item.link || boardUrl;
                     return `
                         <li class="notice-item">
-                            <a href="${escapeHtml(pdfLink)}" target="_blank" rel="noopener noreferrer" class="notice-link">
-                                <span class="notice-icon is-ext-${escapeHtml(meta.key)}" aria-hidden="true">${noticeSvgMap['file-text']}</span>
+                            <a href="${escapeHtml(targetLink)}" target="_blank" rel="noopener noreferrer" class="notice-link">
+                                <span class="notice-icon is-ext-${escapeHtml(meta.key)}" aria-hidden="true">${rowIcon}</span>
                                 <span class="notice-body">
                                     <span class="notice-subject">${escapeHtml(item.subject)}</span>
-                                    ${dateStr ? `<span class="notice-meta"><span>${escapeHtml(dateStr)}</span></span>` : ''}
+                                    <span class="notice-meta">
+                                        <span>${escapeHtml(item.date || 'সাম্প্রতিক')}</span>
+                                        ${item.isPdf ? '<span class="notice-pdf-badge">PDF</span>' : ''}
+                                        ${isNew ? '<span aria-hidden="true">·</span><span class="notice-new-label">নতুন</span>' : ''}
+                                    </span>
                                 </span>
-                                <span class="notice-pdf-badge">PDF ↗</span>
+                                <span class="notice-chevron" aria-hidden="true">${noticeSvgMap.chevron}</span>
                             </a>
                         </li>`;
                 }).join('');
@@ -351,7 +342,7 @@
                 const hasCachedItems = snap.notices.external.sources.some(s => Array.isArray(s.items) && s.items.length > 0);
                 const serverHasItems = externalNoticeState && Array.isArray(externalNoticeState.sources)
                     && externalNoticeState.sources.some(s => Array.isArray(s.items) && s.items.length > 0);
-                if (!serverHasItems && hasCachedItems) {
+                if (hasCachedItems || !serverHasItems) {
                     externalNoticeState = snap.notices.external;
                     renderExternalNoticeSections();
                 }
@@ -380,9 +371,7 @@
 
         const hasAnyExternal = externalNoticeState && Array.isArray(externalNoticeState.sources)
             && externalNoticeState.sources.some(s => Array.isArray(s.items) && s.items.length > 0);
-        const missingExternalDates = externalNoticeState && Array.isArray(externalNoticeState.sources)
-            && externalNoticeState.sources.some(s => Array.isArray(s.items) && s.items.length > 0 && s.items.every(it => !it.date));
-        if ((!hasAnyExternal || missingExternalDates) && navigator.onLine !== false) {
+        if (!hasAnyExternal && navigator.onLine !== false) {
             triggerExternalNoticeRefresh();
         }
     });
