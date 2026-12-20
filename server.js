@@ -60,7 +60,6 @@ import {
   getUnifiedStudents,
   getClassesAndRolls,
   findUnifiedStudents,
-  promoteStudentsInStore,
   normalizeClassInput,
   normalizeRollKey,
   normalizeYearKey,
@@ -74,12 +73,6 @@ import {
   startExternalNoticeScheduler,
 } from './data/externalNotices.js';
 import {
-  NCTB_CLASSES,
-  NCTB_LEVEL_LABELS,
-  getNctbBookById,
-  listNctbBooksPublic,
-} from './data/nctbBooks.js';
-import {
   DEFAULT_CASUAL_LEAVE_QUOTA,
   loadTeacherPortalStore,
   saveTeacherPortalStore,
@@ -87,19 +80,40 @@ import {
   normalizeMobileDigits,
   hashTeacherPassword,
   verifyTeacherPassword,
-  normalizeClassSubjectRules,
-  getTeacherClassSubjectRules,
   getTeacherAssignedSubjects,
   getTeacherAssignedClasses,
   isSubjectAllowedForTeacher,
   isClassAllowedForTeacher,
   hasAllSubjectMarksPrivilege,
   getTeacherMarksRoleLabel,
-  isNctbBookAllowedForTeacher,
-  filterNctbBooksForTeacher,
-  filterNctbClassesForTeacher,
   sanitizeTeacherPublicProfile,
 } from './data/teacherPortalStore.js';
+import {
+  VALID_PROVIDERS,
+  VALID_ACCOUNT_TYPES,
+  loadPaymentStore,
+  savePaymentStore,
+  normalizeBdMobile,
+  isValidBdMobile,
+  normalizeTrxId,
+  isValidTrxId,
+  parsePaymentAmount,
+  sanitizeTextField,
+  safeTokenCompare,
+  createPaymentTransaction,
+  findTransactionByInvoice,
+  findTransactionByProviderPaymentId,
+  updatePaymentTransaction,
+  isDuplicateActiveTrxId,
+  computePaymentSummary,
+} from './data/paymentStore.js';
+import {
+  getGatewayCapabilities,
+  createBkashCheckout,
+  executeAndVerifyBkashPayment,
+  createNagadCheckout,
+  verifyNagadPayment,
+} from './data/paymentGateway.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -110,10 +124,9 @@ const upload = multer({
 });
 
 const app = express();
-const rawPort = process.env.NGINX_PORT
+const PORT = process.env.NGINX_PORT
   ? Number(process.env.DEFAULT_APP_PORT) || 3000
-  : (process.env.PORT || 3000);
-const PORT = /^\d+$/.test(String(rawPort)) ? Number(rawPort) : rawPort;
+  : Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 
 function getHeadlines() {
@@ -474,7 +487,6 @@ function buildTeacherAccountsMeta(teachers, tStore) {
     const acc = tStore.accounts?.[t.id] || {};
     meta[t.id] = {
       hasPassword: Boolean(acc.passwordHash),
-      assignedClassSubjects: getTeacherClassSubjectRules(acc),
       assignedSubjects: getTeacherAssignedSubjects(t, acc),
       assignedClasses: getTeacherAssignedClasses(acc),
       marksAccess: ['all', 'assigned'].includes(String(acc.marksAccess || '').toLowerCase())
@@ -1052,9 +1064,30 @@ app.get(['/holidays', '/holidays.php'], (req, res) => {
 
 app.get(['/fees', '/fees.php'], (req, res) => {
   const portal = loadPortalStore();
+  const paymentStore = loadPaymentStore();
+  const gatewayCaps = getGatewayCapabilities();
   res.render('fees', {
-    pageTitle: 'ফি পরিশোধ - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
+    pageTitle: 'ফি পরিশোধ (বিকাশ ও নগদ) - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
     feesList: portal.fees || [],
+    academicClasses: getActiveAcademicClasses(portal),
+    academicYears: getActiveAcademicYears(portal),
+    currentAcademicYear: getCurrentAcademicYear(portal),
+    paymentSettings: paymentStore.settings,
+    gatewayCaps,
+    convertToBengali,
+  });
+});
+
+app.get(['/payment-receipt', '/payment-receipt.php'], (req, res) => {
+  const invoiceNo = String(req.query.invoice || '').trim();
+  const token = String(req.query.token || '').trim();
+  const isAdmin = Boolean(getValidAdminSession(req));
+  const found = findTransactionByInvoice(invoiceNo);
+  const authorized = Boolean(found && (isAdmin || safeTokenCompare(found.receiptToken, token)));
+  res.render('payment-receipt', {
+    pageTitle: 'পেমেন্ট রসিদ - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
+    tx: authorized ? found : null,
+    convertToBengali,
   });
 });
 
@@ -1335,6 +1368,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
   const specialCareActiveCount = (tStore.specialCareStudents || []).filter((x) => x.status !== 'resolved').length;
   const coCurricularCount = getActiveCoCurricularClubs(portal).length;
   const highlightsActiveCount = getActiveInstitutionHighlights(portal).length;
+  const paySummary = computePaymentSummary(loadPaymentStore().transactions);
 
   const categories = [
     { id: 'all', label: 'সব ক্যাটাগরি', icon: 'grid-menu' },
@@ -1543,6 +1577,15 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       icon: 'trophy',
       tone: 'ic-amber',
       src: '/admin-highlights.php?embed=1',
+    },
+    {
+      id: 'payments',
+      category: 'accounting',
+      label: 'বিকাশ ও নগদ পেমেন্ট',
+      meta: `${convertToBengali(paySummary.paidCount)} পরিশোধিত · ${convertToBengali(paySummary.pendingCount)} অপেক্ষমান`,
+      icon: 'wallet',
+      tone: 'ic-green',
+      src: '/admin-payments.php?embed=1',
     },
     {
       id: 'accounting-entry',
@@ -1917,48 +1960,16 @@ app.post('/api/admin/teacher-account', requireAdminApi, verifySameOrigin, (req, 
     next.passwordHash = hashTeacherPassword(pw);
   }
 
-  if (Array.isArray(body.assignedClassSubjects)) {
-    const activeClasses = getActiveAcademicClasses(portal);
-    const enriched = body.assignedClassSubjects.map((entry) => {
-      const cid = String(entry?.classId || '').trim();
-      const cname = String(entry?.className || '').trim();
-      const matched = activeClasses.find((c) => (
-        (cid && String(c.id) === cid) ||
-        (cname && String(c.name || '').trim().toLowerCase() === cname.toLowerCase())
-      ));
-      return {
-        classId: matched ? String(matched.id) : cid,
-        className: matched ? String(matched.name || '').trim() : cname,
-        subjects: Array.isArray(entry?.subjects) ? entry.subjects : [],
-      };
-    });
-    const normalizedRules = normalizeClassSubjectRules(enriched);
-    next.assignedClassSubjects = normalizedRules;
-    next.assignedClasses = normalizedRules.map((r) => r.className || r.classId).filter(Boolean);
-    const subSet = new Set();
-    const derivedSubs = [];
-    for (const r of normalizedRules) {
-      for (const s of r.subjects) {
-        const k = s.toLowerCase();
-        if (!subSet.has(k)) {
-          subSet.add(k);
-          derivedSubs.push(s);
-        }
-      }
-    }
-    next.assignedSubjects = derivedSubs;
-  } else {
-    if (Array.isArray(body.assignedSubjects)) {
-      next.assignedSubjects = body.assignedSubjects.map((s) => String(s || '').trim()).filter(Boolean);
-    } else if (typeof body.assignedSubjects === 'string') {
-      next.assignedSubjects = body.assignedSubjects.split(/[,|\n]+/).map((s) => s.trim()).filter(Boolean);
-    }
+  if (Array.isArray(body.assignedSubjects)) {
+    next.assignedSubjects = body.assignedSubjects.map((s) => String(s || '').trim()).filter(Boolean);
+  } else if (typeof body.assignedSubjects === 'string') {
+    next.assignedSubjects = body.assignedSubjects.split(/[,|\n]+/).map((s) => s.trim()).filter(Boolean);
+  }
 
-    if (Array.isArray(body.assignedClasses)) {
-      next.assignedClasses = body.assignedClasses.map((s) => String(s || '').trim()).filter(Boolean);
-    } else if (typeof body.assignedClasses === 'string') {
-      next.assignedClasses = body.assignedClasses.split(/[,|\n]+/).map((s) => s.trim()).filter(Boolean);
-    }
+  if (Array.isArray(body.assignedClasses)) {
+    next.assignedClasses = body.assignedClasses.map((s) => String(s || '').trim()).filter(Boolean);
+  } else if (typeof body.assignedClasses === 'string') {
+    next.assignedClasses = body.assignedClasses.split(/[,|\n]+/).map((s) => s.trim()).filter(Boolean);
   }
 
   if (body.casualLeaveQuota !== undefined) {
@@ -2327,7 +2338,6 @@ function buildStudentRowFromAdmission(adm, mapping = {}) {
 
 function syncApprovedAdmissionToExcelStudents(adm) {
   const store = loadExcelStore();
-  const portal = loadPortalStore();
   if (!store.students) store.students = { columns: [], mapping: {}, rows: [], updatedAt: null };
   const mapping = store.students.mapping || {};
   const rows = Array.isArray(store.students.rows) ? [...store.students.rows] : [];
@@ -2335,29 +2345,7 @@ function syncApprovedAdmissionToExcelStudents(adm) {
   const admIdStr = String(adm.id);
   const existingIdx = rows.findIndex((r) => String(r._admId || '') === admIdStr);
   if (existingIdx !== -1) {
-    const curRow = rows[existingIdx];
-    const classCol = mapping.class_name || 'class_name';
-    const rollCol = mapping.roll || 'roll';
-    const sessionCol = mapping.session || 'session';
-    const curClassKey = normalizeClassInput(curRow[classCol] || curRow.class_name || '', portal).key;
-    const admClassKey = normalizeClassInput(adm.student_class || '', portal).key;
-    const alreadyPromoted = Boolean(
-      curRow._promotedFrom
-      || (Array.isArray(curRow._promotionHistory) && curRow._promotionHistory.length > 0)
-      || (curClassKey && admClassKey && curClassKey !== admClassKey)
-    );
-    if (alreadyPromoted) {
-      const merged = { ...curRow, ...rowObj };
-      merged[classCol] = curRow[classCol];
-      if (curRow.class_name !== undefined) merged.class_name = curRow.class_name;
-      merged[rollCol] = curRow[rollCol];
-      if (curRow.roll !== undefined) merged.roll = curRow.roll;
-      merged[sessionCol] = curRow[sessionCol];
-      if (curRow.session !== undefined) merged.session = curRow.session;
-      rows[existingIdx] = merged;
-    } else {
-      rows[existingIdx] = { ...curRow, ...rowObj };
-    }
+    rows[existingIdx] = { ...rows[existingIdx], ...rowObj };
   } else {
     rows.unshift(rowObj);
   }
@@ -2941,26 +2929,6 @@ app.post('/api/excel/students/save', requireAdminApi, verifySameOrigin, (req, re
   };
   saveExcelStore(store);
   res.json({ message: 'শিক্ষার্থীদের ডেটা সংরক্ষণ করা হয়েছে।', state: serializeExcelState(store) });
-});
-
-app.post('/api/excel/promote-students', requireAdminApi, verifySameOrigin, (req, res) => {
-  try {
-    const store = loadExcelStore();
-    const portal = loadPortalStore();
-    const result = promoteStudentsInStore(store, portal, req.body || {}, { createBackup: true });
-    if (result.portalChanged) {
-      savePortalStore(portal);
-    }
-    saveExcelStore(store);
-    res.json({
-      ok: true,
-      ...result,
-      message: `${convertToBengali(result.promotedCount)} জন শিক্ষার্থী সফলভাবে "${result.targetClassName}" (${result.targetSessionLabel}) শ্রেণিতে প্রমোশন দেওয়া হয়েছে।${result.targetExamAdded > 0 ? ` নতুন শ্রেণির নম্বর শিটেও ${convertToBengali(result.targetExamAdded)} জন যুক্ত হয়েছে।` : ''}`,
-      state: serializeExcelState(store, portal),
-    });
-  } catch (err) {
-    res.status(400).json({ error: err.message || 'শিক্ষার্থী প্রমোশন সম্পন্ন করা যায়নি।' });
-  }
 });
 
 app.post('/api/excel/documents/save', requireAdminApi, verifySameOrigin, (req, res) => {
@@ -3969,7 +3937,7 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     const classAllowed = isClassAllowedForTeacher(account, ex, teacher);
     const cols = Array.isArray(ex.columns) ? ex.columns : [];
     const editableColumnKeys = classAllowed
-      ? cols.filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label, ex)).map((c) => c.key)
+      ? cols.filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label)).map((c) => c.key)
       : [];
     const yr = String(ex.year || '২০২৬').trim();
     return {
@@ -4037,9 +4005,6 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
   const attendanceRecords = (tStore.attendanceRecords || [])
     .filter((x) => String(x.teacherId) === tid)
     .sort((a, b) => `${b.date || ''} ${b.updatedAt || b.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
-  const todayRoutines = sortTodayRoutinesList(
-    (tStore.todayRoutines || []).filter((x) => String(x.teacherId) === tid)
-  );
   const homeworkLogs = (tStore.homeworkLogs || [])
     .filter((x) => String(x.teacherId) === tid)
     .sort((a, b) => `${b.date || ''} ${b.updatedAt || b.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
@@ -4052,9 +4017,6 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     account,
     studentsList: students,
   });
-
-  const allowedNctbBooks = filterNctbBooksForTeacher(teacher, account, listNctbBooksPublic());
-  const allowedNctbClasses = filterNctbClassesForTeacher(allowedNctbBooks, NCTB_CLASSES);
 
   res.setHeader('Cache-Control', 'no-store');
   res.json({
@@ -4077,10 +4039,6 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     leaveSummary: computeLeaveSummary(tStore.leaveRequests, tid, account),
     notes,
     attendanceRecords,
-    todayRoutines,
-    nctbBooks: allowedNctbBooks,
-    nctbClasses: allowedNctbClasses,
-    nctbLevelLabels: NCTB_LEVEL_LABELS,
     homeworkLogs,
     studentObservations,
     specialCareStudents,
@@ -4184,9 +4142,7 @@ app.post('/api/teacher/results/prepare-sheet', requireTeacherApi, verifySameOrig
       const sessMatches = bnToEnNumber(String(s.session || '')).match(/(?:19|20)\d{2}/g) || [];
       return sessMatches.includes(yearKey);
     });
-    const activeRosterFallback = allStudents.filter((s) => s.source !== 'results');
-    const candidates = yearMatched.length > 0 ? yearMatched : activeRosterFallback;
-    const idCol = exam.mapping?.id || '';
+    const candidates = yearMatched.length > 0 ? yearMatched : allStudents;
 
     const toAppend = [];
     for (const stu of candidates) {
@@ -4200,7 +4156,6 @@ app.post('/api/teacher/results/prepare-sheet', requireTeacherApi, verifySameOrig
       rowObj[nameCol] = String(stu.name_bn || stu.name_en || '');
       rowObj[fatherCol] = String(stu.father_bn || '');
       rowObj[groupCol] = String(stu.group || '');
-      if (idCol) rowObj[idCol] = String(stu.id || stu.reg_no || '');
       toAppend.push(rowObj);
       addedStudents++;
     }
@@ -4221,7 +4176,7 @@ app.post('/api/teacher/results/prepare-sheet', requireTeacherApi, verifySameOrig
 
   const cols = Array.isArray(exam.columns) ? exam.columns : [];
   const editableColumnKeys = cols
-    .filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label, exam))
+    .filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label))
     .map((c) => c.key);
 
   const nextAvailableYears = getActiveAcademicYears(portal).map((y) => ({
@@ -4279,7 +4234,7 @@ app.post('/api/teacher/results/update-marks', requireTeacherApi, verifySameOrigi
   const colByKey = new Map(cols.map((c) => [String(c.key), c]));
   const editableKeys = new Set(
     cols
-      .filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label, exam))
+      .filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label))
       .map((c) => String(c.key))
   );
 
@@ -4912,421 +4867,6 @@ app.delete('/api/teacher/attendance/:id', requireTeacherApi, verifySameOrigin, (
     .filter((x) => String(x.teacherId) === tid)
     .sort((a, b2) => `${b2.date || ''} ${b2.updatedAt || b2.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
   res.json({ ok: true, attendanceRecords });
-});
-
-// Teacher Today's Class Routine (আজকের ক্লাস রুটিন)
-function parseTodayRoutinePeriodOrder(periodText, timeSlotText) {
-  const enP = bnToEnNumber(String(periodText || ''));
-  const m = enP.match(/(\d+)/);
-  if (m) return Number(m[1]);
-  const enT = bnToEnNumber(String(timeSlotText || ''));
-  const tm = enT.match(/(\d{1,2})[:.](\d{2})/);
-  if (tm) return 100 + Number(tm[1]) * 60 + Number(tm[2]);
-  return 9999;
-}
-
-function sortTodayRoutinesList(list) {
-  return (Array.isArray(list) ? list : [])
-    .slice()
-    .sort((a, b) => {
-      const pa = parseTodayRoutinePeriodOrder(a.period, a.timeSlot);
-      const pb = parseTodayRoutinePeriodOrder(b.period, b.timeSlot);
-      if (pa !== pb) return pa - pb;
-      return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
-    });
-}
-
-function getTodayBanglaWeekday() {
-  const days = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
-  return days[new Date().getDay()] || 'শনিবার';
-}
-
-app.post('/api/teacher/today-routines', requireTeacherApi, verifySameOrigin, (req, res) => {
-  const tid = String(req.teacherSession.teacher.id);
-  const b = req.body || {};
-  const classNameInput = String(b.className || '').trim().slice(0, 60);
-  const subjectInput = String(b.subject || '').trim().slice(0, 100);
-  const period = String(b.period || '').trim().slice(0, 50);
-  const timeSlot = String(b.timeSlot || '').trim().slice(0, 60);
-  const room = String(b.room || '').trim().slice(0, 50);
-  const day = String(b.day || getTodayBanglaWeekday()).trim().slice(0, 30);
-  const note = String(b.note || '').trim().slice(0, 200);
-
-  if (!classNameInput || !subjectInput || (!period && !timeSlot)) {
-    return res.status(400).json({ error: 'শ্রেণি, বিষয় এবং সময় বা পিরিয়ড উল্লেখ করুন।' });
-  }
-
-  const portal = loadPortalStore();
-  const activeClasses = getActiveAcademicClasses(portal);
-  const activeClassMap = buildDynamicClassMap(portal);
-  let resolvedClassName = classNameInput;
-  let resolvedClassId = '';
-  if (activeClasses.length > 0) {
-    const clsNorm = normalizeClassInput(classNameInput, activeClassMap);
-    const matchedClass = activeClasses.find(
-      (c) => String(c.id) === classNameInput
-        || String(c.name).trim() === classNameInput
-        || (clsNorm.key && normalizeClassInput(c.name, activeClassMap).key === clsNorm.key)
-    );
-    if (!matchedClass) {
-      return res.status(400).json({ error: 'ড্যাশবোর্ডের সক্রিয় শ্রেণি তালিকা থেকে বৈধ শ্রেণি নির্বাচন করুন।' });
-    }
-    resolvedClassName = matchedClass.name;
-    resolvedClassId = matchedClass.id;
-  }
-
-  const classSubjects = getAcademicSubjectsForClass(portal, resolvedClassId, { activeOnly: true });
-  let resolvedSubjectName = subjectInput;
-  if (classSubjects.length > 0) {
-    const matchedSub = resolveCurriculumSubjectMatch(portal, resolvedClassId, subjectInput);
-    const inClass = matchedSub && classSubjects.some((s) => String(s.id) === String(matchedSub.id));
-    if (!inClass) {
-      return res.status(400).json({ error: 'উক্ত শ্রেণির নির্ধারিত বিষয় তালিকা থেকে বৈধ বিষয় নির্বাচন করুন।' });
-    }
-    resolvedSubjectName = matchedSub.name;
-  }
-
-  const tStore = loadTeacherPortalStore();
-  if (!Array.isArray(tStore.todayRoutines)) tStore.todayRoutines = [];
-  const now = new Date().toISOString();
-  const id = b.id ? String(b.id).trim() : '';
-
-  if (id) {
-    const idx = tStore.todayRoutines.findIndex((x) => String(x.id) === id && String(x.teacherId) === tid);
-    if (idx === -1) {
-      return res.status(404).json({ error: 'রুটিন এন্ট্রি পাওয়া যায়নি।' });
-    }
-    tStore.todayRoutines[idx] = {
-      ...tStore.todayRoutines[idx],
-      className: resolvedClassName,
-      subject: resolvedSubjectName,
-      period: period || tStore.todayRoutines[idx].period || '',
-      timeSlot: timeSlot || '',
-      room,
-      day,
-      note,
-      updatedAt: now,
-    };
-  } else {
-    tStore.todayRoutines.push({
-      id: `tr_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
-      teacherId: tid,
-      className: resolvedClassName,
-      subject: resolvedSubjectName,
-      period,
-      timeSlot,
-      room,
-      day,
-      note,
-      completed: false,
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
-
-  saveTeacherPortalStore(tStore);
-  const todayRoutines = sortTodayRoutinesList(
-    tStore.todayRoutines.filter((x) => String(x.teacherId) === tid)
-  );
-  res.json({ ok: true, todayRoutines });
-});
-
-app.patch('/api/teacher/today-routines/:id/status', requireTeacherApi, verifySameOrigin, (req, res) => {
-  const tid = String(req.teacherSession.teacher.id);
-  const id = String(req.params.id || '').trim();
-  const tStore = loadTeacherPortalStore();
-  if (!Array.isArray(tStore.todayRoutines)) tStore.todayRoutines = [];
-  const idx = tStore.todayRoutines.findIndex((x) => String(x.id) === id && String(x.teacherId) === tid);
-  if (idx === -1) {
-    return res.status(404).json({ error: 'রুটিন এন্ট্রি পাওয়া যায়নি।' });
-  }
-  const current = tStore.todayRoutines[idx];
-  const nextCompleted = typeof req.body?.completed === 'boolean' ? req.body.completed : !Boolean(current.completed);
-  tStore.todayRoutines[idx] = {
-    ...current,
-    completed: nextCompleted,
-    updatedAt: new Date().toISOString(),
-  };
-  saveTeacherPortalStore(tStore);
-  const todayRoutines = sortTodayRoutinesList(
-    tStore.todayRoutines.filter((x) => String(x.teacherId) === tid)
-  );
-  res.json({ ok: true, todayRoutines });
-});
-
-app.delete('/api/teacher/today-routines/:id', requireTeacherApi, verifySameOrigin, (req, res) => {
-  const tid = String(req.teacherSession.teacher.id);
-  const id = String(req.params.id || '').trim();
-  const tStore = loadTeacherPortalStore();
-  if (!Array.isArray(tStore.todayRoutines)) tStore.todayRoutines = [];
-  const exists = tStore.todayRoutines.some((x) => String(x.id) === id && String(x.teacherId) === tid);
-  if (!exists) {
-    return res.status(404).json({ error: 'রুটিন এন্ট্রি পাওয়া যায়নি।' });
-  }
-  tStore.todayRoutines = tStore.todayRoutines.filter((x) => !(String(x.id) === id && String(x.teacherId) === tid));
-  saveTeacherPortalStore(tStore);
-  const todayRoutines = sortTodayRoutinesList(
-    tStore.todayRoutines.filter((x) => String(x.teacherId) === tid)
-  );
-  res.json({ ok: true, todayRoutines });
-});
-
-// NCTB Madrasah Board Books Catalog & Zero-Disk SSRF-Safe PDF Streaming Proxy
-const NCTB_LEGACY_CACHE_DIR = path.resolve(__dirname, 'data', 'nctb-cache');
-try {
-  if (fs.existsSync(NCTB_LEGACY_CACHE_DIR)) {
-    fs.rmSync(NCTB_LEGACY_CACHE_DIR, { recursive: true, force: true });
-  }
-} catch (cleanupErr) {
-  console.warn('NCTB legacy cache cleanup warning:', cleanupErr?.message || cleanupErr);
-}
-
-const NCTB_ALLOWED_HOSTS = new Set([
-  'drive.google.com',
-  'drive.usercontent.google.com',
-  'docs.google.com',
-  'drive.egovcloud.gov.bd',
-]);
-const NCTB_MAX_PDF_BYTES = 180 * 1024 * 1024;
-const NCTB_MAX_HTML_BYTES = 512 * 1024;
-
-function isAllowedNctbHost(rawUrl) {
-  try {
-    const u = new URL(String(rawUrl || ''));
-    if (u.protocol !== 'https:') return false;
-    const host = u.hostname.toLowerCase();
-    if (!NCTB_ALLOWED_HOSTS.has(host)) return false;
-    if (/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.0\.0\.0|localhost$|::1$)/i.test(host)) {
-      return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function fetchAllowlistedStreamResponse(startUrl, signal, maxRedirects = 6) {
-  let currentUrl = startUrl;
-  for (let hop = 0; hop <= maxRedirects; hop += 1) {
-    if (!isAllowedNctbHost(currentUrl)) {
-      throw new Error('অননুমোদিত ডাউনলোড উৎস।');
-    }
-    const res = await fetch(currentUrl, {
-      redirect: 'manual',
-      signal,
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        Accept: 'application/pdf,application/octet-stream,*/*;q=0.8',
-      },
-    });
-
-    if (res.status >= 300 && res.status < 400) {
-      try { await res.body?.cancel(); } catch {}
-      const loc = res.headers.get('location');
-      if (!loc) throw new Error('অসম্পূর্ণ রিডাইরেক্ট পাওয়া গেছে।');
-      currentUrl = new URL(loc, currentUrl).toString();
-      continue;
-    }
-
-    if (!res.ok) {
-      try { await res.body?.cancel(); } catch {}
-      throw new Error(`বই ডাউনলোডে সমস্যা (HTTP ${res.status})`);
-    }
-
-    const contentLen = Number(res.headers.get('content-length') || 0);
-    if (contentLen > NCTB_MAX_PDF_BYTES) {
-      try { await res.body?.cancel(); } catch {}
-      throw new Error('পিডিএফ ফাইল নির্ধারিত সর্বোচ্চ সীমার চেয়ে বড়।');
-    }
-
-    return { res, finalUrl: currentUrl, contentLength: contentLen };
-  }
-  throw new Error('অতিরিক্ত রিডাইরেক্টের কারণে ডাউনলোড ব্যর্থ হয়েছে।');
-}
-
-async function readHeadChunks(reader, minBytes = 8) {
-  const parts = [];
-  let total = 0;
-  let done = false;
-  while (total < minBytes) {
-    const step = await reader.read();
-    if (step.done) {
-      done = true;
-      break;
-    }
-    if (step.value && step.value.byteLength > 0) {
-      const buf = Buffer.from(step.value);
-      parts.push(buf);
-      total += buf.length;
-    }
-  }
-  return { headBuf: Buffer.concat(parts), done };
-}
-
-async function resolveNctbPdfStream(book, signal) {
-  const candidates = [];
-  if (book.driveFileId) {
-    candidates.push(`https://drive.google.com/uc?export=download&id=${encodeURIComponent(book.driveFileId)}`);
-  }
-  if (book.mirrorUrl && /^https:\/\/drive\.egovcloud\.gov\.bd\//i.test(book.mirrorUrl)) {
-    const cleanMirror = book.mirrorUrl.replace(/\/+$/, '');
-    candidates.push(cleanMirror.endsWith('/download') ? cleanMirror : `${cleanMirror}/download`);
-  }
-
-  let lastError = null;
-  for (const candidateUrl of candidates) {
-    try {
-      const opened = await fetchAllowlistedStreamResponse(candidateUrl, signal);
-      if (!opened.res.body) continue;
-
-      let reader = opened.res.body.getReader();
-      let { headBuf, done } = await readHeadChunks(reader, 8);
-      if (headBuf.length >= 5 && headBuf.subarray(0, 5).toString('utf8') === '%PDF-') {
-        return {
-          reader,
-          headBuf,
-          streamDone: done,
-          contentLength: opened.contentLength,
-        };
-      }
-
-      if (candidateUrl.includes('drive.google.com') && book.driveFileId) {
-        const htmlChunks = [headBuf];
-        let htmlBytes = headBuf.length;
-        while (!done && htmlBytes < NCTB_MAX_HTML_BYTES) {
-          const step = await reader.read();
-          if (step.done) break;
-          if (step.value) {
-            const b = Buffer.from(step.value);
-            htmlChunks.push(b);
-            htmlBytes += b.length;
-          }
-        }
-        try { await reader.cancel(); } catch {}
-
-        const html = Buffer.concat(htmlChunks).toString('utf8');
-        const confirmMatch = html.match(/confirm=([0-9A-Za-z_-]+)/) || html.match(/name="confirm"\s+value="([^"]+)"/i);
-        const uuidMatch = html.match(/name="uuid"\s+value="([^"]+)"/i);
-        if (confirmMatch || uuidMatch) {
-          const params = new URLSearchParams({
-            id: book.driveFileId,
-            export: 'download',
-          });
-          if (confirmMatch) params.set('confirm', confirmMatch[1]);
-          if (uuidMatch) params.set('uuid', uuidMatch[1]);
-          const retryOpened = await fetchAllowlistedStreamResponse(
-            `https://drive.usercontent.google.com/download?${params.toString()}`,
-            signal
-          );
-          if (retryOpened.res.body) {
-            const retryReader = retryOpened.res.body.getReader();
-            const retryHead = await readHeadChunks(retryReader, 8);
-            if (retryHead.headBuf.length >= 5 && retryHead.headBuf.subarray(0, 5).toString('utf8') === '%PDF-') {
-              return {
-                reader: retryReader,
-                headBuf: retryHead.headBuf,
-                streamDone: retryHead.done,
-                contentLength: retryOpened.contentLength,
-              };
-            }
-            try { await retryReader.cancel(); } catch {}
-          }
-        }
-      } else {
-        try { await reader.cancel(); } catch {}
-      }
-    } catch (err) {
-      if (signal?.aborted) throw err;
-      lastError = err;
-    }
-  }
-  throw lastError || new Error('NCTB সার্ভার থেকে বইয়ের পিডিএফ পাওয়া যায়নি।');
-}
-
-app.get('/api/teacher/nctb-books', requireTeacherApi, (req, res) => {
-  const { teacher, account } = req.teacherSession;
-  const books = filterNctbBooksForTeacher(teacher, account, listNctbBooksPublic());
-  const classes = filterNctbClassesForTeacher(books, NCTB_CLASSES);
-  res.setHeader('Cache-Control', 'no-store');
-  res.json({
-    ok: true,
-    books,
-    classes,
-    levelLabels: NCTB_LEVEL_LABELS,
-  });
-});
-
-app.get('/api/teacher/nctb-books/:bookId/download', requireTeacherApi, async (req, res) => {
-  const { teacher, account } = req.teacherSession;
-  const bookId = String(req.params.bookId || '').trim();
-  const book = getNctbBookById(bookId);
-  if (!book) {
-    return res.status(404).json({ error: 'পাঠ্যবইটি তালিকায় পাওয়া যায়নি।' });
-  }
-  if (!isNctbBookAllowedForTeacher(teacher, account, book)) {
-    return res.status(403).json({
-      error: 'এই পাঠ্যবইটি আপনার নির্ধারিত শ্রেণি বা বিষয়ের অন্তর্ভুক্ত নয়।',
-    });
-  }
-
-  const abortCtrl = new AbortController();
-  const timeoutId = setTimeout(() => abortCtrl.abort(new Error('ডাউনলোড সময়সীমা শেষ হয়েছে।')), 180000);
-  const onClientClose = () => {
-    if (!res.writableEnded) {
-      abortCtrl.abort(new Error('Client closed connection'));
-    }
-  };
-  req.on('close', onClientClose);
-
-  let activeReader = null;
-  try {
-    const streamInfo = await resolveNctbPdfStream(book, abortCtrl.signal);
-    activeReader = streamInfo.reader;
-
-    const asciiFallback = `${String(book.id || 'nctb-book').replace(/[^a-zA-Z0-9_-]/g, '')}.pdf`;
-    const utf8Name = encodeURIComponent(`${book.title} - ${book.className}.pdf`);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="${asciiFallback}"; filename*=UTF-8''${utf8Name}`);
-    res.setHeader('Cache-Control', 'private, no-store');
-    if (streamInfo.contentLength > 0 && streamInfo.contentLength <= NCTB_MAX_PDF_BYTES) {
-      res.setHeader('Content-Length', String(streamInfo.contentLength));
-    }
-
-    let streamedBytes = streamInfo.headBuf.length;
-    if (streamInfo.headBuf.length > 0 && !res.write(streamInfo.headBuf)) {
-      await new Promise((resolve) => res.once('drain', resolve));
-    }
-
-    if (!streamInfo.streamDone) {
-      while (!abortCtrl.signal.aborted && !res.destroyed) {
-        const step = await activeReader.read();
-        if (step.done) break;
-        if (step.value && step.value.byteLength > 0) {
-          streamedBytes += step.value.byteLength;
-          if (streamedBytes > NCTB_MAX_PDF_BYTES) {
-            throw new Error('পিডিএফ ফাইল নির্ধারিত সর্বোচ্চ সীমার চেয়ে বড়।');
-          }
-          if (!res.write(Buffer.from(step.value))) {
-            await new Promise((resolve) => res.once('drain', resolve));
-          }
-        }
-      }
-    }
-
-    if (!res.writableEnded && !res.destroyed) {
-      res.end();
-    }
-  } catch (err) {
-    try { await activeReader?.cancel(); } catch {}
-    if (!res.headersSent) {
-      res.status(502).json({ error: err?.message || 'বইটি ডাউনলোড করা যায়নি।' });
-    } else if (!res.writableEnded && !res.destroyed) {
-      res.destroy();
-    }
-  } finally {
-    clearTimeout(timeoutId);
-    req.off('close', onClientClose);
-  }
 });
 
 // Teacher Homework & Class Diary
@@ -6316,13 +5856,393 @@ app.delete('/api/admin/highlights/:id', requireAdminApi, verifySameOrigin, (req,
   });
 });
 
-const onServerReady = () => {
-  console.log(`Madrasah portal server running at ${typeof PORT === 'number' ? `http://${HOST}:${PORT}` : PORT}`);
+// ==========================================
+// bKash & Nagad Payment Gateway Routes
+// ==========================================
+function getPublicBaseOrigin(req) {
+  const rawProto = String(req.headers['x-forwarded-proto'] || (isHttpsRequest(req) ? 'https' : req.protocol || 'http')).split(',')[0].trim().toLowerCase();
+  const proto = rawProto === 'https' ? 'https' : 'http';
+  const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost:3000').split(',')[0].trim();
+  const host = rawHost.replace(/[^a-zA-Z0-9.:-]/g, '') || 'localhost:3000';
+  return `${proto}://${host}`;
+}
+
+app.post('/api/payments/create', verifySameOrigin, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const provider = String(b.provider || '').trim().toLowerCase();
+    if (!VALID_PROVIDERS.includes(provider)) {
+      return res.status(400).json({ error: 'সঠিক পেমেন্ট মাধ্যম (বিকাশ বা নগদ) নির্বাচন করুন।' });
+    }
+
+    const store = loadPaymentStore();
+    const settings = store.settings;
+    if (provider === 'bkash' && !settings.bkashEnabled) {
+      return res.status(400).json({ error: 'বিকাশ পেমেন্ট বর্তমানে বন্ধ রয়েছে।' });
+    }
+    if (provider === 'nagad' && !settings.nagadEnabled) {
+      return res.status(400).json({ error: 'নগদ পেমেন্ট বর্তমানে বন্ধ রয়েছে।' });
+    }
+
+    const className = sanitizeTextField(b.className, 80);
+    const academicYear = sanitizeTextField(b.academicYear, 30);
+    const studentName = sanitizeTextField(b.studentName, 120);
+    const roll = sanitizeTextField(b.roll, 30);
+    const mobile = normalizeBdMobile(b.mobile);
+    const feeCategory = sanitizeTextField(b.feeCategory, 100) || 'মাসিক টিউশন ফি';
+    const note = sanitizeTextField(b.note, 200);
+    const amount = parsePaymentAmount(b.amount);
+
+    if (!className) {
+      return res.status(400).json({ error: 'অনুগ্রহ করে শ্রেণি নির্বাচন করুন।' });
+    }
+    if (!studentName || studentName.length < 2) {
+      return res.status(400).json({ error: 'শিক্ষার্থীর নাম সঠিকভাবে লিখুন।' });
+    }
+    if (!isValidBdMobile(mobile)) {
+      return res.status(400).json({ error: 'সঠিক ১১ অঙ্কের বাংলাদেশি মোবাইল নম্বর দিন (01XXXXXXXXX)।' });
+    }
+    if (amount < 10 || amount > 500000) {
+      return res.status(400).json({ error: 'টাকার পরিমাণ সর্বনিম্ন ১০ এবং সর্বোচ্চ ৫,০০,০০০ টাকা হতে হবে।' });
+    }
+
+    const caps = getGatewayCapabilities();
+    const useGatewayApi = (provider === 'bkash' && caps.bkashApiReady) || (provider === 'nagad' && caps.nagadApiReady);
+
+    if (useGatewayApi) {
+      const tx = createPaymentTransaction({
+        provider,
+        mode: 'gateway_api',
+        status: 'initiated',
+        amount,
+        className,
+        academicYear,
+        studentName,
+        roll,
+        mobile,
+        feeCategory,
+        note,
+      });
+
+      const origin = getPublicBaseOrigin(req);
+      try {
+        if (provider === 'bkash') {
+          const checkout = await createBkashCheckout({
+            invoiceNo: tx.invoiceNo,
+            amount: tx.amount,
+            payerMobile: tx.mobile,
+            callbackUrl: `${origin}/api/payments/bkash/callback`,
+          });
+          updatePaymentTransaction(tx.id, { providerPaymentId: checkout.paymentId });
+          return res.json({
+            ok: true,
+            mode: 'gateway_redirect',
+            redirectUrl: checkout.redirectUrl,
+            invoiceNo: tx.invoiceNo,
+            receiptToken: tx.receiptToken,
+          });
+        }
+
+        const clientIp = String(req.headers['x-forwarded-for'] || req.ip || '127.0.0.1').split(',')[0].trim();
+        const checkout = await createNagadCheckout({
+          invoiceNo: tx.invoiceNo,
+          amount: tx.amount,
+          clientIp,
+          callbackUrl: `${origin}/api/payments/nagad/callback?invoice=${encodeURIComponent(tx.invoiceNo)}`,
+        });
+        updatePaymentTransaction(tx.id, {
+          providerPaymentId: checkout.paymentId,
+          providerReference: checkout.orderId,
+        });
+        return res.json({
+          ok: true,
+          mode: 'gateway_redirect',
+          redirectUrl: checkout.redirectUrl,
+          invoiceNo: tx.invoiceNo,
+          receiptToken: tx.receiptToken,
+        });
+      } catch (gwErr) {
+        updatePaymentTransaction(tx.id, {
+          status: 'failed',
+          adminNote: sanitizeTextField(gwErr?.message || 'গেটওয়ে সংযোগ ব্যর্থ', 180),
+        });
+        return res.status(502).json({ error: gwErr?.message || 'গেটওয়ে সংযোগে সমস্যা হয়েছে।' });
+      }
+    }
+
+    const accountNumber = provider === 'bkash' ? settings.bkashNumber : settings.nagadNumber;
+    const accountType = provider === 'bkash' ? settings.bkashAccountType : settings.nagadAccountType;
+    const instructions = provider === 'bkash' ? settings.bkashInstructions : settings.nagadInstructions;
+
+    if (!accountNumber || !isValidBdMobile(accountNumber)) {
+      return res.status(400).json({
+        error: `${provider === 'bkash' ? 'বিকাশ' : 'নগদ'} পেমেন্ট নম্বর এখনো সেট করা হয়নি। অ্যাডমিন ড্যাশবোর্ড থেকে নম্বর যুক্ত করুন।`,
+      });
+    }
+
+    const tx = createPaymentTransaction({
+      provider,
+      mode: 'manual_trx',
+      status: 'initiated',
+      amount,
+      className,
+      academicYear,
+      studentName,
+      roll,
+      mobile,
+      feeCategory,
+      note,
+    });
+
+    return res.json({
+      ok: true,
+      mode: 'manual_trx',
+      invoiceNo: tx.invoiceNo,
+      receiptToken: tx.receiptToken,
+      provider: tx.provider,
+      amount: tx.amount,
+      accountNumber,
+      accountType,
+      instructions,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err?.message || 'পেমেন্ট তৈরি করা যায়নি।' });
+  }
+});
+
+app.post('/api/payments/submit-trx', verifySameOrigin, (req, res) => {
+  const b = req.body || {};
+  const invoiceNo = sanitizeTextField(b.invoiceNo, 48);
+  const receiptToken = String(b.receiptToken || '').trim();
+  const senderMobile = normalizeBdMobile(b.senderMobile);
+  const trxId = normalizeTrxId(b.trxId);
+
+  const tx = findTransactionByInvoice(invoiceNo);
+  if (!tx || !safeTokenCompare(tx.receiptToken, receiptToken)) {
+    return res.status(403).json({ error: 'অবৈধ পেমেন্ট সেশন।' });
+  }
+  if (!['initiated', 'pending_verification'].includes(tx.status)) {
+    return res.status(400).json({ error: 'এই ইনভয়েসটির স্ট্যাটাস পরিবর্তনযোগ্য নয়।' });
+  }
+  if (!isValidBdMobile(senderMobile)) {
+    return res.status(400).json({ error: 'সঠিক প্রেরক মোবাইল নম্বর লিখুন (01XXXXXXXXX)।' });
+  }
+  if (!isValidTrxId(trxId)) {
+    return res.status(400).json({ error: 'সঠিক Transaction ID (TrxID) লিখুন (ন্যূনতম ৫ অক্ষর/সংখ্যা)।' });
+  }
+  if (isDuplicateActiveTrxId(trxId, tx.id)) {
+    return res.status(409).json({ error: 'এই Transaction ID ইতোমধ্যে ব্যবহৃত হয়েছে।' });
+  }
+
+  const updated = updatePaymentTransaction(tx.id, {
+    senderMobile,
+    trxId,
+    status: 'pending_verification',
+  });
+
+  res.json({
+    ok: true,
+    receiptUrl: `/payment-receipt.php?invoice=${encodeURIComponent(updated.invoiceNo)}&token=${encodeURIComponent(updated.receiptToken)}`,
+  });
+});
+
+app.post('/api/payments/lookup', verifySameOrigin, (req, res) => {
+  const b = req.body || {};
+  const queryVal = sanitizeTextField(b.invoiceNo, 48).toUpperCase();
+  const mobile = normalizeBdMobile(b.mobile);
+  if (!queryVal || !isValidBdMobile(mobile)) {
+    return res.status(400).json({ error: 'সঠিক ইনভয়েস/TrxID ও মোবাইল নম্বর দিন।' });
+  }
+  const store = loadPaymentStore();
+  const found = store.transactions.find(
+    (tx) =>
+      (tx.invoiceNo.toUpperCase() === queryVal || (tx.trxId && tx.trxId.toUpperCase() === queryVal)) &&
+      (tx.mobile === mobile || tx.senderMobile === mobile)
+  );
+  if (!found) {
+    return res.status(404).json({ error: 'প্রদত্ত তথ্যের সাথে কোনো রসিদ পাওয়া যায়নি।' });
+  }
+  res.json({
+    ok: true,
+    status: found.status,
+    receiptUrl: `/payment-receipt.php?invoice=${encodeURIComponent(found.invoiceNo)}&token=${encodeURIComponent(found.receiptToken)}`,
+  });
+});
+
+app.get('/api/payments/bkash/callback', async (req, res) => {
+  const paymentId = sanitizeTextField(req.query.paymentID, 120);
+  const cbStatus = String(req.query.status || '').trim().toLowerCase();
+  const tx = findTransactionByProviderPaymentId('bkash', paymentId);
+  if (!tx) {
+    return res.redirect('/fees.php?payStatus=not_found');
+  }
+  const receiptUrl = `/payment-receipt.php?invoice=${encodeURIComponent(tx.invoiceNo)}&token=${encodeURIComponent(tx.receiptToken)}`;
+  if (cbStatus !== 'success') {
+    updatePaymentTransaction(tx.id, {
+      status: cbStatus === 'cancel' ? 'cancelled' : 'failed',
+      adminNote: `bKash status: ${cbStatus || 'failed'}`,
+    });
+    return res.redirect(receiptUrl);
+  }
+  try {
+    const verification = await executeAndVerifyBkashPayment(paymentId);
+    const validInvoice = !verification.invoiceNo || verification.invoiceNo === tx.invoiceNo;
+    const validAmount = Math.round(verification.amount) === tx.amount;
+    if (verification.paid && validInvoice && validAmount) {
+      updatePaymentTransaction(tx.id, {
+        status: 'paid',
+        trxId: verification.trxId,
+        senderMobile: normalizeBdMobile(verification.payerReference || tx.mobile),
+        paidAt: new Date().toISOString(),
+      });
+    } else {
+      updatePaymentTransaction(tx.id, {
+        status: 'failed',
+        adminNote: sanitizeTextField(verification.statusMessage || 'বিকাশ যাচাই ব্যর্থ', 180),
+      });
+    }
+  } catch (err) {
+    updatePaymentTransaction(tx.id, {
+      status: 'failed',
+      adminNote: sanitizeTextField(err?.message || 'বিকাশ যাচাই ত্রুটি', 180),
+    });
+  }
+  return res.redirect(receiptUrl);
+});
+
+app.get('/api/payments/nagad/callback', async (req, res) => {
+  const paymentRefId = sanitizeTextField(req.query.payment_ref_id, 120);
+  const invoiceQuery = sanitizeTextField(req.query.invoice, 48);
+  const tx = findTransactionByProviderPaymentId('nagad', paymentRefId) || findTransactionByInvoice(invoiceQuery);
+  if (!tx) {
+    return res.redirect('/fees.php?payStatus=not_found');
+  }
+  const receiptUrl = `/payment-receipt.php?invoice=${encodeURIComponent(tx.invoiceNo)}&token=${encodeURIComponent(tx.receiptToken)}`;
+  if (!paymentRefId) {
+    updatePaymentTransaction(tx.id, { status: 'failed', adminNote: 'Missing Nagad payment reference' });
+    return res.redirect(receiptUrl);
+  }
+  try {
+    const verification = await verifyNagadPayment(paymentRefId);
+    const validAmount = Math.round(verification.amount) === tx.amount;
+    if (verification.paid && validAmount) {
+      updatePaymentTransaction(tx.id, {
+        status: 'paid',
+        trxId: verification.trxId,
+        senderMobile: normalizeBdMobile(verification.payerReference || tx.mobile),
+        paidAt: new Date().toISOString(),
+      });
+    } else {
+      const cbStatus = String(req.query.status || '').trim().toLowerCase();
+      updatePaymentTransaction(tx.id, {
+        status: cbStatus === 'cancelled' || cbStatus === 'aborted' ? 'cancelled' : 'failed',
+        adminNote: sanitizeTextField(verification.statusMessage || 'নগদ যাচাই ব্যর্থ', 180),
+      });
+    }
+  } catch (err) {
+    updatePaymentTransaction(tx.id, {
+      status: 'failed',
+      adminNote: sanitizeTextField(err?.message || 'নগদ যাচাই ত্রুটি', 180),
+    });
+  }
+  return res.redirect(receiptUrl);
+});
+
+app.get(['/admin-payments', '/admin-payments.php'], requireAdminPage, (req, res) => {
+  const store = loadPaymentStore();
+  res.render('admin-payments', {
+    paymentSettings: store.settings,
+    transactions: store.transactions,
+    summary: computePaymentSummary(store.transactions),
+    gatewayCaps: getGatewayCapabilities(),
+    convertToBengali,
+  });
+});
+
+app.get('/api/admin/payments', requireAdminApi, (req, res) => {
+  const store = loadPaymentStore();
+  res.json({
+    ok: true,
+    settings: store.settings,
+    transactions: store.transactions,
+    summary: computePaymentSummary(store.transactions),
+    gatewayCaps: getGatewayCapabilities(),
+  });
+});
+
+app.post('/api/admin/payment-settings', requireAdminApi, verifySameOrigin, (req, res) => {
+  const b = req.body || {};
+  const bkashEnabled = b.bkashEnabled !== false;
+  const nagadEnabled = b.nagadEnabled !== false;
+  const bkashNumber = normalizeBdMobile(b.bkashNumber);
+  const nagadNumber = normalizeBdMobile(b.nagadNumber);
+
+  if (bkashNumber && !isValidBdMobile(bkashNumber)) {
+    return res.status(400).json({ error: 'সঠিক ১১ অঙ্কের বিকাশ নম্বর দিন (01XXXXXXXXX)।' });
+  }
+  if (nagadNumber && !isValidBdMobile(nagadNumber)) {
+    return res.status(400).json({ error: 'সঠিক ১১ অঙ্কের নগদ নম্বর দিন (01XXXXXXXXX)।' });
+  }
+
+  const store = loadPaymentStore();
+  store.settings = {
+    bkashEnabled,
+    bkashNumber,
+    bkashAccountType: VALID_ACCOUNT_TYPES.includes(b.bkashAccountType) ? b.bkashAccountType : 'Merchant',
+    bkashInstructions: sanitizeTextField(b.bkashInstructions, 320) || store.settings.bkashInstructions,
+    nagadEnabled,
+    nagadNumber,
+    nagadAccountType: VALID_ACCOUNT_TYPES.includes(b.nagadAccountType) ? b.nagadAccountType : 'Merchant',
+    nagadInstructions: sanitizeTextField(b.nagadInstructions, 320) || store.settings.nagadInstructions,
+  };
+  savePaymentStore(store);
+  res.json({ ok: true, settings: store.settings });
+});
+
+app.post('/api/admin/payments/:id/status', requireAdminApi, verifySameOrigin, (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const nextStatus = String(req.body?.status || '').trim();
+  const adminNote = sanitizeTextField(req.body?.adminNote || '', 200);
+  if (!['paid', 'rejected', 'pending_verification'].includes(nextStatus)) {
+    return res.status(400).json({ error: 'অবৈধ স্ট্যাটাস।' });
+  }
+  const updated = updatePaymentTransaction(id, (cur) => ({
+    status: nextStatus,
+    adminNote: adminNote || cur.adminNote,
+    paidAt: nextStatus === 'paid' ? (cur.paidAt || new Date().toISOString()) : '',
+  }));
+  if (!updated) {
+    return res.status(404).json({ error: 'লেনদেনটি খুঁজে পাওয়া যায়নি।' });
+  }
+  const store = loadPaymentStore();
+  res.json({
+    ok: true,
+    transaction: updated,
+    transactions: store.transactions,
+    summary: computePaymentSummary(store.transactions),
+  });
+});
+
+app.delete('/api/admin/payments/:id', requireAdminApi, verifySameOrigin, (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const store = loadPaymentStore();
+  const prevLen = store.transactions.length;
+  store.transactions = store.transactions.filter((tx) => tx.id !== id);
+  if (store.transactions.length === prevLen) {
+    return res.status(404).json({ error: 'লেনদেনটি খুঁজে পাওয়া যায়নি।' });
+  }
+  savePaymentStore(store);
+  res.json({
+    ok: true,
+    transactions: store.transactions,
+    summary: computePaymentSummary(store.transactions),
+  });
+});
+
+const server = app.listen(PORT, HOST, () => {
+  console.log(`Madrasah portal server running at http://${HOST}:${PORT}`);
   startExternalNoticeScheduler();
-};
-const server = typeof PORT === 'number'
-  ? app.listen(PORT, HOST, onServerReady)
-  : app.listen(PORT, onServerReady);
+});
 
 function shutdown() {
   if (typeof server.closeAllConnections === 'function') {

@@ -1,37 +1,788 @@
 <%- include('partials/header') %>
-<main class="container" style="max-width: 1080px; margin: 22px auto 36px auto; padding: 0 16px;">
-    <section class="content-card" style="background:#fff; border:1px solid rgba(15,23,42,0.08); border-radius:16px; padding:24px; box-shadow:0 4px 16px rgba(15,23,42,0.04);">
-        <h1 style="font-size:1.35rem; font-weight:700; color:#14532d; margin-bottom:6px;">বেতন ও ফি কাঠামো</h1>
-        <p style="color:#475569; font-size:0.92rem; margin-bottom:18px;">শ্রেণিভিত্তিক নির্ধারিত টিউশন ও সেশন ফি</p>
+
+<style>
+    .fees-shell {
+        max-width: 1080px;
+        margin: 22px auto 38px auto;
+        padding: 0 16px;
+        display: grid;
+        gap: 20px;
+    }
+
+    .fees-card {
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 16px;
+        padding: 22px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    .fees-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    }
+
+    .fees-title {
+        font-size: 1.32rem;
+        font-weight: 700;
+        color: #14532d;
+        margin: 0;
+    }
+
+    .pay-layout {
+        display: grid;
+        grid-template-columns: 1.35fr 0.95fr;
+        gap: 20px;
+        align-items: start;
+    }
+
+    .form-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    .pay-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .pay-field.full {
+        grid-column: 1 / -1;
+    }
+
+    .pay-field label {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .pay-field input,
+    .pay-field select {
+        height: 44px;
+        padding: 0 12px;
+        border: 1px solid rgba(15, 23, 42, 0.16);
+        border-radius: 10px;
+        background: #f8faf9;
+        color: #0f172a;
+        font-family: inherit;
+        font-size: 0.95rem;
+        outline: none;
+        transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .pay-field input:focus,
+    .pay-field select:focus {
+        border-color: #15803d;
+        background: #ffffff;
+    }
+
+    .gateway-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 4px;
+    }
+
+    .gw-option {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 14px;
+        border: 2px solid rgba(15, 23, 42, 0.12);
+        border-radius: 12px;
+        background: #ffffff;
+        cursor: pointer;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+    }
+
+    .gw-option:hover {
+        transform: translateY(-1px);
+    }
+
+    .gw-option input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .gw-option.is-bkash.is-selected {
+        border-color: #e2136e;
+        background: #fff5f9;
+        box-shadow: 0 4px 14px rgba(226, 19, 110, 0.14);
+    }
+
+    .gw-option.is-nagad.is-selected {
+        border-color: #e3262e;
+        background: #fff7f2;
+        box-shadow: 0 4px 14px rgba(227, 38, 46, 0.14);
+    }
+
+    .gw-option.is-disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .gw-badge {
+        width: 44px;
+        height: 44px;
+        border-radius: 11px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 0.96rem;
+        color: #ffffff;
+        flex-shrink: 0;
+        letter-spacing: -0.01em;
+    }
+
+    .gw-badge-bkash {
+        background: linear-gradient(135deg, #e2136e 0%, #c00c5b 100%);
+    }
+
+    .gw-badge-nagad {
+        background: linear-gradient(135deg, #f15a24 0%, #e3262e 100%);
+    }
+
+    .gw-info-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #0f172a;
+        line-height: 1.25;
+    }
+
+    .gw-info-mode {
+        font-size: 0.78rem;
+        color: #475569;
+        margin-top: 2px;
+    }
+
+    .btn-pay-primary {
+        width: 100%;
+        min-height: 48px;
+        margin-top: 16px;
+        border: 1px solid #146c34;
+        border-radius: 12px;
+        background: linear-gradient(180deg, #1ea34d 0%, #15803d 100%);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 1.02rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 3.5px 0 #0e5427, 0 8px 16px -4px rgba(21, 128, 61, 0.3);
+        transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .btn-pay-primary:hover { filter: brightness(1.04); transform: translateY(-1px); }
+    .btn-pay-primary:active { transform: translateY(2px); }
+    .btn-pay-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .btn-pay-row {
+        padding: 6px 12px;
+        border-radius: 8px;
+        border: 1px solid #15803d;
+        background: #f0fdf4;
+        color: #14532d;
+        font-family: inherit;
+        font-size: 0.84rem;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-pay-row:hover {
+        background: #15803d;
+        color: #ffffff;
+    }
+
+    .pay-alert {
+        margin-top: 12px;
+        padding: 11px 14px;
+        border-radius: 10px;
+        font-size: 0.92rem;
+        font-weight: 600;
+        display: none;
+    }
+
+    .pay-alert.show { display: block; }
+    .pay-alert.err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .pay-alert.ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+
+    .trx-step-box {
+        background: #f8faf9;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 14px;
+        padding: 18px;
+    }
+
+    .trx-step-box.theme-bkash {
+        border-color: #f9a8d4;
+        background: #fff7fb;
+    }
+
+    .trx-step-box.theme-nagad {
+        border-color: #fdba74;
+        background: #fff8f3;
+    }
+
+    .acct-copy-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.12);
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin: 12px 0;
+    }
+
+    .acct-number-big {
+        font-size: 1.24rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        color: #0f172a;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .btn-copy-num {
+        padding: 6px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(15, 23, 42, 0.16);
+        background: #f8fafc;
+        color: #0f172a;
+        font-family: inherit;
+        font-size: 0.84rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .lookup-panel {
+        background: #f8faf9;
+        border: 1px solid rgba(15, 23, 42, 0.09);
+        border-radius: 14px;
+        padding: 18px;
+    }
+
+    .lookup-panel h2 {
+        font-size: 1.06rem;
+        font-weight: 700;
+        color: #14532d;
+        margin: 0 0 12px 0;
+    }
+
+    .summary-preview-box {
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 12px;
+        padding: 14px;
+        margin-bottom: 16px;
+    }
+
+    .summary-line {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 0;
+        border-bottom: 1px dashed rgba(15, 23, 42, 0.08);
+        font-size: 0.92rem;
+    }
+
+    .summary-line:last-child { border-bottom: none; }
+
+    .fees-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.94rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .fees-table th {
+        background: #f8faf9;
+        color: #14532d;
+        text-align: left;
+        padding: 12px;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+    }
+
+    .fees-table td {
+        padding: 12px;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+        vertical-align: middle;
+    }
+
+    @media (max-width: 820px) {
+        .pay-layout { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+        .form-grid-2,
+        .gateway-grid { grid-template-columns: 1fr; }
+        .fees-card { padding: 16px; }
+    }
+</style>
+
+<main class="fees-shell">
+    <!-- Online Payment Gateway Section -->
+    <section class="fees-card" id="paymentGatewaySection">
+        <div class="fees-head">
+            <h1 class="fees-title">অনলাইন ফি পরিশোধ (বিকাশ ও নগদ)</h1>
+        </div>
+
+        <div class="pay-layout">
+            <div>
+                <form id="paymentInitForm">
+                    <div class="form-grid-2">
+                        <div class="pay-field">
+                            <label for="payClassName">শ্রেণি *</label>
+                            <select id="payClassName" required>
+                                <option value="">-- শ্রেণি নির্বাচন করুন --</option>
+                                <% (academicClasses || []).forEach(function(cls) { %>
+                                    <option value="<%= cls.name %>"><%= cls.name %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+
+                        <div class="pay-field">
+                            <label for="payAcademicYear">শিক্ষাবর্ষ / সাল *</label>
+                            <select id="payAcademicYear" required>
+                                <% (academicYears || []).forEach(function(yr) { %>
+                                    <option value="<%= yr.label %>" <%= (currentAcademicYear && yr.label === currentAcademicYear.label) ? 'selected' : '' %>><%= yr.label %> সাল</option>
+                                <% }); %>
+                            </select>
+                        </div>
+
+                        <div class="pay-field">
+                            <label for="payStudentName">শিক্ষার্থীর নাম *</label>
+                            <input type="text" id="payStudentName" maxlength="120" required placeholder="শিক্ষার্থীর পূর্ণ নাম">
+                        </div>
+
+                        <div class="pay-field">
+                            <label for="payRoll">রোল / আইডি নং</label>
+                            <input type="text" id="payRoll" maxlength="30" placeholder="যেমন: ১০১">
+                        </div>
+
+                        <div class="pay-field">
+                            <label for="payMobile">অভিভাবক / শিক্ষার্থীর মোবাইল *</label>
+                            <input type="tel" id="payMobile" maxlength="15" required placeholder="01XXXXXXXXX">
+                        </div>
+
+                        <div class="pay-field">
+                            <label for="payFeeCategory">ফি-এর খাত *</label>
+                            <select id="payFeeCategory" required>
+                                <option value="মাসিক টিউশন ফি">মাসিক টিউশন ফি</option>
+                                <option value="ভর্তি ও সেশন ফি">ভর্তি ও সেশন ফি</option>
+                                <option value="পরীক্ষার ফি">পরীক্ষার ফি</option>
+                                <option value="বোর্ড রেজিস্ট্রেশন ও ফরম ফিলাপ">বোর্ড রেজিস্ট্রেশন ও ফরম ফিলাপ</option>
+                                <option value="অন্যান্য ফি / অনুদান">অন্যান্য ফি / অনুদান</option>
+                            </select>
+                        </div>
+
+                        <div class="pay-field">
+                            <label for="payAmount">টাকার পরিমাণ (৳) *</label>
+                            <input type="number" id="payAmount" min="10" max="500000" required placeholder="যেমন: ৫০০">
+                        </div>
+
+                        <div class="pay-field">
+                            <label for="payNote">মাস / মন্তব্য</label>
+                            <input type="text" id="payNote" maxlength="160" placeholder="যেমন: জানুয়ারি ২০২৬">
+                        </div>
+
+                        <div class="pay-field full">
+                            <label>পেমেন্ট মাধ্যম নির্বাচন করুন *</label>
+                            <div class="gateway-grid">
+                                <label class="gw-option is-bkash <%= paymentSettings.bkashEnabled ? 'is-selected' : 'is-disabled' %>" id="gwLabelBkash">
+                                    <input type="radio" name="payProvider" value="bkash" <%= paymentSettings.bkashEnabled ? 'checked' : 'disabled' %>>
+                                    <span class="gw-badge gw-badge-bkash">bKash</span>
+                                    <div>
+                                        <div class="gw-info-title">বিকাশ (bKash)</div>
+                                        <div class="gw-info-mode">
+                                            <%= gatewayCaps.bkashApiReady ? 'অফিসিয়াল অনলাইন চেকআউট' : (paymentSettings.bkashNumber ? (paymentSettings.bkashAccountType + ' পেমেন্ট') : 'অ্যাডমিন সেটিংস প্রয়োজন') %>
+                                        </div>
+                                    </div>
+                                </label>
+
+                                <label class="gw-option is-nagad <%= (!paymentSettings.bkashEnabled && paymentSettings.nagadEnabled) ? 'is-selected' : '' %> <%= paymentSettings.nagadEnabled ? '' : 'is-disabled' %>" id="gwLabelNagad">
+                                    <input type="radio" name="payProvider" value="nagad" <%= (!paymentSettings.bkashEnabled && paymentSettings.nagadEnabled) ? 'checked' : '' %> <%= paymentSettings.nagadEnabled ? '' : 'disabled' %>>
+                                    <span class="gw-badge gw-badge-nagad">নগদ</span>
+                                    <div>
+                                        <div class="gw-info-title">নগদ (Nagad)</div>
+                                        <div class="gw-info-mode">
+                                            <%= gatewayCaps.nagadApiReady ? 'অফিসিয়াল অনলাইন চেকআউট' : (paymentSettings.nagadNumber ? (paymentSettings.nagadAccountType + ' পেমেন্ট') : 'অ্যাডমিন সেটিংস প্রয়োজন') %>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-pay-primary" id="btnPayProceed">পেমেন্ট এগিয়ে যান</button>
+                    <div id="payInitAlert" class="pay-alert" role="status"></div>
+                </form>
+
+                <!-- Step 2: Direct Merchant / Personal TrxID Verification Card -->
+                <div id="manualTrxPanel" class="trx-step-box" style="display:none;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+                        <h2 id="manualTrxTitle" style="font-size:1.12rem; font-weight:700; margin:0; color:#0f172a;">পেমেন্ট সম্পন্ন করুন</h2>
+                        <span id="manualInvoiceBadge" style="font-size:0.84rem; font-weight:700; padding:4px 10px; border-radius:8px; background:#ffffff; border:1px solid rgba(15,23,42,0.12);"></span>
+                    </div>
+
+                    <p id="manualTrxInstructions" style="font-size:0.92rem; color:#334155; margin:0 0 8px 0;"></p>
+
+                    <div class="acct-copy-row">
+                        <div>
+                            <div id="manualAccountTypeLabel" style="font-size:0.8rem; font-weight:700; color:#475569;">মার্চেন্ট / পার্সোনাল নম্বর</div>
+                            <div id="manualAccountNumber" class="acct-number-big"></div>
+                        </div>
+                        <button type="button" class="btn-copy-num" onclick="copyGatewayNumber()">নম্বর কপি</button>
+                    </div>
+
+                    <div style="font-size:0.95rem; font-weight:700; color:#14532d; margin-bottom:14px;">
+                        মোট প্রদেয়: <span id="manualPayAmount"></span> · রেফারেন্স: <span id="manualRefInvoice"></span>
+                    </div>
+
+                    <form id="manualTrxForm">
+                        <input type="hidden" id="trxInvoiceNo">
+                        <input type="hidden" id="trxReceiptToken">
+                        <div class="form-grid-2">
+                            <div class="pay-field">
+                                <label for="trxSenderMobile">যে নম্বর থেকে টাকা পাঠিয়েছেন *</label>
+                                <input type="tel" id="trxSenderMobile" maxlength="15" required placeholder="01XXXXXXXXX">
+                            </div>
+                            <div class="pay-field">
+                                <label for="trxIdInput">Transaction ID (TrxID) *</label>
+                                <input type="text" id="trxIdInput" maxlength="40" required placeholder="যেমন: 9A7B5C3D1E" style="text-transform:uppercase;">
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+                            <button type="submit" class="btn-pay-primary" id="btnConfirmTrx" style="flex:1; margin-top:0;">TrxID যাচাইয়ের জন্য জমা দিন</button>
+                            <button type="button" class="btn-copy-num" onclick="resetPaymentStep()" style="min-height:48px; padding:0 16px;">বাতিল</button>
+                        </div>
+                        <div id="manualTrxAlert" class="pay-alert" role="status"></div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right Column: Receipt Lookup -->
+            <aside style="display:grid; gap:16px;">
+                <div class="lookup-panel">
+                    <h2>রসিদ ও পেমেন্ট স্ট্যাটাস যাচাই</h2>
+                    <div class="summary-preview-box">
+                        <div class="summary-line">
+                            <span>নির্বাচিত শ্রেণি</span>
+                            <strong id="sumClass">-</strong>
+                        </div>
+                        <div class="summary-line">
+                            <span>ফি-এর খাত</span>
+                            <strong id="sumCategory">মাসিক টিউশন ফি</strong>
+                        </div>
+                        <div class="summary-line">
+                            <span>প্রদেয় পরিমাণ</span>
+                            <strong id="sumAmount" style="color:#15803d;">৳ ০</strong>
+                        </div>
+                    </div>
+
+                    <form id="receiptLookupForm" style="display:grid; gap:10px;">
+                        <div class="pay-field">
+                            <label for="lookupInvoice">ইনভয়েস নম্বর বা TrxID</label>
+                            <input type="text" id="lookupInvoice" required placeholder="যেমন: NADU-20261204-XXXXXX">
+                        </div>
+                        <div class="pay-field">
+                            <label for="lookupMobile">মোবাইল নম্বর</label>
+                            <input type="tel" id="lookupMobile" required placeholder="01XXXXXXXXX">
+                        </div>
+                        <button type="submit" class="btn-copy-num" style="min-height:42px; background:#ffffff; border-color:#15803d; color:#14532d;">রসিদ খুঁজুন</button>
+                        <div id="lookupAlert" class="pay-alert" role="status"></div>
+                    </form>
+                </div>
+            </aside>
+        </div>
+    </section>
+
+    <!-- Fee Structure Table -->
+    <section class="fees-card">
+        <div class="fees-head">
+            <h2 class="fees-title">বেতন ও ফি কাঠামো</h2>
+        </div>
 
         <div style="overflow-x:auto;">
-            <table style="width:100%; border-collapse:collapse; font-size:0.94rem; font-variant-numeric:tabular-nums;">
+            <table class="fees-table">
                 <thead>
-                    <tr style="background:#f8faf9; color:#14532d; text-align:left; border-bottom:1px solid rgba(15,23,42,0.1);">
-                        <th style="padding:12px;">শ্রেণি / বিভাগ</th>
-                        <th style="padding:12px;">ফি-এর খাত</th>
-                        <th style="padding:12px;">পরিমাণ (টাকা)</th>
-                        <th style="padding:12px;">সময়কাল</th>
-                        <th style="padding:12px;">নির্দেশনা</th>
+                    <tr>
+                        <th>শ্রেণি / বিভাগ</th>
+                        <th>ফি-এর খাত</th>
+                        <th>পরিমাণ (টাকা)</th>
+                        <th>সময়কাল</th>
+                        <th>নির্দেশনা</th>
+                        <th style="text-align:right;">পেমেন্ট</th>
                     </tr>
                 </thead>
                 <tbody>
                     <% if (feesList && feesList.length > 0) { %>
                         <% feesList.forEach(function(item) { %>
-                            <tr style="border-bottom:1px solid rgba(15,23,42,0.06);">
-                                <td style="padding:12px; font-weight:700; color:#0f172a;"><%= item.className %></td>
-                                <td style="padding:12px;"><%= item.feeTitle %></td>
-                                <td style="padding:12px; font-weight:700; color:#15803d;">৳ <%= item.amount %></td>
-                                <td style="padding:12px;"><%= item.period %></td>
-                                <td style="padding:12px; color:#475569;"><%= item.note %></td>
+                            <tr>
+                                <td style="font-weight:700; color:#0f172a;"><%= item.className %></td>
+                                <td><%= item.feeTitle %></td>
+                                <td style="font-weight:700; color:#15803d;">৳ <%= item.amount %></td>
+                                <td><%= item.period %></td>
+                                <td style="color:#475569;"><%= item.note %></td>
+                                <td style="text-align:right;">
+                                    <button
+                                        type="button"
+                                        class="btn-pay-row"
+                                        data-class="<%= item.className %>"
+                                        data-title="<%= item.feeTitle %>"
+                                        data-amount="<%= item.amount %>"
+                                        onclick="prefillFromFeeRow(this)"
+                                    >পরিশোধ করুন</button>
+                                </td>
                             </tr>
                         <% }); %>
                     <% } else { %>
-                        <tr><td colspan="5" style="padding:20px; text-align:center; color:#64748b;">এখনো কোনো ফি তথ্য যুক্ত করা হয়নি।</td></tr>
+                        <tr><td colspan="6" style="padding:20px; text-align:center; color:#64748b;">এখনো কোনো ফি তথ্য যুক্ত করা হয়নি।</td></tr>
                     <% } %>
                 </tbody>
             </table>
         </div>
     </section>
 </main>
+
+<script>
+    (function () {
+        const initForm = document.getElementById('paymentInitForm');
+        const manualPanel = document.getElementById('manualTrxPanel');
+        const manualForm = document.getElementById('manualTrxForm');
+        const lookupForm = document.getElementById('receiptLookupForm');
+
+        function bnDigitsToEn(str) {
+            const map = { '০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9' };
+            return String(str || '').replace(/[০-৯]/g, (d) => map[d] || d);
+        }
+
+        function enDigitsToBn(str) {
+            const map = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+            return String(str ?? '').replace(/\d/g, (d) => map[Number(d)]);
+        }
+
+        function showAlert(el, msg, isErr) {
+            if (!el) return;
+            el.textContent = msg;
+            el.className = 'pay-alert show ' + (isErr ? 'err' : 'ok');
+        }
+
+        function clearAlert(el) {
+            if (!el) return;
+            el.textContent = '';
+            el.className = 'pay-alert';
+        }
+
+        function updateLiveSummary() {
+            const cls = document.getElementById('payClassName').value || '-';
+            const cat = document.getElementById('payFeeCategory').value || '-';
+            const amt = Number(document.getElementById('payAmount').value) || 0;
+            document.getElementById('sumClass').textContent = cls;
+            document.getElementById('sumCategory').textContent = cat;
+            document.getElementById('sumAmount').textContent = '৳ ' + enDigitsToBn(amt.toLocaleString('en-US'));
+        }
+
+        ['payClassName', 'payFeeCategory', 'payAmount'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', updateLiveSummary);
+            if (el) el.addEventListener('change', updateLiveSummary);
+        });
+
+        document.querySelectorAll('input[name="payProvider"]').forEach((radio) => {
+            radio.addEventListener('change', () => {
+                document.getElementById('gwLabelBkash').classList.toggle('is-selected', radio.value === 'bkash' && radio.checked);
+                document.getElementById('gwLabelNagad').classList.toggle('is-selected', radio.value === 'nagad' && radio.checked);
+            });
+        });
+
+        window.prefillFromFeeRow = function (btn) {
+            const clsHint = btn.getAttribute('data-class') || '';
+            const titleHint = btn.getAttribute('data-title') || '';
+            const rawAmt = bnDigitsToEn(btn.getAttribute('data-amount') || '').replace(/[^0-9]/g, '');
+
+            const clsSel = document.getElementById('payClassName');
+            if (clsSel && clsHint) {
+                const match = Array.from(clsSel.options).find((o) =>
+                    o.value && (o.value === clsHint || clsHint.includes(o.value) || o.value.includes(clsHint))
+                );
+                if (match) clsSel.value = match.value;
+            }
+
+            const catSel = document.getElementById('payFeeCategory');
+            if (catSel && titleHint) {
+                const match = Array.from(catSel.options).find((o) => o.value === titleHint);
+                if (match) {
+                    catSel.value = match.value;
+                } else {
+                    document.getElementById('payNote').value = titleHint;
+                }
+            }
+
+            if (rawAmt) {
+                document.getElementById('payAmount').value = rawAmt;
+            }
+
+            updateLiveSummary();
+            document.getElementById('paymentGatewaySection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+
+        window.copyGatewayNumber = async function () {
+            const num = document.getElementById('manualAccountNumber').textContent.trim();
+            if (!num) return;
+            try {
+                await navigator.clipboard.writeText(num);
+                showAlert(document.getElementById('manualTrxAlert'), 'নম্বর কপি হয়েছে: ' + num, false);
+            } catch (_) {
+                showAlert(document.getElementById('manualTrxAlert'), 'নম্বর: ' + num, false);
+            }
+        };
+
+        window.resetPaymentStep = function () {
+            manualPanel.style.display = 'none';
+            initForm.style.display = 'block';
+            clearAlert(document.getElementById('manualTrxAlert'));
+            clearAlert(document.getElementById('payInitAlert'));
+        };
+
+        initForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const alertEl = document.getElementById('payInitAlert');
+            clearAlert(alertEl);
+
+            const providerEl = document.querySelector('input[name="payProvider"]:checked');
+            if (!providerEl) {
+                showAlert(alertEl, 'অনুগ্রহ করে বিকাশ অথবা নগদ নির্বাচন করুন।', true);
+                return;
+            }
+
+            const btn = document.getElementById('btnPayProceed');
+            btn.disabled = true;
+            btn.textContent = 'অপেক্ষা করুন...';
+
+            try {
+                const res = await fetch('/api/payments/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: JSON.stringify({
+                        provider: providerEl.value,
+                        className: document.getElementById('payClassName').value,
+                        academicYear: document.getElementById('payAcademicYear').value,
+                        studentName: document.getElementById('payStudentName').value.trim(),
+                        roll: document.getElementById('payRoll').value.trim(),
+                        mobile: document.getElementById('payMobile').value.trim(),
+                        feeCategory: document.getElementById('payFeeCategory').value,
+                        amount: document.getElementById('payAmount').value,
+                        note: document.getElementById('payNote').value.trim(),
+                    }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok) {
+                    throw new Error(data.error || 'পেমেন্ট শুরু করা যায়নি।');
+                }
+
+                if (data.mode === 'gateway_redirect' && data.redirectUrl) {
+                    const parsed = new URL(data.redirectUrl);
+                    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                        window.location.href = parsed.toString();
+                    }
+                    return;
+                }
+
+                // Direct Merchant / Personal TrxID mode
+                const isBkash = data.provider === 'bkash';
+                manualPanel.className = 'trx-step-box ' + (isBkash ? 'theme-bkash' : 'theme-nagad');
+                document.getElementById('manualTrxTitle').textContent = isBkash ? 'বিকাশ (bKash) পেমেন্ট' : 'নগদ (Nagad) পেমেন্ট';
+                document.getElementById('manualInvoiceBadge').textContent = data.invoiceNo;
+                document.getElementById('manualTrxInstructions').textContent = data.instructions || '';
+                document.getElementById('manualAccountTypeLabel').textContent = (isBkash ? 'বিকাশ ' : 'নগদ ') + (data.accountType || 'Merchant') + ' নম্বর';
+                document.getElementById('manualAccountNumber').textContent = data.accountNumber || '';
+                document.getElementById('manualPayAmount').textContent = '৳ ' + enDigitsToBn(data.amount);
+                document.getElementById('manualRefInvoice').textContent = data.invoiceNo;
+                document.getElementById('trxInvoiceNo').value = data.invoiceNo;
+                document.getElementById('trxReceiptToken').value = data.receiptToken;
+                document.getElementById('trxSenderMobile').value = document.getElementById('payMobile').value.trim();
+
+                initForm.style.display = 'none';
+                manualPanel.style.display = 'block';
+                clearAlert(document.getElementById('manualTrxAlert'));
+            } catch (err) {
+                showAlert(alertEl, err.message || 'সমস্যা হয়েছে।', true);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'পেমেন্ট এগিয়ে যান';
+            }
+        });
+
+        manualForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const alertEl = document.getElementById('manualTrxAlert');
+            clearAlert(alertEl);
+            const btn = document.getElementById('btnConfirmTrx');
+            btn.disabled = true;
+            btn.textContent = 'যাচাইয়ের জন্য পাঠানো হচ্ছে...';
+
+            try {
+                const res = await fetch('/api/payments/submit-trx', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: JSON.stringify({
+                        invoiceNo: document.getElementById('trxInvoiceNo').value,
+                        receiptToken: document.getElementById('trxReceiptToken').value,
+                        senderMobile: document.getElementById('trxSenderMobile').value.trim(),
+                        trxId: document.getElementById('trxIdInput').value.trim(),
+                    }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok || !data.receiptUrl || !String(data.receiptUrl).startsWith('/payment-receipt.php?')) {
+                    throw new Error(data.error || 'TrxID জমা দেওয়া যায়নি।');
+                }
+                window.location.href = data.receiptUrl;
+            } catch (err) {
+                showAlert(alertEl, err.message || 'TrxID জমা ব্যর্থ হয়েছে।', true);
+                btn.disabled = false;
+                btn.textContent = 'TrxID যাচাইয়ের জন্য জমা দিন';
+            }
+        });
+
+        lookupForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const alertEl = document.getElementById('lookupAlert');
+            clearAlert(alertEl);
+            try {
+                const res = await fetch('/api/payments/lookup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: JSON.stringify({
+                        invoiceNo: document.getElementById('lookupInvoice').value.trim(),
+                        mobile: document.getElementById('lookupMobile').value.trim(),
+                    }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok || !data.receiptUrl || !String(data.receiptUrl).startsWith('/payment-receipt.php?')) {
+                    throw new Error(data.error || 'রসিদ খুঁজে পাওয়া যায়নি।');
+                }
+                window.location.href = data.receiptUrl;
+            } catch (err) {
+                showAlert(alertEl, err.message || 'তথ্য মেলেনি।', true);
+            }
+        });
+
+        updateLiveSummary();
+    })();
+</script>
+
 <%- include('partials/footer') %>

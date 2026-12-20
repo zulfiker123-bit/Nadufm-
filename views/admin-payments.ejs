@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>বিকাশ ও নগদ পেমেন্ট গেটওয়ে</title>
+    <link rel="icon" href="/pwa-192x192.png" type="image/png" sizes="192x192">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#15803d">
+    <link rel="stylesheet" href="/fonts.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Kalpurush', sans-serif; background: #f6f8f7; color: #0f172a; padding: 18px; }
+        .wrap { max-width: 1220px; margin: 0 auto; display: grid; gap: 16px; }
+        .head-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: #fff; border: 1px solid rgba(15,23,42,0.08); border-radius: 14px; padding: 16px 20px; }
+        .head-title { display: flex; align-items: center; gap: 10px; }
+        .head-title h1 { font-size: 1.24rem; color: #14532d; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+        .stat-card { background: #fff; border: 1px solid rgba(15,23,42,0.08); border-radius: 14px; padding: 14px 16px; }
+        .stat-lbl { display: block; font-size: 0.84rem; color: #475569; margin-bottom: 4px; }
+        .stat-val { font-size: 1.38rem; font-weight: 800; color: #14532d; font-variant-numeric: tabular-nums; }
+        .card { background: #fff; border: 1px solid rgba(15,23,42,0.08); border-radius: 14px; padding: 18px 20px; }
+        .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(15,23,42,0.08); }
+        .card-head h2 { font-size: 1.08rem; color: #14532d; }
+        .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        .gw-box { border: 1px solid rgba(15,23,42,0.1); border-radius: 12px; padding: 16px; background: #f8faf9; display: grid; gap: 10px; }
+        .gw-box.bkash { border-color: rgba(226,19,110,0.28); background: #fff8fb; }
+        .gw-box.nagad { border-color: rgba(227,38,46,0.28); background: #fff9f5; }
+        .gw-box-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .mode-chip { font-size: 0.78rem; font-weight: 700; padding: 3px 9px; border-radius: 7px; background: #ffffff; border: 1px solid rgba(15,23,42,0.12); color: #334155; }
+        .mode-chip.is-api { background: #dcfce7; border-color: #86efac; color: #166534; }
+        .field { display: flex; flex-direction: column; gap: 4px; }
+        .field label { font-size: 0.85rem; font-weight: 700; color: #334155; }
+        .field input, .field select, .field textarea { padding: 8px 11px; border: 1px solid rgba(15,23,42,0.16); border-radius: 9px; font-family: inherit; font-size: 0.92rem; background: #fff; color: #0f172a; }
+        .field textarea { min-height: 64px; resize: vertical; }
+        .check-row { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+        .btn { padding: 8px 15px; border-radius: 9px; border: 1px solid transparent; font-family: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn-primary { background: linear-gradient(180deg, #1ea34d 0%, #15803d 100%); color: #fff; border-color: #146c34; }
+        .btn-blue { background: #eff6ff; color: #1d4ed8; border-color: #93c5fd; }
+        .btn-green { background: #f0fdf4; color: #15803d; border-color: #86efac; }
+        .btn-red { background: #fef2f2; color: #b91c1c; border-color: #fca5a5; }
+        .btn-sm { padding: 5px 10px; font-size: 0.8rem; border-radius: 7px; }
+        .status-msg { padding: 10px 14px; border-radius: 10px; font-size: 0.9rem; font-weight: 700; display: none; }
+        .status-msg.show { display: block; }
+        .status-msg.ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+        .status-msg.err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+        .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+        .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .filters select, .filters input { height: 36px; padding: 0 10px; border: 1px solid rgba(15,23,42,0.16); border-radius: 8px; font-family: inherit; font-size: 0.88rem; background: #fff; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.89rem; font-variant-numeric: tabular-nums; }
+        th { background: #f8faf9; color: #14532d; text-align: left; padding: 10px 11px; border-bottom: 1px solid rgba(15,23,42,0.1); white-space: nowrap; }
+        td { padding: 10px 11px; border-bottom: 1px solid rgba(15,23,42,0.06); vertical-align: middle; }
+        .tag { display: inline-block; padding: 3px 9px; border-radius: 7px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+        .tag-bkash { background: #fce7f3; color: #9d174d; }
+        .tag-nagad { background: #ffedd5; color: #9a3412; }
+        .tag-paid { background: #dcfce7; color: #166534; }
+        .tag-pending { background: #fef3c7; color: #92400e; }
+        .tag-bad { background: #fee2e2; color: #991b1b; }
+        @media (max-width: 900px) {
+            .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .settings-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="head-bar">
+            <div class="head-title">
+                <span><%- icon3dSvg('wallet', 'app-3d-icon', 28) %></span>
+                <h1>বিকাশ ও নগদ পেমেন্ট গেটওয়ে</h1>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a href="/fees.php" target="_blank" rel="noopener" class="btn btn-blue">পেমেন্ট পাতা</a>
+            </div>
+        </div>
+
+        <div id="statusMsg" class="status-msg" role="status"></div>
+
+        <section class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-lbl">মোট পরিশোধিত</span>
+                <strong id="stTotalPaid" class="stat-val">৳ ০</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-lbl">বিকাশ মোট</span>
+                <strong id="stBkashPaid" class="stat-val" style="color:#be185d;">৳ ০</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-lbl">নগদ মোট</span>
+                <strong id="stNagadPaid" class="stat-val" style="color:#c2410c;">৳ ০</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-lbl">যাচাই অপেক্ষমান</span>
+                <strong id="stPending" class="stat-val" style="color:#b45309;">০</strong>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2>গেটওয়ে ও মার্চেন্ট নম্বর সেটিংস</h2>
+                <button type="button" class="btn btn-primary" onclick="savePaymentSettings()">সেটিংস সংরক্ষণ করুন</button>
+            </div>
+            <div class="settings-grid">
+                <div class="gw-box bkash">
+                    <div class="gw-box-head">
+                        <strong style="font-size:1rem; color:#9d174d;">বিকাশ (bKash)</strong>
+                        <span class="mode-chip <%= gatewayCaps.bkashApiReady ? 'is-api' : '' %>">
+                            <%= gatewayCaps.bkashApiReady ? (gatewayCaps.bkashSandbox ? 'API সংযুক্ত (Sandbox)' : 'API সংযুক্ত (Live)') : 'ডাইরেক্ট TrxID মোড' %>
+                        </span>
+                    </div>
+                    <label class="check-row">
+                        <input type="checkbox" id="cfgBkashEnabled" <%= paymentSettings.bkashEnabled ? 'checked' : '' %>>
+                        <span>বিকাশ পেমেন্ট চালু রাখুন</span>
+                    </label>
+                    <div style="display:grid; grid-template-columns:1.2fr 0.8fr; gap:10px;">
+                        <div class="field">
+                            <label for="cfgBkashNumber">বিকাশ নম্বর</label>
+                            <input type="tel" id="cfgBkashNumber" value="<%= paymentSettings.bkashNumber %>" placeholder="01XXXXXXXXX">
+                        </div>
+                        <div class="field">
+                            <label for="cfgBkashType">নম্বরের ধরন</label>
+                            <select id="cfgBkashType">
+                                <option value="Merchant" <%= paymentSettings.bkashAccountType === 'Merchant' ? 'selected' : '' %>>Merchant</option>
+                                <option value="Personal" <%= paymentSettings.bkashAccountType === 'Personal' ? 'selected' : '' %>>Personal</option>
+                                <option value="Agent" <%= paymentSettings.bkashAccountType === 'Agent' ? 'selected' : '' %>>Agent</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="cfgBkashNote">শিক্ষার্থীর জন্য নির্দেশনা</label>
+                        <textarea id="cfgBkashNote"><%= paymentSettings.bkashInstructions %></textarea>
+                    </div>
+                </div>
+
+                <div class="gw-box nagad">
+                    <div class="gw-box-head">
+                        <strong style="font-size:1rem; color:#c2410c;">নগদ (Nagad)</strong>
+                        <span class="mode-chip <%= gatewayCaps.nagadApiReady ? 'is-api' : '' %>">
+                            <%= gatewayCaps.nagadApiReady ? (gatewayCaps.nagadSandbox ? 'API সংযুক্ত (Sandbox)' : 'API সংযুক্ত (Live)') : 'ডাইরেক্ট TrxID মোড' %>
+                        </span>
+                    </div>
+                    <label class="check-row">
+                        <input type="checkbox" id="cfgNagadEnabled" <%= paymentSettings.nagadEnabled ? 'checked' : '' %>>
+                        <span>নগদ পেমেন্ট চালু রাখুন</span>
+                    </label>
+                    <div style="display:grid; grid-template-columns:1.2fr 0.8fr; gap:10px;">
+                        <div class="field">
+                            <label for="cfgNagadNumber">নগদ নম্বর</label>
+                            <input type="tel" id="cfgNagadNumber" value="<%= paymentSettings.nagadNumber %>" placeholder="01XXXXXXXXX">
+                        </div>
+                        <div class="field">
+                            <label for="cfgNagadType">নম্বরের ধরন</label>
+                            <select id="cfgNagadType">
+                                <option value="Merchant" <%= paymentSettings.nagadAccountType === 'Merchant' ? 'selected' : '' %>>Merchant</option>
+                                <option value="Personal" <%= paymentSettings.nagadAccountType === 'Personal' ? 'selected' : '' %>>Personal</option>
+                                <option value="Agent" <%= paymentSettings.nagadAccountType === 'Agent' ? 'selected' : '' %>>Agent</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="cfgNagadNote">শিক্ষার্থীর জন্য নির্দেশনা</label>
+                        <textarea id="cfgNagadNote"><%= paymentSettings.nagadInstructions %></textarea>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="toolbar">
+                <h2 style="font-size:1.08rem; color:#14532d;">লেনদেনের তালিকা (<span id="txCount">০</span>)</h2>
+                <div class="filters">
+                    <select id="fltStatus" onchange="renderTable()">
+                        <option value="">সকল অবস্থা</option>
+                        <option value="pending_verification">যাচাই অপেক্ষমান</option>
+                        <option value="paid">পরিশোধিত</option>
+                        <option value="initiated">অসম্পূর্ণ</option>
+                        <option value="rejected">বাতিল / অস্বীকৃত</option>
+                    </select>
+                    <select id="fltProvider" onchange="renderTable()">
+                        <option value="">বিকাশ ও নগদ</option>
+                        <option value="bkash">বিকাশ</option>
+                        <option value="nagad">নগদ</option>
+                    </select>
+                    <input type="search" id="fltSearch" placeholder="নাম, ইনভয়েস, TrxID, মোবাইল..." oninput="renderTable()">
+                    <button type="button" class="btn btn-blue btn-sm" onclick="refreshPayments()">রিফ্রেশ</button>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ইনভয়েস ও তারিখ</th>
+                            <th>শিক্ষার্থী ও শ্রেণি</th>
+                            <th>খাত ও পরিমাণ</th>
+                            <th>মাধ্যম ও TrxID</th>
+                            <th>অবস্থা</th>
+                            <th style="text-align:right;">অ্যাকশন</th>
+                        </tr>
+                    </thead>
+                    <tbody id="txBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        let STATE = {
+            transactions: <%- JSON.stringify(transactions || []).replace(/</g, '\\u003c') %>,
+            summary: <%- JSON.stringify(summary || {}).replace(/</g, '\\u003c') %>,
+        };
+
+        function esc(s) {
+            return String(s ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function bnNum(val) {
+            const digits = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+            return String(val ?? '').replace(/\d/g, (d) => digits[Number(d)]);
+        }
+
+        function showStatus(msg, isErr) {
+            const el = document.getElementById('statusMsg');
+            el.textContent = msg;
+            el.className = 'status-msg show ' + (isErr ? 'err' : 'ok');
+            setTimeout(() => { el.className = 'status-msg'; }, 5000);
+        }
+
+        function renderSummary() {
+            const s = STATE.summary || {};
+            document.getElementById('stTotalPaid').textContent = '৳ ' + bnNum((s.totalPaidAmount || 0).toLocaleString('en-US'));
+            document.getElementById('stBkashPaid').textContent = '৳ ' + bnNum((s.bkashPaidAmount || 0).toLocaleString('en-US'));
+            document.getElementById('stNagadPaid').textContent = '৳ ' + bnNum((s.nagadPaidAmount || 0).toLocaleString('en-US'));
+            document.getElementById('stPending').textContent = bnNum(s.pendingCount || 0);
+        }
+
+        function statusLabel(st) {
+            if (st === 'paid') return { txt: 'পরিশোধিত', cls: 'tag-paid' };
+            if (st === 'pending_verification') return { txt: 'যাচাই অপেক্ষমান', cls: 'tag-pending' };
+            if (st === 'initiated') return { txt: 'অসম্পূর্ণ', cls: 'tag-pending' };
+            return { txt: 'বাতিল / ব্যর্থ', cls: 'tag-bad' };
+        }
+
+        function renderTable() {
+            const stFilter = document.getElementById('fltStatus').value;
+            const pvFilter = document.getElementById('fltProvider').value;
+            const q = document.getElementById('fltSearch').value.trim().toLowerCase();
+
+            const list = (STATE.transactions || []).filter((tx) => {
+                if (stFilter) {
+                    if (stFilter === 'rejected' && !['rejected', 'failed', 'cancelled'].includes(tx.status)) return false;
+                    if (stFilter !== 'rejected' && tx.status !== stFilter) return false;
+                }
+                if (pvFilter && tx.provider !== pvFilter) return false;
+                if (q) {
+                    const hay = [tx.invoiceNo, tx.studentName, tx.className, tx.trxId, tx.mobile, tx.senderMobile, tx.feeCategory].join(' ').toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            document.getElementById('txCount').textContent = bnNum(list.length);
+            const tbody = document.getElementById('txBody');
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b;">কোনো লেনদেন পাওয়া যায়নি।</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = list.map((tx) => {
+                const stInfo = statusLabel(tx.status);
+                const pvTag = tx.provider === 'nagad'
+                    ? '<span class="tag tag-nagad">নগদ</span>'
+                    : '<span class="tag tag-bkash">বিকাশ</span>';
+                const receiptHref = '/payment-receipt.php?invoice=' + encodeURIComponent(tx.invoiceNo) + '&token=' + encodeURIComponent(tx.receiptToken || '');
+                const dt = new Date(tx.createdAt).toLocaleString('bn-BD');
+
+                return '<tr>'
+                    + '<td><strong>' + esc(tx.invoiceNo) + '</strong><div style="font-size:0.78rem; color:#64748b;">' + esc(dt) + '</div></td>'
+                    + '<td><strong>' + esc(tx.studentName) + '</strong><div style="font-size:0.8rem; color:#475569;">' + esc(tx.className) + (tx.roll ? (' · রোল ' + esc(tx.roll)) : '') + '</div></td>'
+                    + '<td><strong>৳ ' + bnNum((tx.amount || 0).toLocaleString('en-US')) + '</strong><div style="font-size:0.8rem; color:#475569;">' + esc(tx.feeCategory) + '</div></td>'
+                    + '<td>' + pvTag + ' <strong style="font-size:0.86rem;">' + esc(tx.trxId || '-') + '</strong><div style="font-size:0.78rem; color:#64748b;">' + esc(tx.senderMobile || tx.mobile) + '</div></td>'
+                    + '<td><span class="tag ' + stInfo.cls + '">' + esc(stInfo.txt) + '</span></td>'
+                    + '<td style="text-align:right; white-space:nowrap;">'
+                    + (tx.status !== 'paid' ? '<button type="button" class="btn btn-green btn-sm" onclick="setTxStatus(\'' + esc(tx.id) + '\', \'paid\')">অনুমোদন</button> ' : '')
+                    + (tx.status === 'pending_verification' ? '<button type="button" class="btn btn-red btn-sm" onclick="setTxStatus(\'' + esc(tx.id) + '\', \'rejected\')">বাতিল</button> ' : '')
+                    + '<a href="' + receiptHref + '" target="_blank" rel="noopener" class="btn btn-blue btn-sm">রসিদ</a> '
+                    + '<button type="button" class="btn btn-red btn-sm" onclick="deleteTx(\'' + esc(tx.id) + '\')">মুছুন</button>'
+                    + '</td>'
+                    + '</tr>';
+            }).join('');
+        }
+
+        async function savePaymentSettings() {
+            try {
+                const res = await fetch('/api/admin/payment-settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: JSON.stringify({
+                        bkashEnabled: document.getElementById('cfgBkashEnabled').checked,
+                        bkashNumber: document.getElementById('cfgBkashNumber').value.trim(),
+                        bkashAccountType: document.getElementById('cfgBkashType').value,
+                        bkashInstructions: document.getElementById('cfgBkashNote').value.trim(),
+                        nagadEnabled: document.getElementById('cfgNagadEnabled').checked,
+                        nagadNumber: document.getElementById('cfgNagadNumber').value.trim(),
+                        nagadAccountType: document.getElementById('cfgNagadType').value,
+                        nagadInstructions: document.getElementById('cfgNagadNote').value.trim(),
+                    }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok) throw new Error(data.error || 'সেটিংস সংরক্ষণ ব্যর্থ হয়েছে।');
+                showStatus('বিকাশ ও নগদ সেটিংস সংরক্ষণ করা হয়েছে।', false);
+            } catch (err) {
+                showStatus(err.message, true);
+            }
+        }
+
+        async function setTxStatus(id, status) {
+            try {
+                const res = await fetch('/api/admin/payments/' + encodeURIComponent(id) + '/status', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: JSON.stringify({ status }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok) throw new Error(data.error || 'আপডেট করা যায়নি।');
+                STATE.transactions = data.transactions || [];
+                STATE.summary = data.summary || {};
+                renderSummary();
+                renderTable();
+                showStatus(status === 'paid' ? 'পেমেন্ট অনুমোদন করা হয়েছে।' : 'পেমেন্ট বাতিল করা হয়েছে।', false);
+            } catch (err) {
+                showStatus(err.message, true);
+            }
+        }
+
+        async function deleteTx(id) {
+            try {
+                const res = await fetch('/api/admin/payments/' + encodeURIComponent(id), {
+                    method: 'DELETE',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok) throw new Error(data.error || 'মুছা যায়নি।');
+                STATE.transactions = data.transactions || [];
+                STATE.summary = data.summary || {};
+                renderSummary();
+                renderTable();
+                showStatus('লেনদেন মুছে ফেলা হয়েছে।', false);
+            } catch (err) {
+                showStatus(err.message, true);
+            }
+        }
+
+        async function refreshPayments() {
+            try {
+                const res = await fetch('/api/admin/payments');
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok) throw new Error(data.error || 'তথ্য লোড করা যায়নি।');
+                STATE.transactions = data.transactions || [];
+                STATE.summary = data.summary || {};
+                renderSummary();
+                renderTable();
+            } catch (err) {
+                showStatus(err.message, true);
+            }
+        }
+
+        renderSummary();
+        renderTable();
+    </script>
+</body>
+</html>
