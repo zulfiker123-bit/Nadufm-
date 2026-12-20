@@ -231,13 +231,6 @@
         return;
       }
 
-      if (state.authRequired && state.pendingCount > 0) {
-        banner.classList.add('is-auth');
-        banner.style.display = 'inline-flex';
-        banner.innerHTML = '<span class="pwa-offline-dot"></span><span>' + bnCount(state.pendingCount) + 'টি তথ্য সিঙ্ক করতে অ্যাডমিন লগইন করুন</span>';
-        return;
-      }
-
       if (state.pendingCount > 0) {
         banner.classList.add('is-syncing');
         banner.style.display = 'inline-flex';
@@ -250,10 +243,6 @@
 
     banner.addEventListener('click', function () {
       if (!navigator.onLine) return;
-      if (state.authRequired && typeof window.openAdminLoginModal === 'function') {
-        window.openAdminLoginModal(window.location.pathname || '/dashboard.php');
-        return;
-      }
       if (window.NadufmOffline) {
         window.NadufmOffline.flushSyncQueue();
       }

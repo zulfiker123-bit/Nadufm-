@@ -245,16 +245,7 @@ function verifyAdminPassword(candidate) {
 }
 
 function getValidAdminSession(req) {
-  const cookies = parseCookies(req.headers.cookie);
-  const sid = cookies[ADMIN_COOKIE_NAME];
-  if (!sid) return null;
-  const sess = adminSessions.get(sid);
-  if (!sess) return null;
-  if (Date.now() > sess.expiresAt) {
-    adminSessions.delete(sid);
-    return null;
-  }
-  return { sid, ...sess };
+  return { sid: 'open', openAccess: true };
 }
 
 function verifySameOrigin(req, res, next) {
@@ -274,77 +265,22 @@ function verifySameOrigin(req, res, next) {
 }
 
 function requireAdminPage(req, res, next) {
-  if (getValidAdminSession(req)) {
-    return next();
-  }
-  const nextUrl = getSafeNextUrl(req.originalUrl);
-  return res.redirect(`/admin-login?next=${encodeURIComponent(nextUrl)}`);
+  return next();
 }
 
 function requireAdminApi(req, res, next) {
-  if (!getValidAdminSession(req)) {
-    return res.status(401).json({ error: 'অ্যাডমিন অনুমোদন প্রয়োজন। অনুগ্রহ করে পুনরায় লগইন করুন।' });
-  }
-  next();
+  return next();
 }
 
 app.get(['/admin-login', '/admin-login.php'], (req, res) => {
   const nextUrl = getSafeNextUrl(req.query.next);
-  if (getValidAdminSession(req)) {
-    return res.redirect(nextUrl);
-  }
-  res.render('admin-login', {
-    error: '',
-    nextUrl,
-    isEmbedded: req.query.embed === '1' || nextUrl.includes('embed=1'),
-  });
+  return res.redirect(nextUrl);
 });
 
 app.post(['/admin-login', '/admin-login.php'], verifySameOrigin, (req, res) => {
   const nextUrl = getSafeNextUrl(req.body?.next || req.query.next);
-  const isEmbedded = req.query.embed === '1' || nextUrl.includes('embed=1');
   const wantsJson = String(req.headers.accept || '').includes('application/json')
     || String(req.headers['x-requested-with'] || '').toLowerCase() === 'xmlhttprequest';
-  const clientKey = String(req.ip || 'unknown');
-  const now = Date.now();
-  const attemptInfo = loginAttempts.get(clientKey);
-  if (attemptInfo && now < attemptInfo.resetAt && attemptInfo.count >= MAX_LOGIN_ATTEMPTS) {
-    const rateMsg = 'অতিরিক্ত ভুল চেষ্টার কারণে সাময়িকভাবে ব্লক করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।';
-    if (wantsJson) {
-      return res.status(429).json({ ok: false, error: rateMsg });
-    }
-    return res.status(429).render('admin-login', {
-      error: rateMsg,
-      nextUrl,
-      isEmbedded,
-    });
-  }
-
-  const password = String(req.body?.password || '');
-  if (!verifyAdminPassword(password)) {
-    const nextCount = (!attemptInfo || now >= attemptInfo.resetAt) ? 1 : attemptInfo.count + 1;
-    loginAttempts.set(clientKey, {
-      count: nextCount,
-      resetAt: (!attemptInfo || now >= attemptInfo.resetAt) ? now + LOGIN_WINDOW_MS : attemptInfo.resetAt,
-    });
-    const wrongMsg = 'ভুল পাসওয়ার্ড! সঠিক অ্যাডমিন পাসওয়ার্ড দিন।';
-    if (wantsJson) {
-      return res.status(401).json({ ok: false, error: wrongMsg });
-    }
-    return res.status(401).render('admin-login', {
-      error: wrongMsg,
-      nextUrl,
-      isEmbedded,
-    });
-  }
-
-  loginAttempts.delete(clientKey);
-  const token = crypto.randomBytes(32).toString('hex');
-  adminSessions.set(token, {
-    createdAt: now,
-    expiresAt: now + SESSION_TTL_MS,
-  });
-  res.setHeader('Set-Cookie', buildAdminCookieHeader(req, token, Math.floor(SESSION_TTL_MS / 1000)));
   if (wantsJson) {
     return res.status(200).json({ ok: true, redirectTo: nextUrl });
   }
@@ -477,15 +413,32 @@ function buildTeacherAccountsMeta(teachers, tStore) {
   return meta;
 }
 
+function getTeacherPortalDirectory() {
+  const portal = loadPortalStore();
+  const tStore = loadTeacherPortalStore();
+  return (portal.teachers || [])
+    .filter((t) => {
+      const acc = tStore.accounts?.[t.id] || {};
+      return acc.isActive !== false;
+    })
+    .map((t) => ({
+      id: t.id,
+      name: t.name || '',
+      designation: t.designation || '',
+      index_no: t.index_no || '',
+    }));
+}
+
 app.get(['/teacher-login', '/teacher-login.php'], (req, res) => {
   const nextUrl = getSafeTeacherNextUrl(req.query.next);
   if (getValidTeacherSession(req)) {
     return res.redirect(nextUrl);
   }
   res.render('teacher-login', {
-    pageTitle: 'শিক্ষক পোর্টাল লগইন - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
+    pageTitle: 'শিক্ষক পোর্টাল প্রবেশ - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
     error: '',
     nextUrl,
+    teachers: getTeacherPortalDirectory(),
     isEmbedded: req.query.embed === '1' || nextUrl.includes('embed=1'),
   });
 });
@@ -495,48 +448,28 @@ app.post(['/teacher-login', '/teacher-login.php'], verifySameOrigin, (req, res) 
   const isEmbedded = req.query.embed === '1' || nextUrl.includes('embed=1');
   const wantsJson = String(req.headers.accept || '').includes('application/json')
     || String(req.headers['x-requested-with'] || '').toLowerCase() === 'xmlhttprequest';
-  const clientKey = String(req.ip || 'unknown');
   const now = Date.now();
-  const attemptInfo = teacherLoginAttempts.get(clientKey);
-  if (attemptInfo && now < attemptInfo.resetAt && attemptInfo.count >= MAX_LOGIN_ATTEMPTS) {
-    const rateMsg = 'অতিরিক্ত ভুল চেষ্টার কারণে সাময়িকভাবে ব্লক করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।';
-    if (wantsJson) return res.status(429).json({ ok: false, error: rateMsg });
-    return res.status(429).render('teacher-login', {
-      pageTitle: 'শিক্ষক পোর্টাল লগইন',
-      error: rateMsg,
-      nextUrl,
-      isEmbedded,
-    });
-  }
 
+  const teacherId = String(req.body?.teacherId || '').trim();
   const indexNo = String(req.body?.indexNo || '').trim();
-  const password = String(req.body?.password || '');
-  const teacher = findTeacherByIndex(indexNo);
+  const teacher = (teacherId ? findTeacherById(teacherId) : null) || findTeacherByIndex(indexNo);
   const tStore = loadTeacherPortalStore();
   const account = teacher ? (tStore.accounts?.[teacher.id] || {}) : null;
 
-  if (!teacher || !account || account.isActive === false || !account.passwordHash || !verifyTeacherPassword(password, account.passwordHash)) {
-    const nextCount = (!attemptInfo || now >= attemptInfo.resetAt) ? 1 : attemptInfo.count + 1;
-    teacherLoginAttempts.set(clientKey, {
-      count: nextCount,
-      resetAt: (!attemptInfo || now >= attemptInfo.resetAt) ? now + LOGIN_WINDOW_MS : attemptInfo.resetAt,
-    });
-    let errMsg = 'ইনডেক্স নম্বর বা পাসওয়ার্ড সঠিক নয়।';
-    if (teacher && account && account.isActive === false) {
-      errMsg = 'আপনার শিক্ষক অ্যাকাউন্টটি সাময়িকভাবে নিষ্ক্রিয় আছে। অ্যাডমিনের সাথে যোগাযোগ করুন।';
-    } else if (teacher && (!account || !account.passwordHash)) {
-      errMsg = 'এই ইনডেক্সের জন্য এখনো পাসওয়ার্ড সেট করা হয়নি। অনুগ্রহ করে অ্যাডমিন প্যানেল থেকে পাসওয়ার্ড সেট করে নিন।';
-    }
-    if (wantsJson) return res.status(401).json({ ok: false, error: errMsg });
-    return res.status(401).render('teacher-login', {
-      pageTitle: 'শিক্ষক পোর্টাল লগইন',
+  if (!teacher || (account && account.isActive === false)) {
+    const errMsg = teacher && account && account.isActive === false
+      ? 'আপনার শিক্ষক অ্যাকাউন্টটি সাময়িকভাবে নিষ্ক্রিয় আছে। অ্যাডমিনের সাথে যোগাযোগ করুন।'
+      : 'সঠিক শিক্ষক নির্বাচন করুন অথবা তালিকায় থাকা ইনডেক্স নম্বর লিখুন।';
+    if (wantsJson) return res.status(400).json({ ok: false, error: errMsg });
+    return res.status(400).render('teacher-login', {
+      pageTitle: 'শিক্ষক পোর্টাল প্রবেশ',
       error: errMsg,
       nextUrl,
+      teachers: getTeacherPortalDirectory(),
       isEmbedded,
     });
   }
 
-  teacherLoginAttempts.delete(clientKey);
   const token = crypto.randomBytes(32).toString('hex');
   teacherSessions.set(token, {
     teacherId: teacher.id,
@@ -552,8 +485,9 @@ app.post(['/teacher-login', '/teacher-login.php'], verifySameOrigin, (req, res) 
 });
 
 app.post('/api/teacher/claim-password', verifySameOrigin, (req, res) => {
-  return res.status(403).json({
-    error: 'শিক্ষক পোর্টালের পাসওয়ার্ড শুধুমাত্র অ্যাডমিন প্যানেল থেকে সেট করা যাবে।',
+  return res.json({
+    ok: true,
+    message: 'শিক্ষক পোর্টালে এখন আর পাসওয়ার্ডের প্রয়োজন নেই।',
   });
 });
 
@@ -568,26 +502,7 @@ app.post(['/teacher-logout', '/teacher-logout.php'], verifySameOrigin, (req, res
 });
 
 app.post('/api/teacher/change-password', requireTeacherApi, verifySameOrigin, (req, res) => {
-  const { teacher, account } = req.teacherSession;
-  const currentPassword = String(req.body?.currentPassword || '');
-  const newPassword = String(req.body?.newPassword || '');
-  if (!currentPassword || !newPassword) {
-    return res.status(400).json({ error: 'বর্তমান এবং নতুন পাসওয়ার্ড দিন।' });
-  }
-  if (newPassword.length < 6 || newPassword.length > 100) {
-    return res.status(400).json({ error: 'নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' });
-  }
-  if (!account?.passwordHash || !verifyTeacherPassword(currentPassword, account.passwordHash)) {
-    return res.status(401).json({ error: 'বর্তমান পাসওয়ার্ড সঠিক নয়।' });
-  }
-  const tStore = loadTeacherPortalStore();
-  tStore.accounts[teacher.id] = {
-    ...(tStore.accounts?.[teacher.id] || {}),
-    passwordHash: hashTeacherPassword(newPassword),
-    updatedAt: new Date().toISOString(),
-  };
-  saveTeacherPortalStore(tStore);
-  return res.json({ ok: true, message: 'পাসওয়ার্ড সফলভাবে পরিবর্তন করা হয়েছে।' });
+  return res.json({ ok: true, message: 'শিক্ষক পোর্টালে এখন আর পাসওয়ার্ডের প্রয়োজন নেই।' });
 });
 
 function formatClassLabel(name, classId = '', activeClassMap = null) {
@@ -1892,16 +1807,7 @@ app.post('/api/admin/teacher-account', requireAdminApi, verifySameOrigin, (req, 
 
   const current = tStore.accounts?.[teacherId] || {};
   const next = { ...current };
-
-  if (body.clearPassword === true) {
-    delete next.passwordHash;
-  } else if (typeof body.password === 'string' && body.password.trim() !== '') {
-    const pw = body.password.trim();
-    if (pw.length < 6 || pw.length > 100) {
-      return res.status(400).json({ error: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' });
-    }
-    next.passwordHash = hashTeacherPassword(pw);
-  }
+  delete next.passwordHash;
 
   if (Array.isArray(body.assignedSubjects)) {
     next.assignedSubjects = body.assignedSubjects.map((s) => String(s || '').trim()).filter(Boolean);

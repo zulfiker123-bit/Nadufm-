@@ -205,7 +205,7 @@
     <main class="login-shell">
         <div class="login-header">
             <img src="/logo.png" alt="মাদ্রাসার লোগো" class="login-logo">
-            <h1>শিক্ষক পোর্টাল লগইন</h1>
+            <h1>শিক্ষক পোর্টাল প্রবেশ</h1>
             <p>নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা</p>
         </div>
 
@@ -215,44 +215,39 @@
                 <span id="clientAlertText"><%= error || '' %></span>
             </div>
 
-            <!-- Sign-in Form -->
+            <!-- Passwordless Teacher Selection / Index Form -->
             <section id="tabPanelSignin" class="panel">
                 <form id="teacherLoginForm" method="POST" action="/teacher-login.php" autocomplete="on">
                     <input type="hidden" name="next" value="<%= nextUrl || '/teacher-portal.php' %>">
+                    <% const _tList = typeof teachers !== 'undefined' && Array.isArray(teachers) ? teachers : []; %>
+                    <% if (_tList.length > 0) { %>
                     <div class="field">
-                        <label for="loginIndexNo">শিক্ষক ইনডেক্স নম্বর</label>
+                        <label for="loginTeacherSelect">শিক্ষক নির্বাচন করুন</label>
+                        <select id="loginTeacherSelect" name="teacherId" class="input-box">
+                            <option value="">-- তালিকা থেকে নিজের নাম নির্বাচন করুন --</option>
+                            <% _tList.forEach(function(t) { %>
+                                <option value="<%= t.id %>" data-index="<%= t.index_no || '' %>"><%= t.name %><%= t.designation ? ' — ' + t.designation : '' %><%= t.index_no ? ' (' + t.index_no + ')' : '' %></option>
+                            <% }); %>
+                        </select>
+                        <div class="hint">তালিকা থেকে নাম বাছুন অথবা নিচে আপনার ইনডেক্স নম্বর লিখুন।</div>
+                    </div>
+                    <% } %>
+
+                    <div class="field">
+                        <label for="loginIndexNo">অথবা শিক্ষক ইনডেক্স নম্বর</label>
                         <input
                             type="text"
                             id="loginIndexNo"
                             name="indexNo"
                             class="input-box"
                             placeholder="যেমন: M0041854 বা K2004885"
-                            required
                             autocomplete="username"
                         >
-                        <div class="hint">শিক্ষক তালিকায় থাকা আপনার এমপিও/ইনডেক্স নম্বর লিখুন।</div>
-                    </div>
-
-                    <div class="field">
-                        <label for="loginPassword">পাসওয়ার্ড</label>
-                        <div class="pw-wrap">
-                            <input
-                                type="password"
-                                id="loginPassword"
-                                name="password"
-                                placeholder="আপনার পাসওয়ার্ড লিখুন"
-                                required
-                                autocomplete="current-password"
-                            >
-                            <button type="button" class="pw-toggle" onclick="togglePwField('loginPassword', this)" aria-label="পাসওয়ার্ড দেখুন বা লুকান">
-                                <span class="eye-open"><%- iconSvg('eye', 'app-svg-icon', 18) %></span>
-                                <span class="eye-closed" hidden><%- iconSvg('eye-off', 'app-svg-icon', 18) %></span>
-                            </button>
-                        </div>
+                        <div class="hint">পাসওয়ার্ড ছাড়াই সরাসরি পোর্টালে প্রবেশ করতে পারবেন।</div>
                     </div>
 
                     <button type="submit" id="loginSubmitBtn" class="submit-btn">
-                        <%- iconSvg('lock', 'app-svg-icon', 18) %>
+                        <%- iconSvg('tie-user', 'app-svg-icon', 18) %>
                         <span>পোর্টালে প্রবেশ করুন</span>
                     </button>
                 </form>
@@ -263,23 +258,12 @@
                     <%- iconSvg('chevron-left', 'app-svg-icon', 16) %>
                     <span>হোমপেজে ফিরে যান</span>
                 </a>
-                <span style="font-size:0.8rem; color:#64748b;">পাসওয়ার্ডের জন্য অ্যাডমিনের সাথে যোগাযোগ করুন</span>
+                <span style="font-size:0.8rem; color:#64748b;">পাসওয়ার্ড ছাড়াই সরাসরি প্রবেশ করুন</span>
             </div>
         </div>
     </main>
 
     <script>
-        function togglePwField(inputId, btn) {
-            var input = document.getElementById(inputId);
-            if (!input) return;
-            var showing = input.type === 'text';
-            input.type = showing ? 'password' : 'text';
-            var openEl = btn.querySelector('.eye-open');
-            var closedEl = btn.querySelector('.eye-closed');
-            if (openEl) openEl.hidden = !showing;
-            if (closedEl) closedEl.hidden = showing;
-        }
-
         function showAlert(msg) {
             var box = document.getElementById('clientAlert');
             var text = document.getElementById('clientAlertText');
@@ -293,9 +277,35 @@
             if (box) box.hidden = true;
         }
 
+        var teacherSelectEl = document.getElementById('loginTeacherSelect');
+        var indexInputEl = document.getElementById('loginIndexNo');
+        if (teacherSelectEl && indexInputEl) {
+            teacherSelectEl.addEventListener('change', function () {
+                var opt = teacherSelectEl.options[teacherSelectEl.selectedIndex];
+                var idx = opt ? (opt.getAttribute('data-index') || '') : '';
+                if (idx) indexInputEl.value = idx;
+                hideAlert();
+            });
+            indexInputEl.addEventListener('input', function () {
+                if (teacherSelectEl.value) {
+                    var selectedOpt = teacherSelectEl.options[teacherSelectEl.selectedIndex];
+                    var optIdx = selectedOpt ? String(selectedOpt.getAttribute('data-index') || '').trim().toUpperCase() : '';
+                    if (indexInputEl.value.trim().toUpperCase() !== optIdx) {
+                        teacherSelectEl.value = '';
+                    }
+                }
+            });
+        }
+
         document.getElementById('teacherLoginForm').addEventListener('submit', async function (e) {
             e.preventDefault();
             hideAlert();
+            var teacherId = teacherSelectEl ? teacherSelectEl.value.trim() : '';
+            var indexNo = indexInputEl ? indexInputEl.value.trim() : '';
+            if (!teacherId && !indexNo) {
+                showAlert('অনুগ্রহ করে তালিকা থেকে শিক্ষক নির্বাচন করুন অথবা ইনডেক্স নম্বর লিখুন।');
+                return;
+            }
             var btn = document.getElementById('loginSubmitBtn');
             btn.disabled = true;
             try {
@@ -306,14 +316,14 @@
                         'Accept': 'application/json',
                     },
                     body: JSON.stringify({
-                        indexNo: document.getElementById('loginIndexNo').value.trim(),
-                        password: document.getElementById('loginPassword').value,
+                        teacherId: teacherId,
+                        indexNo: indexNo,
                         next: document.querySelector('#teacherLoginForm input[name="next"]').value || '/teacher-portal.php',
                     }),
                 });
                 var data = await res.json();
                 if (!res.ok || !data.ok) {
-                    showAlert(data.error || 'ইনডেক্স বা পাসওয়ার্ড সঠিক নয়।');
+                    showAlert(data.error || 'সঠিক শিক্ষক বা ইনডেক্স নম্বর পাওয়া যায়নি।');
                     btn.disabled = false;
                     return;
                 }
