@@ -875,6 +875,12 @@
                 <%- iconSvg('external-link', 'app-svg-icon', 16) %>
                 <span class="hide-xs">ওয়েবসাইট</span>
             </a>
+            <form method="POST" action="/admin-logout" style="margin:0;" onsubmit="if(window.NadufmOffline) window.NadufmOffline.clearAdminCache();">
+                <button type="submit" class="adm-top-btn adm-logout-btn" title="অ্যাডমিন প্যানেল থেকে লগআউট করুন">
+                    <%- iconSvg('logout', 'app-svg-icon', 16) %>
+                    <span class="hide-xs">লগআউট</span>
+                </button>
+            </form>
         </div>
     </header>
 
@@ -931,7 +937,8 @@
 
                     <div class="dash-toolbar">
                         <div class="dash-heading-group">
-                            <h1>অ্যাডমিন ড্যাশবোর্ড</h1>
+                            <h1>একীভূত অ্যাডমিন ও পরিচালনা কেন্দ্র</h1>
+                            <p>ক্যাটাগরি অনুযায়ী যেকোনো ফিচার বাটনে ক্লিক করে সরাসরি কাজ শুরু করুন</p>
                         </div>
                         <div class="dash-search-box">
                             <%- iconSvg('search', 'app-svg-icon', 16) %>

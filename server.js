@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
+import { resolveRuntimeEnv } from './scripts/env-config.mjs';
 import { buildDocxBuffer } from './data/docxExport.js';
 import {
   convertToBengali,
@@ -97,11 +98,17 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 },
 });
 
+const runtimeEnv = resolveRuntimeEnv();
+if (runtimeEnv.errors.length > 0) {
+  for (const error of runtimeEnv.errors) {
+    console.error(`[server] ENV ERROR: ${error}`);
+  }
+  process.exit(1);
+}
+
 const app = express();
-const PORT = process.env.NGINX_PORT
-  ? Number(process.env.DEFAULT_APP_PORT) || 3000
-  : Number(process.env.PORT) || 3000;
-const HOST = '0.0.0.0';
+const PORT = runtimeEnv.listenTarget;
+const HOST = runtimeEnv.host;
 
 function getHeadlines() {
   const store = loadPortalStore();
@@ -151,6 +158,16 @@ app.get('/sw.js', (req, res) => {
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.setHeader('Service-Worker-Allowed', '/');
   res.sendFile(path.join(__dirname, 'public', 'sw.js'));
+});
+
+app.get('/healthz', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    ok: true,
+    status: 'up',
+    env: runtimeEnv.nodeEnv,
+    uptime: Math.round(process.uptime()),
+  });
 });
 
 app.use('/vendor/html2pdf.bundle.min.js', (req, res) => {
@@ -233,7 +250,7 @@ function verifyAdminPassword(candidate) {
   const input = String(candidate || '');
   if (!input) return false;
   const envPw = String(process.env.ADMIN_PASSWORD || '');
-  if (envPw) {
+  if (envPw.trim()) {
     const a = crypto.createHash('sha256').update(input).digest();
     const b = crypto.createHash('sha256').update(envPw).digest();
     return crypto.timingSafeEqual(a, b);
@@ -245,7 +262,16 @@ function verifyAdminPassword(candidate) {
 }
 
 function getValidAdminSession(req) {
-  return { sid: 'open', openAccess: true };
+  const cookies = parseCookies(req.headers.cookie);
+  const sid = cookies[ADMIN_COOKIE_NAME];
+  if (!sid) return null;
+  const sess = adminSessions.get(sid);
+  if (!sess) return null;
+  if (Date.now() > sess.expiresAt) {
+    adminSessions.delete(sid);
+    return null;
+  }
+  return { sid, ...sess };
 }
 
 function verifySameOrigin(req, res, next) {
@@ -265,22 +291,77 @@ function verifySameOrigin(req, res, next) {
 }
 
 function requireAdminPage(req, res, next) {
-  return next();
+  if (getValidAdminSession(req)) {
+    return next();
+  }
+  const nextUrl = getSafeNextUrl(req.originalUrl);
+  return res.redirect(`/admin-login?next=${encodeURIComponent(nextUrl)}`);
 }
 
 function requireAdminApi(req, res, next) {
-  return next();
+  if (!getValidAdminSession(req)) {
+    return res.status(401).json({ error: 'অ্যাডমিন অনুমোদন প্রয়োজন। অনুগ্রহ করে পুনরায় লগইন করুন।' });
+  }
+  next();
 }
 
 app.get(['/admin-login', '/admin-login.php'], (req, res) => {
   const nextUrl = getSafeNextUrl(req.query.next);
-  return res.redirect(nextUrl);
+  if (getValidAdminSession(req)) {
+    return res.redirect(nextUrl);
+  }
+  res.render('admin-login', {
+    error: '',
+    nextUrl,
+    isEmbedded: req.query.embed === '1' || nextUrl.includes('embed=1'),
+  });
 });
 
 app.post(['/admin-login', '/admin-login.php'], verifySameOrigin, (req, res) => {
   const nextUrl = getSafeNextUrl(req.body?.next || req.query.next);
+  const isEmbedded = req.query.embed === '1' || nextUrl.includes('embed=1');
   const wantsJson = String(req.headers.accept || '').includes('application/json')
     || String(req.headers['x-requested-with'] || '').toLowerCase() === 'xmlhttprequest';
+  const clientKey = String(req.ip || 'unknown');
+  const now = Date.now();
+  const attemptInfo = loginAttempts.get(clientKey);
+  if (attemptInfo && now < attemptInfo.resetAt && attemptInfo.count >= MAX_LOGIN_ATTEMPTS) {
+    const rateMsg = 'অতিরিক্ত ভুল চেষ্টার কারণে সাময়িকভাবে ব্লক করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।';
+    if (wantsJson) {
+      return res.status(429).json({ ok: false, error: rateMsg });
+    }
+    return res.status(429).render('admin-login', {
+      error: rateMsg,
+      nextUrl,
+      isEmbedded,
+    });
+  }
+
+  const password = String(req.body?.password || '');
+  if (!verifyAdminPassword(password)) {
+    const nextCount = (!attemptInfo || now >= attemptInfo.resetAt) ? 1 : attemptInfo.count + 1;
+    loginAttempts.set(clientKey, {
+      count: nextCount,
+      resetAt: (!attemptInfo || now >= attemptInfo.resetAt) ? now + LOGIN_WINDOW_MS : attemptInfo.resetAt,
+    });
+    const wrongMsg = 'ভুল পাসওয়ার্ড! সঠিক অ্যাডমিন পাসওয়ার্ড দিন।';
+    if (wantsJson) {
+      return res.status(401).json({ ok: false, error: wrongMsg });
+    }
+    return res.status(401).render('admin-login', {
+      error: wrongMsg,
+      nextUrl,
+      isEmbedded,
+    });
+  }
+
+  loginAttempts.delete(clientKey);
+  const token = crypto.randomBytes(32).toString('hex');
+  adminSessions.set(token, {
+    createdAt: now,
+    expiresAt: now + SESSION_TTL_MS,
+  });
+  res.setHeader('Set-Cookie', buildAdminCookieHeader(req, token, Math.floor(SESSION_TTL_MS / 1000)));
   if (wantsJson) {
     return res.status(200).json({ ok: true, redirectTo: nextUrl });
   }
@@ -413,32 +494,15 @@ function buildTeacherAccountsMeta(teachers, tStore) {
   return meta;
 }
 
-function getTeacherPortalDirectory() {
-  const portal = loadPortalStore();
-  const tStore = loadTeacherPortalStore();
-  return (portal.teachers || [])
-    .filter((t) => {
-      const acc = tStore.accounts?.[t.id] || {};
-      return acc.isActive !== false;
-    })
-    .map((t) => ({
-      id: t.id,
-      name: t.name || '',
-      designation: t.designation || '',
-      index_no: t.index_no || '',
-    }));
-}
-
 app.get(['/teacher-login', '/teacher-login.php'], (req, res) => {
   const nextUrl = getSafeTeacherNextUrl(req.query.next);
   if (getValidTeacherSession(req)) {
     return res.redirect(nextUrl);
   }
   res.render('teacher-login', {
-    pageTitle: 'শিক্ষক পোর্টাল প্রবেশ - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
+    pageTitle: 'শিক্ষক পোর্টাল লগইন - নলতা আহছানিয়া দারুল উলুম ফাজিল মাদ্রাসা',
     error: '',
     nextUrl,
-    teachers: getTeacherPortalDirectory(),
     isEmbedded: req.query.embed === '1' || nextUrl.includes('embed=1'),
   });
 });
@@ -448,28 +512,48 @@ app.post(['/teacher-login', '/teacher-login.php'], verifySameOrigin, (req, res) 
   const isEmbedded = req.query.embed === '1' || nextUrl.includes('embed=1');
   const wantsJson = String(req.headers.accept || '').includes('application/json')
     || String(req.headers['x-requested-with'] || '').toLowerCase() === 'xmlhttprequest';
+  const clientKey = String(req.ip || 'unknown');
   const now = Date.now();
-
-  const teacherId = String(req.body?.teacherId || '').trim();
-  const indexNo = String(req.body?.indexNo || '').trim();
-  const teacher = (teacherId ? findTeacherById(teacherId) : null) || findTeacherByIndex(indexNo);
-  const tStore = loadTeacherPortalStore();
-  const account = teacher ? (tStore.accounts?.[teacher.id] || {}) : null;
-
-  if (!teacher || (account && account.isActive === false)) {
-    const errMsg = teacher && account && account.isActive === false
-      ? 'আপনার শিক্ষক অ্যাকাউন্টটি সাময়িকভাবে নিষ্ক্রিয় আছে। অ্যাডমিনের সাথে যোগাযোগ করুন।'
-      : 'সঠিক শিক্ষক নির্বাচন করুন অথবা তালিকায় থাকা ইনডেক্স নম্বর লিখুন।';
-    if (wantsJson) return res.status(400).json({ ok: false, error: errMsg });
-    return res.status(400).render('teacher-login', {
-      pageTitle: 'শিক্ষক পোর্টাল প্রবেশ',
-      error: errMsg,
+  const attemptInfo = teacherLoginAttempts.get(clientKey);
+  if (attemptInfo && now < attemptInfo.resetAt && attemptInfo.count >= MAX_LOGIN_ATTEMPTS) {
+    const rateMsg = 'অতিরিক্ত ভুল চেষ্টার কারণে সাময়িকভাবে ব্লক করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।';
+    if (wantsJson) return res.status(429).json({ ok: false, error: rateMsg });
+    return res.status(429).render('teacher-login', {
+      pageTitle: 'শিক্ষক পোর্টাল লগইন',
+      error: rateMsg,
       nextUrl,
-      teachers: getTeacherPortalDirectory(),
       isEmbedded,
     });
   }
 
+  const indexNo = String(req.body?.indexNo || '').trim();
+  const password = String(req.body?.password || '');
+  const teacher = findTeacherByIndex(indexNo);
+  const tStore = loadTeacherPortalStore();
+  const account = teacher ? (tStore.accounts?.[teacher.id] || {}) : null;
+
+  if (!teacher || !account || account.isActive === false || !account.passwordHash || !verifyTeacherPassword(password, account.passwordHash)) {
+    const nextCount = (!attemptInfo || now >= attemptInfo.resetAt) ? 1 : attemptInfo.count + 1;
+    teacherLoginAttempts.set(clientKey, {
+      count: nextCount,
+      resetAt: (!attemptInfo || now >= attemptInfo.resetAt) ? now + LOGIN_WINDOW_MS : attemptInfo.resetAt,
+    });
+    let errMsg = 'ইনডেক্স নম্বর বা পাসওয়ার্ড সঠিক নয়।';
+    if (teacher && account && account.isActive === false) {
+      errMsg = 'আপনার শিক্ষক অ্যাকাউন্টটি সাময়িকভাবে নিষ্ক্রিয় আছে। অ্যাডমিনের সাথে যোগাযোগ করুন।';
+    } else if (teacher && (!account || !account.passwordHash)) {
+      errMsg = 'এই ইনডেক্সের জন্য এখনো পাসওয়ার্ড সেট করা হয়নি। অনুগ্রহ করে অ্যাডমিন প্যানেল থেকে পাসওয়ার্ড সেট করে নিন।';
+    }
+    if (wantsJson) return res.status(401).json({ ok: false, error: errMsg });
+    return res.status(401).render('teacher-login', {
+      pageTitle: 'শিক্ষক পোর্টাল লগইন',
+      error: errMsg,
+      nextUrl,
+      isEmbedded,
+    });
+  }
+
+  teacherLoginAttempts.delete(clientKey);
   const token = crypto.randomBytes(32).toString('hex');
   teacherSessions.set(token, {
     teacherId: teacher.id,
@@ -485,9 +569,8 @@ app.post(['/teacher-login', '/teacher-login.php'], verifySameOrigin, (req, res) 
 });
 
 app.post('/api/teacher/claim-password', verifySameOrigin, (req, res) => {
-  return res.json({
-    ok: true,
-    message: 'শিক্ষক পোর্টালে এখন আর পাসওয়ার্ডের প্রয়োজন নেই।',
+  return res.status(403).json({
+    error: 'শিক্ষক পোর্টালের পাসওয়ার্ড শুধুমাত্র অ্যাডমিন প্যানেল থেকে সেট করা যাবে।',
   });
 });
 
@@ -502,7 +585,26 @@ app.post(['/teacher-logout', '/teacher-logout.php'], verifySameOrigin, (req, res
 });
 
 app.post('/api/teacher/change-password', requireTeacherApi, verifySameOrigin, (req, res) => {
-  return res.json({ ok: true, message: 'শিক্ষক পোর্টালে এখন আর পাসওয়ার্ডের প্রয়োজন নেই।' });
+  const { teacher, account } = req.teacherSession;
+  const currentPassword = String(req.body?.currentPassword || '');
+  const newPassword = String(req.body?.newPassword || '');
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ error: 'বর্তমান এবং নতুন পাসওয়ার্ড দিন।' });
+  }
+  if (newPassword.length < 6 || newPassword.length > 100) {
+    return res.status(400).json({ error: 'নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' });
+  }
+  if (!account?.passwordHash || !verifyTeacherPassword(currentPassword, account.passwordHash)) {
+    return res.status(401).json({ error: 'বর্তমান পাসওয়ার্ড সঠিক নয়।' });
+  }
+  const tStore = loadTeacherPortalStore();
+  tStore.accounts[teacher.id] = {
+    ...(tStore.accounts?.[teacher.id] || {}),
+    passwordHash: hashTeacherPassword(newPassword),
+    updatedAt: new Date().toISOString(),
+  };
+  saveTeacherPortalStore(tStore);
+  return res.json({ ok: true, message: 'পাসওয়ার্ড সফলভাবে পরিবর্তন করা হয়েছে।' });
 });
 
 function formatClassLabel(name, classId = '', activeClassMap = null) {
@@ -1250,8 +1352,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'excel-students',
       category: 'students',
-      label: 'শিক্ষার্থী তথ্য',
-      meta: `${convertToBengali(excelStudentsCount)} জন শিক্ষার্থী`,
+      label: 'শিক্ষার্থী তথ্য আপলোড ও এন্ট্রি',
+      meta: `${convertToBengali(excelStudentsCount)} জন শিক্ষার্থী · Excel ও সরাসরি ইনপুট`,
       icon: 'grad-cap',
       tone: 'ic-green',
       src: '/excel-studio.php?embed=1&tab=students&hideTabs=1',
@@ -1260,7 +1362,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       id: 'admissions',
       category: 'students',
       label: 'ভর্তি আবেদন ও ফরম',
-      meta: `${convertToBengali(admissionsCount)}টি আবেদন`,
+      meta: `${convertToBengali(admissionsCount)}টি জমা আবেদন`,
       icon: 'user-plus',
       tone: 'ic-indigo',
       src: '/admin-admissions.php?embed=1',
@@ -1268,8 +1370,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'student-search',
       category: 'students',
-      label: 'শিক্ষার্থী প্রোফাইল ও সনদ',
-      meta: 'তথ্য, প্রত্যায়ন ও প্রশংসা পত্র',
+      label: 'শিক্ষার্থী প্রোফাইল ও সনদ হাব',
+      meta: 'তথ্য, রেজাল্ট, প্রত্যায়ন ও প্রশংসা পত্র',
       icon: 'id-card-search',
       tone: 'ic-teal',
       src: '/student-search.php?embed=1',
@@ -1278,7 +1380,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       id: 'id-card',
       category: 'students',
       label: 'শিক্ষার্থী আইডি কার্ড',
-      meta: 'আইডি কার্ড প্রিন্ট',
+      meta: 'শ্রেণি ও রোল ভিত্তিক আইডি কার্ড প্রিন্ট',
       icon: 'id-badge',
       tone: 'ic-teal',
       src: '/id-card.php?embed=1',
@@ -1287,7 +1389,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       id: 'special-care',
       category: 'students',
       label: 'স্পেশাল কেয়ার স্টুডেন্ট',
-      meta: `${convertToBengali(specialCareActiveCount)} জন`,
+      meta: `${convertToBengali(specialCareActiveCount)} জন নিবিড় তত্ত্বাবধানে`,
       icon: 'special-care',
       tone: 'ic-rose',
       src: '/admin-special-care.php?embed=1',
@@ -1304,8 +1406,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'excel-results',
       category: 'results',
-      label: 'রেজাল্ট শিট ও GPA',
-      meta: `${convertToBengali(excelExamsCount)}টি শ্রেণির শিট`,
+      label: 'শ্রেণি ভিত্তিক রেজাল্ট শিট ও GPA',
+      meta: `${convertToBengali(excelExamsCount)}টি শ্রেণির শিট · সরাসরি নম্বর এন্ট্রি`,
       icon: 'calculator',
       tone: 'ic-amber',
       src: '/excel-studio.php?embed=1&tab=results&hideTabs=1',
@@ -1314,7 +1416,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       id: 'result-portal',
       category: 'results',
       label: 'অনলাইন ফলাফল ও মার্কশিট',
-      meta: 'মার্কশিট ও প্রিন্ট',
+      meta: 'রোল নম্বর দিয়ে মার্কশিট ও প্রিন্ট',
       icon: 'award',
       tone: 'ic-green',
       src: '/result.php?embed=1',
@@ -1322,8 +1424,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'merit-portal',
       category: 'results',
-      label: 'মেধা তালিকা',
-      meta: 'শ্রেণি ভিত্তিক মেধাক্রম',
+      label: 'শ্রেণি ভিত্তিক মেধা তালিকা',
+      meta: 'GPA ও মেধাক্রম তালিকা',
       icon: 'trophy',
       tone: 'ic-amber',
       src: '/merit-list.php?embed=1',
@@ -1331,8 +1433,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'admit-card',
       category: 'results',
-      label: 'এডমিট কার্ড',
-      meta: 'প্রবেশপত্র ও প্রিন্ট',
+      label: 'এডমিট কার্ড (প্রবেশপত্র)',
+      meta: 'প্রবেশপত্র অনুসন্ধান ও প্রিন্ট',
       icon: 'id-card',
       tone: 'ic-blue',
       src: '/admit.php?embed=1',
@@ -1340,8 +1442,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'a4-studio',
       category: 'results',
-      label: 'ডকুমেন্ট ও প্রিন্ট (A4)',
-      meta: 'মার্কশিট, আইডি ও সনদ',
+      label: 'সমন্বিত ডকুমেন্ট ও প্রিন্ট (A4)',
+      meta: 'মার্কশিট, আইডি, প্রত্যায়ন ও প্রশংসা',
       icon: 'printer',
       tone: 'ic-indigo',
       src: '/excel-studio.php?embed=1&tab=docstudio&hideTabs=1',
@@ -1349,8 +1451,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'curriculum',
       category: 'academic',
-      label: 'শ্রেণি, বিষয় ও সাল',
-      meta: `${convertToBengali(activeClassesCount)} শ্রেণি · ${convertToBengali(activeSubjectsCount)} বিষয় · ${convertToBengali(getActiveAcademicYears(portal).length)} সাল`,
+      label: 'বিষয়, শ্রেণি ও সাল ব্যবস্থাপনা',
+      meta: `${convertToBengali(activeClassesCount)}টি শ্রেণি · ${convertToBengali(activeSubjectsCount)}টি বিষয় · ${convertToBengali(getActiveAcademicYears(portal).length)}টি সাল`,
       icon: 'book-open',
       tone: 'ic-green',
       src: '/admin-curriculum.php?embed=1',
@@ -1358,8 +1460,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'clubs',
       category: 'academic',
-      label: 'ক্লাব, স্কাউট ও সহশিক্ষা',
-      meta: `${convertToBengali(coCurricularCount)}টি সংগঠন`,
+      label: 'ক্লাব, স্কাউট, ডিবেট ও সংগঠন',
+      meta: `${convertToBengali(coCurricularCount)}টি সক্রিয় সংগঠন · হোমপেজে প্রকাশিত`,
       icon: 'clubs-hub',
       tone: 'ic-teal',
       src: '/admin-clubs.php?embed=1',
@@ -1404,7 +1506,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       id: 'notices',
       category: 'institute',
       label: 'নোটিশ ও হেডলাইন',
-      meta: `${convertToBengali(noticesCount)}টি নোটিশ`,
+      meta: `${convertToBengali(noticesCount)}টি সক্রিয় নোটিশ`,
       icon: 'megaphone',
       tone: 'ic-blue',
       src: '/add_notice.php?embed=1',
@@ -1413,7 +1515,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       id: 'teachers',
       category: 'institute',
       label: 'শিক্ষক ও কর্মচারী',
-      meta: `${convertToBengali(teachersCount)} জন`,
+      meta: `${convertToBengali(teachersCount)} জন তালিকাভুক্ত`,
       icon: 'chalkboard',
       tone: 'ic-teal',
       src: '/admin-teachers.php?embed=1',
@@ -1431,7 +1533,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       id: 'gallery',
       category: 'institute',
       label: 'গ্যালারি (হোম ছবি)',
-      meta: `${convertToBengali(galleryCount)}টি ছবি`,
+      meta: `${convertToBengali(galleryCount)}টি ছবি · ${convertToBengali(portal.galleryIntervalSec || 12)} সে. স্লাইড`,
       icon: 'image',
       tone: 'ic-amber',
       src: '/admin-gallery.php?embed=1',
@@ -1439,8 +1541,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'highlights',
       category: 'institute',
-      label: 'ঐতিহ্য, গৌরব ও কৃতি শিক্ষার্থী',
-      meta: `${convertToBengali(highlightsActiveCount)}টি আইটেম`,
+      label: 'ইভেন্ট, বিদায়ী শিক্ষক ও সম্মাননা',
+      meta: `${convertToBengali(highlightsActiveCount)}টি আইটেম · হোমপেজে প্রকাশিত`,
       icon: 'trophy',
       tone: 'ic-amber',
       src: '/admin-highlights.php?embed=1',
@@ -1449,7 +1551,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       id: 'accounting-entry',
       category: 'accounting',
       label: 'দৈনিক হিসাব এন্ট্রি',
-      meta: 'আয় ও ব্যয়',
+      meta: 'প্রতিদিনের আয় ও ব্যয়',
       icon: 'coins',
       tone: 'ic-teal',
       src: '/accounting_entry.php?embed=1',
@@ -1457,8 +1559,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'accounting-report',
       category: 'accounting',
-      label: 'আর্থিক রিপোর্ট',
-      meta: 'মাসিক ও বার্ষিক',
+      label: 'আর্থিক স্মার্ট রিপোর্ট',
+      meta: 'মাসিক ও বার্ষিক সারসংক্ষেপ',
       icon: 'pie-chart',
       tone: 'ic-slate',
       src: '/accounting_report.php?embed=1',
@@ -1807,7 +1909,16 @@ app.post('/api/admin/teacher-account', requireAdminApi, verifySameOrigin, (req, 
 
   const current = tStore.accounts?.[teacherId] || {};
   const next = { ...current };
-  delete next.passwordHash;
+
+  if (body.clearPassword === true) {
+    delete next.passwordHash;
+  } else if (typeof body.password === 'string' && body.password.trim() !== '') {
+    const pw = body.password.trim();
+    if (pw.length < 6 || pw.length > 100) {
+      return res.status(400).json({ error: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' });
+    }
+    next.passwordHash = hashTeacherPassword(pw);
+  }
 
   if (Array.isArray(body.assignedSubjects)) {
     next.assignedSubjects = body.assignedSubjects.map((s) => String(s || '').trim()).filter(Boolean);
@@ -5705,19 +5816,33 @@ app.delete('/api/admin/highlights/:id', requireAdminApi, verifySameOrigin, (req,
   });
 });
 
-const server = app.listen(PORT, HOST, () => {
-  console.log(`Madrasah portal server running at http://${HOST}:${PORT}`);
+const onListening = () => {
+  const addrLabel = runtimeEnv.isSocket ? String(PORT) : `http://${HOST}:${PORT}`;
+  console.log(`Madrasah portal server running at ${addrLabel} [${runtimeEnv.nodeEnv}]`);
   startExternalNoticeScheduler();
-});
+};
 
-function shutdown() {
+const server = runtimeEnv.isSocket
+  ? app.listen(PORT, onListening)
+  : app.listen(PORT, HOST, onListening);
+
+let shuttingDown = false;
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`Received ${signal}, shutting down gracefully...`);
+  const forceTimer = setTimeout(() => {
+    process.exit(1);
+  }, 5000);
+  forceTimer.unref();
   if (typeof server.closeAllConnections === 'function') {
     server.closeAllConnections();
   }
   server.close(() => {
+    clearTimeout(forceTimer);
     process.exit(0);
   });
 }
 
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

@@ -6,9 +6,11 @@
   "type": "module",
   "scripts": {
     "dev": "node server.js",
-    "start": "node server.js",
-    "build": "node --check server.js && node --check data/seed.js && node --check data/excelStore.js && node --check data/studentHub.js && node --check data/portalStore.js && node --check data/iconSet.js && node --check data/externalNotices.js && node --check data/teacherPortalStore.js && node --check data/docxExport.js",
-    "lint": "node --check server.js && node --check data/seed.js && node --check data/excelStore.js && node --check data/studentHub.js && node --check data/portalStore.js && node --check data/iconSet.js && node --check data/externalNotices.js && node --check data/teacherPortalStore.js && node --check data/docxExport.js"
+    "start": "node scripts/start-prod.mjs",
+    "start:direct": "node server.js",
+    "verify:env": "node scripts/verify-env.mjs",
+    "build": "node --check server.js && node --check scripts/env-config.mjs && node --check scripts/verify-env.mjs && node --check scripts/start-prod.mjs && node --check data/seed.js && node --check data/excelStore.js && node --check data/studentHub.js && node --check data/portalStore.js && node --check data/iconSet.js && node --check data/externalNotices.js && node --check data/teacherPortalStore.js && node --check data/docxExport.js",
+    "lint": "node --check server.js && node --check scripts/env-config.mjs && node --check scripts/verify-env.mjs && node --check scripts/start-prod.mjs && node --check data/seed.js && node --check data/excelStore.js && node --check data/studentHub.js && node --check data/portalStore.js && node --check data/iconSet.js && node --check data/externalNotices.js && node --check data/teacherPortalStore.js && node --check data/docxExport.js"
   },
   "engines": {
     "node": ">=20"
