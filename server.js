@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
+import { resolveRuntimeEnv } from './scripts/env-config.mjs';
 import { buildDocxBuffer } from './data/docxExport.js';
 import {
   convertToBengali,
@@ -109,12 +110,17 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 },
 });
 
+const runtimeEnv = resolveRuntimeEnv();
+if (runtimeEnv.errors.length > 0) {
+  for (const error of runtimeEnv.errors) {
+    console.error(`[server] ENV ERROR: ${error}`);
+  }
+  process.exit(1);
+}
+
 const app = express();
-const rawPort = process.env.NGINX_PORT
-  ? Number(process.env.DEFAULT_APP_PORT) || 3000
-  : (process.env.PORT || 3000);
-const PORT = /^\d+$/.test(String(rawPort)) ? Number(rawPort) : rawPort;
-const HOST = '0.0.0.0';
+const PORT = runtimeEnv.listenTarget;
+const HOST = runtimeEnv.host;
 
 function getHeadlines() {
   const store = loadPortalStore();
@@ -166,8 +172,18 @@ app.get('/sw.js', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'sw.js'));
 });
 
+app.get('/healthz', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    ok: true,
+    status: 'up',
+    env: runtimeEnv.nodeEnv,
+    uptime: Math.round(process.uptime()),
+  });
+});
+
 app.use('/vendor/html2pdf.bundle.min.js', (req, res) => {
-  res.sendFile(path.join(__dirname, 'node_modules', 'html2pdf.js', 'dist', 'html2pdf.bundle.min.js'));
+  res.sendFile(path.join(__dirname, 'public', 'vendor', 'html2pdf.bundle.min.js'));
 });
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true, limit: '25mb' }));
@@ -246,7 +262,7 @@ function verifyAdminPassword(candidate) {
   const input = String(candidate || '');
   if (!input) return false;
   const envPw = String(process.env.ADMIN_PASSWORD || '');
-  if (envPw) {
+  if (envPw.trim()) {
     const a = crypto.createHash('sha256').update(input).digest();
     const b = crypto.createHash('sha256').update(envPw).digest();
     return crypto.timingSafeEqual(a, b);
@@ -6317,21 +6333,32 @@ app.delete('/api/admin/highlights/:id', requireAdminApi, verifySameOrigin, (req,
 });
 
 const onServerReady = () => {
-  console.log(`Madrasah portal server running at ${typeof PORT === 'number' ? `http://${HOST}:${PORT}` : PORT}`);
+  const addrLabel = runtimeEnv.isSocket ? String(PORT) : `http://${HOST}:${PORT}`;
+  console.log(`Madrasah portal server running at ${addrLabel} [${runtimeEnv.nodeEnv}]`);
   startExternalNoticeScheduler();
 };
-const server = typeof PORT === 'number'
-  ? app.listen(PORT, HOST, onServerReady)
-  : app.listen(PORT, onServerReady);
 
-function shutdown() {
+const server = runtimeEnv.isSocket
+  ? app.listen(PORT, onServerReady)
+  : app.listen(PORT, HOST, onServerReady);
+
+let shuttingDown = false;
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`Received ${signal}, shutting down gracefully...`);
+  const forceTimer = setTimeout(() => {
+    process.exit(1);
+  }, 5000);
+  forceTimer.unref();
   if (typeof server.closeAllConnections === 'function') {
     server.closeAllConnections();
   }
   server.close(() => {
+    clearTimeout(forceTimer);
     process.exit(0);
   });
 }
 
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

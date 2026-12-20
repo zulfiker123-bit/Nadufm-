@@ -1,0 +1,1218 @@
+<%- include('partials/header') %>
+
+<style>
+    .result-shell {
+        max-width: 900px;
+        margin: 24px auto 36px auto;
+        padding: 0 16px;
+    }
+
+    .result-search-card {
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.09);
+        border-radius: 18px;
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.07);
+        overflow: hidden;
+        max-width: 520px;
+        margin: 0 auto;
+    }
+
+    .result-search-head {
+        background: linear-gradient(135deg, #14532d 0%, #15803d 100%);
+        color: #ffffff;
+        padding: 26px 20px;
+        text-align: center;
+    }
+
+    .result-search-head img {
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
+        background: #ffffff;
+        padding: 3px;
+        margin: 0 auto 10px auto;
+        display: block;
+    }
+
+    .result-search-head h1 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .result-search-head p {
+        font-size: 0.9rem;
+        opacity: 0.9;
+        margin-top: 4px;
+    }
+
+    .result-search-body {
+        padding: 24px;
+    }
+
+    .result-error {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 0.92rem;
+        font-weight: 600;
+        text-align: center;
+        margin-bottom: 18px;
+    }
+
+    .result-field {
+        margin-bottom: 16px;
+    }
+
+    .result-field label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 0.94rem;
+        font-weight: 600;
+        color: #0f172a;
+    }
+
+    .result-field select,
+    .result-field input {
+        width: 100%;
+        height: 44px;
+        padding: 0 14px;
+        border: 1px solid rgba(15, 23, 42, 0.14);
+        border-radius: 10px;
+        background: #f8faf9;
+        color: #0f172a;
+        font-size: 0.96rem;
+        outline: none;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .result-field select:focus,
+    .result-field input:focus {
+        border-color: #15803d;
+        background: #ffffff;
+    }
+
+    .result-btn-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 8px;
+    }
+
+    .result-field label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .roll-auto-panel {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(15, 23, 42, 0.08);
+    }
+
+    .roll-auto-title {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #475569;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .roll-auto-select {
+        height: 40px !important;
+        background: #f8faf9 !important;
+        margin-bottom: 8px;
+        font-size: 0.9rem !important;
+    }
+
+    .roll-chips-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        max-height: 136px;
+        overflow-y: auto;
+    }
+
+    .roll-chip-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(15, 23, 42, 0.13);
+        background: #ffffff;
+        color: #0f172a;
+        font-family: inherit;
+        font-size: 0.83rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .roll-chip-btn:hover,
+    .roll-chip-btn.active {
+        background: #15803d;
+        color: #ffffff;
+        border-color: #15803d;
+    }
+
+    .roll-empty-note { font-size: 0.83rem; color: #64748b; }
+
+    .id-count-pill {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #15803d;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .r-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 42px;
+        padding: 0 15px;
+        border-radius: 9px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration: none;
+        border: 1px solid transparent;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, filter 0.14s ease;
+    }
+
+    .r-btn:hover { filter: brightness(0.97); }
+    .r-btn-sm { min-height: 36px; padding: 0 12px; font-size: 0.84rem; border-radius: 8px; }
+    .r-btn-primary { background: #15803d; color: #ffffff; border-color: #15803d; }
+    .r-btn-primary:hover { background: #14532d; border-color: #14532d; filter: none; }
+    .r-btn-blue { background: #1d4ed8; color: #ffffff; border-color: #1d4ed8; }
+    .r-btn-rose { background: #be123c; color: #ffffff; border-color: #be123c; }
+    .r-btn-secondary {
+        background: #ffffff;
+        color: #0f172a;
+        border-color: rgba(15, 23, 42, 0.16);
+    }
+    .r-btn-secondary:hover {
+        background: #f8faf9;
+        border-color: rgba(21, 128, 61, 0.35);
+        color: #14532d;
+        filter: none;
+    }
+
+    .marksheet-controls {
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.09);
+        border-radius: 14px;
+        padding: 10px 14px;
+        margin-bottom: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .marksheet-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .marksheet-toolbar-group {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+    }
+
+    .ms-dropdown {
+        position: relative;
+        display: inline-block;
+    }
+
+    .ms-dropdown > summary {
+        list-style: none;
+        user-select: none;
+    }
+
+    .ms-dropdown > summary::-webkit-details-marker { display: none; }
+
+    .ms-dropdown-menu {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 6px);
+        min-width: 215px;
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.14);
+        border-radius: 11px;
+        box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.16);
+        padding: 6px;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .ms-dropdown-link {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 7px;
+        color: #0f172a;
+        font-size: 0.86rem;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .ms-dropdown-link:hover {
+        background: #f0fdf4;
+        color: #14532d;
+    }
+
+    .ms-settings-panel {
+        min-width: 240px;
+        padding: 12px 14px;
+        gap: 10px;
+    }
+
+    .a4-control-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 0.84rem;
+        color: #334155;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .a4-control-item input[type="range"] {
+        width: 100%;
+        accent-color: #15803d;
+    }
+
+    .a4-preview-scroll {
+        overflow-x: auto;
+        padding-bottom: 8px;
+    }
+
+    .marksheet {
+        background: #ffffff;
+        width: 210mm;
+        min-height: 297mm;
+        margin: 0 auto;
+        padding: 12mm;
+        font-family: 'Nikosh', 'Kalpurush', sans-serif;
+        font-size: 14px;
+        border: 1px solid rgba(15, 23, 42, 0.16);
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .marksheet * {
+        font-family: 'Nikosh', 'Kalpurush', sans-serif;
+    }
+
+    .marksheet-inner {
+        position: relative;
+        border: 3px double #14532d;
+        outline: 1px solid #b45309;
+        outline-offset: -7px;
+        padding: 16px 20px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: #ffffff;
+    }
+
+    .ms-watermark {
+        position: absolute;
+        left: 50%;
+        top: 52%;
+        transform: translate(-50%, -50%);
+        width: 240px;
+        height: 240px;
+        object-fit: contain;
+        opacity: 0.055;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .ms-content-layer {
+        position: relative;
+        z-index: 1;
+    }
+
+    .ms-board-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #14532d;
+    }
+
+    .ms-logo-col {
+        width: 78px;
+        flex-shrink: 0;
+        text-align: center;
+    }
+
+    .ms-logo-col img {
+        width: 64px;
+        height: 64px;
+        object-fit: contain;
+    }
+
+    .ms-eiin-tag {
+        margin-top: 3px;
+        font-size: 0.72em;
+        font-weight: 700;
+        color: #14532d;
+        letter-spacing: 0.2px;
+    }
+
+    .ms-title-col {
+        flex: 1;
+        text-align: center;
+    }
+
+    .ms-bismillah {
+        font-size: 0.92em;
+        font-weight: 700;
+        color: #14532d;
+        margin-bottom: 2px;
+    }
+
+    .ms-title-col h2 {
+        margin: 0;
+        color: #14532d;
+        font-size: 1.38em;
+        font-weight: 800;
+        line-height: 1.22;
+    }
+
+    .ms-title-col p {
+        margin: 2px 0;
+        font-size: 0.88em;
+        font-weight: 600;
+        color: #334155;
+    }
+
+    .ms-exam-pill {
+        display: inline-block;
+        margin-top: 4px;
+        padding: 2px 10px 3px;
+        border-bottom: 1.5px solid #166534;
+        color: #14532d;
+        font-size: 0.9em;
+        font-weight: 700;
+    }
+
+    .grade-chart {
+        border-collapse: collapse;
+        font-size: 0.68em;
+        text-align: center;
+        border: 1px solid #14532d;
+        font-variant-numeric: tabular-nums;
+        flex-shrink: 0;
+    }
+
+    .grade-chart th {
+        background: #14532d;
+        color: #ffffff;
+        border: 1px solid #14532d;
+        padding: 2px 5px;
+        font-weight: 700;
+    }
+
+    .grade-chart td {
+        border: 1px solid rgba(20, 83, 45, 0.45);
+        padding: 1.5px 5px;
+        color: #0f172a;
+        background: #ffffff;
+    }
+
+    .ms-transcript-title {
+        text-align: center;
+        margin: 10px 0 10px 0;
+    }
+
+    .ms-transcript-title span {
+        display: inline-block;
+        padding: 3px 22px;
+        background: #14532d;
+        color: #ffffff;
+        border: 1.5px solid #b45309;
+        border-radius: 4px;
+        font-size: 0.96em;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+    }
+
+    .ms-student-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border: 1px solid #14532d;
+        background: #f8faf9;
+        margin-bottom: 12px;
+        font-size: 0.92em;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .ms-info-cell {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        padding: 5px 10px;
+        border-bottom: 1px solid rgba(20, 83, 45, 0.22);
+        border-right: 1px solid rgba(20, 83, 45, 0.22);
+    }
+
+    .ms-info-cell:nth-child(even) {
+        border-right: none;
+    }
+
+    .ms-info-lbl {
+        font-weight: 700;
+        color: #14532d;
+        white-space: nowrap;
+        min-width: 82px;
+    }
+
+    .ms-info-val {
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    table.main-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.92em;
+        font-variant-numeric: tabular-nums;
+    }
+
+    table.main-table th, table.main-table td {
+        border: 1px solid rgba(20, 83, 45, 0.5);
+        padding: 6.5px 6px;
+        text-align: center;
+    }
+
+    table.main-table th {
+        background: #14532d;
+        color: #ffffff;
+        font-weight: 700;
+        border-bottom: 2px solid #b45309;
+    }
+
+    table.main-table tbody tr:nth-child(even) {
+        background: #f8fafc;
+    }
+
+    .status-box {
+        margin-top: 14px;
+        border: 1.5px solid #14532d;
+        border-radius: 4px;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        font-weight: 700;
+        font-size: 0.92em;
+        background: #f0fdf4;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .status-box div {
+        padding: 8px 6px;
+        border-right: 1px solid rgba(20, 83, 45, 0.35);
+        text-align: center;
+    }
+
+    .status-box div:last-child { border-right: none; }
+    .passed-text { color: #15803d; }
+    .promoted-text { color: #b45309; }
+    .failed-text { color: #b91c1c; }
+
+    .sign-row {
+        position: relative;
+        z-index: 1;
+        margin-top: 44px;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0 10px;
+        color: #14532d;
+        font-size: 0.88em;
+        font-weight: 700;
+    }
+
+    .sign-row div p {
+        border-top: 1.4px solid #14532d;
+        width: 145px;
+        padding-top: 5px;
+        text-align: center;
+        margin: 0;
+    }
+
+    @media (max-width: 640px) {
+        .result-btn-row { grid-template-columns: 1fr; }
+    }
+
+    @page {
+        size: A4 portrait;
+        margin: 0;
+    }
+
+    @media print {
+        .no-print, .app-footer, .app-topbar, .app-bottom-nav { display: none !important; }
+        body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+        .result-shell { margin: 0 !important; max-width: 100% !important; padding: 0 !important; }
+        .a4-preview-scroll { overflow: visible !important; padding: 0 !important; }
+        .marksheet { box-shadow: none !important; border: none !important; width: 210mm !important; min-height: 297mm !important; }
+    }
+</style>
+
+<div class="result-shell">
+    <% if (!studentResult) { %>
+    <div class="result-search-card no-print">
+        <div class="result-search-head">
+            <img src="/logo.png" alt="মাদ্রাসার লোগো" referrerpolicy="no-referrer">
+            <h1>অনলাইন ফলাফল পোর্টাল</h1>
+            <p>নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা</p>
+        </div>
+        <div class="result-search-body">
+            <% if (searchError) { %>
+                <div class="result-error"><%= searchError %></div>
+            <% } %>
+            <form method="POST" action="/result.php<%= isEmbedded ? '?embed=1' : '' %>" id="resultSearchForm">
+                <% if (isEmbedded) { %><input type="hidden" name="embed" value="1"><% } %>
+                <%
+                    const _selVal = typeof selectedClassValue !== 'undefined' ? String(selectedClassValue || '') : '';
+                    const _selKey = typeof selectedClassKey !== 'undefined' ? String(selectedClassKey || '') : '';
+                    const _selRoll = typeof searchedRoll !== 'undefined' ? String(searchedRoll || '') : '';
+                    const _selYear = typeof selectedYear !== 'undefined' ? String(selectedYear || '') : '';
+                    const _resExamYear = (typeof selectedExamYear !== 'undefined' && selectedExamYear) ? String(selectedExamYear) : _selYear;
+                    const _resYearsList = (typeof availableYears !== 'undefined' && Array.isArray(availableYears)) ? availableYears : [];
+                    const _resAllExams = (typeof allUploadedExams !== 'undefined' && Array.isArray(allUploadedExams))
+                        ? allUploadedExams
+                        : (typeof uploadedExams !== 'undefined' ? uploadedExams : []);
+                %>
+                <div class="result-field">
+                    <label for="result_year">পরীক্ষার সাল</label>
+                    <select id="result_year" name="year">
+                        <option value="" <%= !_selYear ? 'selected' : '' %>>সকল সাল (সর্বশেষ)</option>
+                        <% _resYearsList.forEach(function(yr) { %>
+                            <option value="<%= yr.key %>" <%= (_selYear === yr.key) ? 'selected' : '' %>><%= yr.label %> সাল</option>
+                        <% }); %>
+                    </select>
+                </div>
+                <div class="result-field">
+                    <label for="student_class">শিক্ষার্থীর শ্রেণি / পরীক্ষা</label>
+                    <select id="student_class" name="student_class" required>
+                        <option value="" disabled <%= (!_selVal && !_selKey) ? 'selected' : '' %>>শ্রেণি বা আপলোডকৃত পরীক্ষা নির্বাচন করুন</option>
+                        <% if (_resAllExams.length > 0) { %>
+                            <optgroup label="শ্রেণি ভিত্তিক আপলোডকৃত এক্সেল ফলাফল" id="resultExcelOptgroup">
+                                <% _resAllExams.forEach(function(ex) {
+                                    const _exYr = ex.yearKey || '';
+                                    const _hideEx = Boolean(_selYear && _exYr && _selYear !== _exYr);
+                                %>
+                                    <option value="excel:<%= ex.id %>" data-year="<%= _exYr %>" data-class-id="<%= ex.classId || '' %>" <%= _hideEx ? 'hidden disabled' : '' %> <%= (_selVal === 'excel:' + ex.id) ? 'selected' : '' %>><%= ex.dropdownLabel || ex.title %> (<%= convertToBengali(ex.rowCount) %> জন)</option>
+                                <% }); %>
+                            </optgroup>
+                        <% } %>
+                        <optgroup label="সকল শ্রেণি">
+                            <% Object.entries(classMap).forEach(function([k, v]) {
+                                const _cname = String(v.name || '').trim();
+                                const _clsLbl = /(?:শ্রেণি|শ্রেণী|বর্ষ)$/.test(_cname) ? _cname : _cname + ' শ্রেণি';
+                                const _isSelectedCls = (_selVal === k) || (!_selVal.startsWith('excel:') && _selKey === k);
+                            %>
+                                <option value="<%= k %>" <%= _isSelectedCls ? 'selected' : '' %>><%= _clsLbl %></option>
+                            <% }); %>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="result-field">
+                    <label for="roll_number">
+                        <span>রোল নম্বর</span>
+                        <span id="resultRollCountBadge" class="id-count-pill"></span>
+                    </label>
+                    <input id="roll_number" type="text" name="roll_number" value="<%= _selRoll %>" list="resultRollDatalist" placeholder="রোল নম্বর লিখুন (যেমন: ১)..." required>
+                    <datalist id="resultRollDatalist"></datalist>
+
+                    <div id="resultRollAutoWrap" class="roll-auto-panel" style="display:none;">
+                        <div class="roll-auto-title">
+                            <span style="display:inline-flex;align-items:center;gap:6px;"><%- iconSvg('list-ol', 'app-svg-icon', 15) %> অটো রোল তালিকা</span>
+                        </div>
+                        <select id="resultRollAutoSelect" class="roll-auto-select"></select>
+                        <div id="resultRollChips" class="roll-chips-list"></div>
+                    </div>
+                </div>
+                <input type="hidden" name="view_result" value="1">
+                <div class="result-btn-row">
+                    <button type="submit" name="view_result" value="1" class="r-btn r-btn-primary">
+                        <%- iconSvg('search', 'app-svg-icon', 17) %>
+                        <span>ফলাফল দেখুন</span>
+                    </button>
+                    <a id="resultSearchMeritLink" href="/merit-list.php<%= _selYear ? '?year=' + encodeURIComponent(_selYear) + (isEmbedded ? '&embed=1' : '') : (isEmbedded ? '?embed=1' : '') %>" class="r-btn r-btn-secondary">
+                        <%- iconSvg('trophy', 'app-svg-icon', 17) %>
+                        <span>মেধা তালিকা</span>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script src="/student-picker.js"></script>
+    <script>
+        (function () {
+            if (!window.NadufmStudentPicker) return;
+            var picker = window.NadufmStudentPicker;
+            var formEl = document.getElementById('resultSearchForm');
+            var yearEl = document.getElementById('result_year');
+            var classEl = document.getElementById('student_class');
+            var rollEl = document.getElementById('roll_number');
+            var meritLinkEl = document.getElementById('resultSearchMeritLink');
+            var isEmbeddedFlag = <%= isEmbedded ? 'true' : 'false' %>;
+
+            function esc(s) { return picker.escapeHtml(s); }
+            function bn(v) { return picker.bnNum(v); }
+
+            function syncResultYearOptions() {
+                if (!yearEl || !classEl) return;
+                var yr = String(yearEl.value || '').trim();
+                var excelGroup = document.getElementById('resultExcelOptgroup');
+                var visibleCount = 0;
+                Array.from(classEl.options || []).forEach(function (opt) {
+                    if (!opt.value || !opt.value.startsWith('excel:')) return;
+                    var optYr = String(opt.getAttribute('data-year') || '').trim();
+                    var hide = Boolean(yr && optYr && optYr !== yr);
+                    opt.hidden = hide;
+                    opt.disabled = hide;
+                    if (!hide) visibleCount++;
+                });
+                if (excelGroup) excelGroup.hidden = visibleCount === 0;
+                var curOpt = classEl.selectedOptions && classEl.selectedOptions[0];
+                if (curOpt && curOpt.value && curOpt.value.startsWith('excel:') && curOpt.disabled) {
+                    var fallbackCid = curOpt.getAttribute('data-class-id') || '';
+                    classEl.value = fallbackCid;
+                }
+                if (meritLinkEl) {
+                    var qs = [];
+                    if (classEl.value) qs.push('class_id=' + encodeURIComponent(classEl.value));
+                    if (yr) qs.push('year=' + encodeURIComponent(yr));
+                    if (isEmbeddedFlag) qs.push('embed=1');
+                    meritLinkEl.href = '/merit-list.php' + (qs.length ? '?' + qs.join('&') : '');
+                }
+            }
+
+            if (yearEl) {
+                yearEl.addEventListener('change', syncResultYearOptions);
+            }
+            if (classEl) {
+                classEl.addEventListener('change', syncResultYearOptions);
+            }
+
+            function showOfflineError(msg) {
+                var body = document.querySelector('.result-search-body');
+                if (!body) return;
+                var errBox = body.querySelector('.result-error');
+                if (!errBox) {
+                    errBox = document.createElement('div');
+                    errBox.className = 'result-error';
+                    body.insertBefore(errBox, body.firstChild);
+                }
+                errBox.textContent = msg;
+                errBox.style.display = 'block';
+            }
+
+            async function renderOfflineMarksheet(clsVal, rollVal, yearVal) {
+                if (!window.NadufmOffline) {
+                    showOfflineError('অফলাইন ডেটা পাওয়া যায়নি। ইন্টারনেটে সংযুক্ত হয়ে একবার পাতাটি খুলুন।');
+                    return;
+                }
+                var yrVal = yearVal != null ? String(yearVal).trim() : (yearEl ? String(yearEl.value || '').trim() : '');
+                var res = await window.NadufmOffline.findStudents({ classParam: clsVal, rollParam: rollVal, yearParam: yrVal });
+                var st = res && res.student;
+                if (!st || !st.resultSummary || !Array.isArray(st.resultSummary.subjects) || !st.resultSummary.subjects.length) {
+                    showOfflineError(yrVal
+                        ? ('দুঃখিত! অফলাইন ডেটাবেজে ' + bn(yrVal) + ' সালের এই শ্রেণি ও রোলের ফলাফল পাওয়া যায়নি।')
+                        : 'দুঃখিত! অফলাইন ডেটাবেজে এই শ্রেণি ও রোলের ফলাফল পাওয়া যায়নি।');
+                    return;
+                }
+                var rs = st.resultSummary;
+                var qCls = encodeURIComponent(clsVal || rs.classId || st.classKey || '');
+                var qRoll = encodeURIComponent(st.roll || rollVal || '');
+                var effectiveYear = rs.yearKey || yrVal || '';
+                var qYear = effectiveYear ? '&year=' + encodeURIComponent(effectiveYear) : '';
+                var embedSuffix = isEmbeddedFlag ? '&embed=1' : '';
+                var failCount = Number(rs.failCount || 0);
+                var isPromoted = Boolean(rs.isPromoted);
+                var cssCls = isPromoted ? 'promoted-text' : (failCount > 0 ? 'failed-text' : 'passed-text');
+                var hasOpt = Boolean(rs.hasOptionalSubject);
+                var optBonus = Number(rs.optionalBonus || 0);
+
+                var rowsHtml = rs.subjects.map(function (s, idx) {
+                    var avg = s.averageMark != null ? s.averageMark : s.numericMark;
+                    var avgRounded = avg != null && !isNaN(avg) ? bn(Math.round(Number(avg) * 10) / 10) : '—';
+                    var gColor = s.grade === 'F' ? '#b91c1c' : '#166534';
+                    return '<tr style="' + (s.isOptional ? 'background:#fffdf5;' : '') + '">' +
+                        '<td>' + bn(idx + 1) + '</td>' +
+                        '<td style="text-align:left; padding-left:10px; font-weight:600;">' + esc(s.name) +
+                            (s.isOptional ? '<span style="margin-left:6px; font-size:0.8em; font-weight:600; color:#854d0e;">(৪র্থ বিষয়)</span>' : '') +
+                        '</td>' +
+                        '<td>' + bn(s.fm || s.fullMarks) + '</td>' +
+                        '<td style="font-weight:700;">' + esc(s.obtained) + '</td>' +
+                        '<td>' + avgRounded + '</td>' +
+                        '<td style="font-weight:700; color:' + gColor + ';">' + esc(s.grade) + '</td>' +
+                        '<td>' + bn(s.gp) + '</td>' +
+                    '</tr>';
+                }).join('');
+
+                var shell = document.querySelector('.result-shell');
+                shell.innerHTML =
+                    '<div class="marksheet-controls no-print">' +
+                        '<div class="marksheet-toolbar">' +
+                            '<div class="marksheet-toolbar-group">' +
+                                '<a href="/result.php' + (isEmbeddedFlag ? '?embed=1' : '') + '" class="r-btn r-btn-sm r-btn-secondary"><span>নতুন অনুসন্ধান</span></a>' +
+                                '<a href="/merit-list.php?class_id=' + qCls + qYear + embedSuffix + '" class="r-btn r-btn-sm r-btn-secondary"><span>মেধা তালিকা</span></a>' +
+                            '</div>' +
+                            '<div class="marksheet-toolbar-group">' +
+                                '<button type="button" onclick="window.print()" class="r-btn r-btn-sm r-btn-primary"><span>প্রিন্ট (A4)</span></button>' +
+                                '<button type="button" onclick="downloadOfflineResultPdf()" class="r-btn r-btn-sm r-btn-rose"><span>PDF</span></button>' +
+                                '<button type="button" onclick="downloadOfflineResultWord()" class="r-btn r-btn-sm r-btn-blue"><span>Word</span></button>' +
+                                '<details class="ms-dropdown">' +
+                                    '<summary class="r-btn r-btn-sm r-btn-secondary"><span>অন্যান্য ডকুমেন্ট ▾</span></summary>' +
+                                    '<div class="ms-dropdown-menu">' +
+                                        '<a href="/student-search.php?class=' + qCls + '&roll=' + qRoll + '&doc=profile' + embedSuffix + '" class="ms-dropdown-link">শিক্ষার্থী তথ্য</a>' +
+                                        (<%- (typeof isAdmin !== 'undefined' && isAdmin) ? 'true' : 'false' %> ? ('<a href="/id-card.php?class=' + qCls + '&roll=' + qRoll + embedSuffix + '" class="ms-dropdown-link">আইডি কার্ড</a>') : '') +
+                                        '<a href="/admit.php?class=' + qCls + '&roll=' + qRoll + embedSuffix + '" class="ms-dropdown-link">এডমিট কার্ড</a>' +
+                                        '<a href="/student-search.php?class=' + qCls + '&roll=' + qRoll + '&doc=attestation' + embedSuffix + '" class="ms-dropdown-link">প্রত্যায়ন পত্র</a>' +
+                                        '<a href="/student-search.php?class=' + qCls + '&roll=' + qRoll + '&doc=testimonial' + embedSuffix + '" class="ms-dropdown-link">প্রশংসা পত্র</a>' +
+                                    '</div>' +
+                                '</details>' +
+                                '<details class="ms-dropdown">' +
+                                    '<summary class="r-btn r-btn-sm r-btn-secondary"><span>পেজ সেটিংস ▾</span></summary>' +
+                                    '<div class="ms-dropdown-menu ms-settings-panel">' +
+                                        '<label class="a4-control-item"><span>ফন্ট সাইজ: <strong id="fontSizeVal">14px</strong></span><input type="range" id="msFontSize" min="11" max="20" value="14" oninput="updateOfflineMsLayout()"></label>' +
+                                        '<label class="a4-control-item"><span>পেজ মার্জিন (A4): <strong id="marginVal">12mm</strong></span><input type="range" id="msMargin" min="6" max="28" value="12" oninput="updateOfflineMsLayout()"></label>' +
+                                    '</div>' +
+                                '</details>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div id="resultExportStatus" style="display:none; padding:8px 12px; border-radius:8px; font-size:0.86rem; font-weight:600; text-align:center;"></div>' +
+                    '</div>' +
+                    '<div class="a4-preview-scroll"><div class="marksheet" id="marksheetA4"><div class="marksheet-inner">' +
+                        '<img src="/logo.png" class="ms-watermark" alt="" aria-hidden="true">' +
+                        '<div class="ms-content-layer">' +
+                            '<div class="ms-board-header">' +
+                                '<div class="ms-logo-col"><img src="/logo.png" alt="Logo"><div class="ms-eiin-tag">EIIN: ১১৮৭৭৮</div></div>' +
+                                '<div class="ms-title-col">' +
+                                    '<div class="ms-bismillah">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>' +
+                                    '<h2>নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা</h2>' +
+                                    '<p>নলতা মোবারকনগর, কালিগঞ্জ, সাতক্ষীরা · স্থাপিত: ১৯৮০ খ্রি.</p>' +
+                                    '<p class="ms-exam-pill">' + esc(rs.examTitle || (rs.examName + ' (' + rs.year + ')')) + '</p>' +
+                                '</div>' +
+                                '<table class="grade-chart">' +
+                                    '<tr><th>নম্বর</th><th>গ্রেড</th><th>জিপি</th></tr>' +
+                                    '<tr><td>৮০-১০০</td><td>A+</td><td>৫.০০</td></tr>' +
+                                    '<tr><td>৭০-৭৯</td><td>A</td><td>৪.০০</td></tr>' +
+                                    '<tr><td>৬০-৬৯</td><td>A-</td><td>৩.৫০</td></tr>' +
+                                    '<tr><td>৫০-৫৯</td><td>B</td><td>৩.০০</td></tr>' +
+                                    '<tr><td>৪০-৪৯</td><td>C</td><td>২.০০</td></tr>' +
+                                    '<tr><td>৩৩-৩৯</td><td>D</td><td>১.০০</td></tr>' +
+                                    '<tr><td>০০-৩২</td><td>F</td><td>০.০০</td></tr>' +
+                                '</table>' +
+                            '</div>' +
+                            '<div class="ms-transcript-title"><span>একাডেমিক ট্রান্সক্রিপ্ট (নম্বরপত্র)</span></div>' +
+                            '<div class="ms-student-grid">' +
+                                '<div class="ms-info-cell"><span class="ms-info-lbl">শিক্ষার্থীর নাম:</span><span class="ms-info-val">' + esc(rs.displayName || st.displayName || st.name_bn) + '</span></div>' +
+                                '<div class="ms-info-cell"><span class="ms-info-lbl">শ্রেণি:</span><span class="ms-info-val">' + esc(st.class_name || rs.className || '—') + '</span></div>' +
+                                '<div class="ms-info-cell"><span class="ms-info-lbl">পিতার নাম:</span><span class="ms-info-val">' + esc(st.father_bn || '—') + '</span></div>' +
+                                '<div class="ms-info-cell"><span class="ms-info-lbl">রোল নম্বর:</span><span class="ms-info-val">' + bn(st.roll || rollVal) + '</span></div>' +
+                                '<div class="ms-info-cell"><span class="ms-info-lbl">মাতার নাম:</span><span class="ms-info-val">' + esc(st.mother_bn || '—') + '</span></div>' +
+                                '<div class="ms-info-cell"><span class="ms-info-lbl">আইডি / রেজিঃ:</span><span class="ms-info-val">' + esc(st.reg_no || st.id || '—') + '</span></div>' +
+                            '</div>' +
+                            '<table class="main-table"><thead><tr><th width="7%">নং</th><th width="39%">বিষয়ের নাম</th><th width="11%">পূর্ণমান</th><th width="16%">প্রাপ্ত নম্বর</th><th width="9%">গড়</th><th width="9%">গ্রেড</th><th width="9%">জিপি</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+                            '<div class="status-box" style="' + (hasOpt ? 'grid-template-columns: repeat(5, 1fr);' : '') + '">' +
+                                '<div>ফলাফল: <span class="' + cssCls + '">' + esc(rs.statusBn || (failCount === 0 ? 'উত্তীর্ণ' : 'অকৃতকার্য')) + '</span></div>' +
+                                '<div>মোট নম্বর: ' + bn(rs.totalObtained) + '</div>' +
+                                (hasOpt ? '<div>GPA (৪র্থ ছাড়া): ' + bn(Number(rs.gpaWithoutOptional != null ? rs.gpaWithoutOptional : rs.gpa || 0).toFixed(2)) + (optBonus > 0 && failCount === 0 ? '<div style="font-size:0.78em; font-weight:500; color:#475569; margin-top:2px;">বোনাস: +' + bn(optBonus.toFixed(2)) + '</div>' : '') + '</div>' : '') +
+                                '<div>' + (hasOpt ? 'চূড়ান্ত GPA' : 'GPA') + ': ' + bn(Number(rs.gpa || 0).toFixed(2)) + '</div>' +
+                                '<div>মেধাক্রম: ' + (rs.meritRank ? bn(rs.meritRank) + (rs.isScience ? ' (বিজ্ঞান)' : '') : '—') + '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="sign-row"><div><p>শ্রেণি শিক্ষকের স্বাক্ষর</p></div><div><p>অভিভাবকের স্বাক্ষর</p></div><div><p>অধ্যক্ষের স্বাক্ষর</p></div></div>' +
+                    '</div></div></div>';
+
+                window.updateOfflineMsLayout = function () {
+                    var fs = document.getElementById('msFontSize').value;
+                    var mg = document.getElementById('msMargin').value;
+                    document.getElementById('fontSizeVal').textContent = fs + 'px';
+                    document.getElementById('marginVal').textContent = mg + 'mm';
+                    var sheet = document.getElementById('marksheetA4');
+                    if (sheet) { sheet.style.fontSize = fs + 'px'; sheet.style.padding = mg + 'mm'; }
+                };
+                window.downloadOfflineResultPdf = function () {
+                    var el = document.getElementById('marksheetA4');
+                    if (el && window.NadufmExport) window.NadufmExport.exportElementToA4Pdf({ element: el, filename: 'marksheet-roll-' + encodeURIComponent(st.roll || '0') + '.pdf', marginMm: 0 });
+                };
+                window.downloadOfflineResultWord = function () {
+                    var el = document.getElementById('marksheetA4');
+                    if (el && window.NadufmExport) window.NadufmExport.exportElementToWord({ element: el, filename: 'marksheet-roll-' + encodeURIComponent(st.roll || '0') + '.docx', title: 'Academic Transcript', orientation: 'portrait' });
+                };
+            }
+
+            if (formEl) {
+                formEl.addEventListener('submit', function (e) {
+                    if (!navigator.onLine) {
+                        e.preventDefault();
+                        renderOfflineMarksheet(classEl ? classEl.value : '', rollEl ? rollEl.value.trim() : '', yearEl ? yearEl.value : '');
+                    }
+                });
+            }
+
+            var urlParams = new URLSearchParams(window.location.search);
+            var urlCls = urlParams.get('class');
+            var urlRoll = urlParams.get('roll');
+            var urlYear = urlParams.get('year');
+            if (yearEl && !yearEl.value && urlYear) {
+                var normUrlYear = picker.enNum(String(urlYear)).replace(/[^0-9]/g, '');
+                var matchedOpt = Array.from(yearEl.options || []).find(function (o) {
+                    return o.value === urlYear || (normUrlYear && o.value === normUrlYear);
+                });
+                if (matchedOpt) yearEl.value = matchedOpt.value;
+            }
+            if (classEl && !classEl.value && urlCls && typeof picker.resolveClassOptionValue === 'function') {
+                var resolved = picker.resolveClassOptionValue(classEl, urlCls);
+                if (resolved) classEl.value = resolved;
+            }
+            if (rollEl && !rollEl.value && urlRoll) {
+                rollEl.value = urlRoll;
+            }
+            syncResultYearOptions();
+
+            window.NadufmStudentPicker.attachClassRollPicker({
+                classSelect: classEl,
+                yearSelect: yearEl,
+                rollInput: rollEl,
+                rollAutoSelect: document.getElementById('resultRollAutoSelect'),
+                rollListWrap: document.getElementById('resultRollAutoWrap'),
+                rollChipsContainer: document.getElementById('resultRollChips'),
+                rollDatalist: document.getElementById('resultRollDatalist'),
+                rollCountBadge: document.getElementById('resultRollCountBadge'),
+                preserveExistingClassOptions: true,
+                onRollPicked: function (picked) {
+                    if (!navigator.onLine) {
+                        renderOfflineMarksheet(classEl ? classEl.value : '', (picked && picked.roll) || (rollEl ? rollEl.value.trim() : ''), yearEl ? yearEl.value : '');
+                    } else if (formEl) {
+                        formEl.submit();
+                    }
+                }
+            });
+            document.addEventListener('click', function (e) {
+                document.querySelectorAll('details.ms-dropdown[open]').forEach(function (d) {
+                    if (!d.contains(e.target)) d.removeAttribute('open');
+                });
+            });
+        })();
+    </script>
+    <% } else { %>
+    <% const _qCls = encodeURIComponent((typeof selectedClassKey !== 'undefined' && selectedClassKey) ? selectedClassKey : (selectedClassValue || selectedClassName || '')); %>
+    <% const _qRoll = encodeURIComponent(studentResult.roll || ''); %>
+    <% const _resYrParam = (typeof selectedExamYear !== 'undefined' && selectedExamYear) ? selectedExamYear : (typeof selectedYear !== 'undefined' ? selectedYear : ''); %>
+    <% const _qYr = _resYrParam ? '&year=' + encodeURIComponent(_resYrParam) : ''; %>
+    <% const _embedSuffix = isEmbedded ? '&embed=1' : ''; %>
+    <div class="marksheet-controls no-print">
+        <div class="marksheet-toolbar">
+            <div class="marksheet-toolbar-group">
+                <a href="/result.php<%= isEmbedded ? '?embed=1' : '' %>" class="r-btn r-btn-sm r-btn-secondary">
+                    <%- iconSvg('refresh', 'app-svg-icon', 15) %>
+                    <span>নতুন অনুসন্ধান</span>
+                </a>
+                <a href="/merit-list.php<%= (selectedClassValue || _resYrParam) ? '?' + [selectedClassValue ? 'class_id=' + encodeURIComponent(selectedClassValue) : '', _resYrParam ? 'year=' + encodeURIComponent(_resYrParam) : '', isEmbedded ? 'embed=1' : ''].filter(Boolean).join('&') : (isEmbedded ? '?embed=1' : '') %>" class="r-btn r-btn-sm r-btn-secondary">
+                    <%- iconSvg('trophy', 'app-svg-icon', 15) %>
+                    <span>মেধা তালিকা</span>
+                </a>
+            </div>
+            <div class="marksheet-toolbar-group">
+                <button type="button" onclick="window.print()" class="r-btn r-btn-sm r-btn-primary">
+                    <%- iconSvg('printer', 'app-svg-icon', 15) %>
+                    <span>প্রিন্ট (A4)</span>
+                </button>
+                <button type="button" onclick="downloadResultPdf()" class="r-btn r-btn-sm r-btn-rose">
+                    <%- iconSvg('file-pdf', 'app-svg-icon', 15) %>
+                    <span>PDF</span>
+                </button>
+                <button type="button" onclick="downloadResultWord()" class="r-btn r-btn-sm r-btn-blue">
+                    <%- iconSvg('file-word', 'app-svg-icon', 15) %>
+                    <span>Word</span>
+                </button>
+                <details class="ms-dropdown">
+                    <summary class="r-btn r-btn-sm r-btn-secondary">
+                        <%- iconSvg('certificate', 'app-svg-icon', 15) %>
+                        <span>অন্যান্য ডকুমেন্ট ▾</span>
+                    </summary>
+                    <div class="ms-dropdown-menu">
+                        <a href="/student-search.php?class=<%= _qCls %>&roll=<%= _qRoll %>&doc=profile<%= _embedSuffix %>" class="ms-dropdown-link">
+                            <%- iconSvg('grad-cap', 'app-svg-icon', 15) %>
+                            <span>শিক্ষার্থী তথ্য</span>
+                        </a>
+                        <% if (typeof isAdmin !== 'undefined' && isAdmin) { %>
+                        <a href="/id-card.php?class=<%= _qCls %>&roll=<%= _qRoll %><%= _embedSuffix %>" class="ms-dropdown-link">
+                            <%- iconSvg('id-badge', 'app-svg-icon', 15) %>
+                            <span>আইডি কার্ড</span>
+                        </a>
+                        <% } %>
+                        <a href="/admit.php?class=<%= _qCls %>&roll=<%= _qRoll %><%= _embedSuffix %>" class="ms-dropdown-link">
+                            <%- iconSvg('id-card', 'app-svg-icon', 15) %>
+                            <span>এডমিট কার্ড</span>
+                        </a>
+                        <a href="/student-search.php?class=<%= _qCls %>&roll=<%= _qRoll %>&doc=attestation<%= _embedSuffix %>" class="ms-dropdown-link">
+                            <%- iconSvg('certificate', 'app-svg-icon', 15) %>
+                            <span>প্রত্যায়ন পত্র</span>
+                        </a>
+                        <a href="/student-search.php?class=<%= _qCls %>&roll=<%= _qRoll %>&doc=testimonial<%= _embedSuffix %>" class="ms-dropdown-link">
+                            <%- iconSvg('award', 'app-svg-icon', 15) %>
+                            <span>প্রশংসা পত্র</span>
+                        </a>
+                    </div>
+                </details>
+                <details class="ms-dropdown">
+                    <summary class="r-btn r-btn-sm r-btn-secondary">
+                        <span>পেজ সেটিংস ▾</span>
+                    </summary>
+                    <div class="ms-dropdown-menu ms-settings-panel">
+                        <label class="a4-control-item">
+                            <span>ফন্ট সাইজ: <strong id="fontSizeVal">14px</strong></span>
+                            <input type="range" id="msFontSize" min="11" max="20" value="14" oninput="updateMarksheetLayout()">
+                        </label>
+                        <label class="a4-control-item">
+                            <span>পেজ মার্জিন (A4): <strong id="marginVal">12mm</strong></span>
+                            <input type="range" id="msMargin" min="6" max="28" value="12" oninput="updateMarksheetLayout()">
+                        </label>
+                    </div>
+                </details>
+            </div>
+        </div>
+        <div id="resultExportStatus" style="display:none; padding:8px 12px; border-radius:8px; font-size:0.86rem; font-weight:600; text-align:center;"></div>
+    </div>
+
+    <div class="a4-preview-scroll">
+        <div class="marksheet" id="marksheetA4">
+            <div class="marksheet-inner">
+                <img src="/logo.png" class="ms-watermark" alt="" aria-hidden="true">
+                <div class="ms-content-layer">
+                    <div class="ms-board-header">
+                        <div class="ms-logo-col">
+                            <img src="/logo.png" alt="Logo" referrerpolicy="no-referrer">
+                            <div class="ms-eiin-tag">EIIN: ১১৮৭৭৮</div>
+                        </div>
+                        <div class="ms-title-col">
+                            <div class="ms-bismillah">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>
+                            <h2>নলতা আহছানিয়া দারুল উলুম ফাজিল (ডিগ্রী) মাদ্রাসা</h2>
+                            <p>নলতা মোবারকনগর, কালিগঞ্জ, সাতক্ষীরা · স্থাপিত: ১৯৮০ খ্রি.</p>
+                            <p class="ms-exam-pill">
+                                <%= selectedExamTitle || 'একাডেমিক ট্রান্সক্রিপ্ট' %>
+                            </p>
+                        </div>
+                        <table class="grade-chart">
+                            <tr><th>নম্বর</th><th>গ্রেড</th><th>জিপি</th></tr>
+                            <tr><td>৮০-১০০</td><td>A+</td><td>৫.০০</td></tr>
+                            <tr><td>৭০-৭৯</td><td>A</td><td>৪.০০</td></tr>
+                            <tr><td>৬০-৬৯</td><td>A-</td><td>৩.৫০</td></tr>
+                            <tr><td>৫০-৫৯</td><td>B</td><td>৩.০০</td></tr>
+                            <tr><td>৪০-৪৯</td><td>C</td><td>২.০০</td></tr>
+                            <tr><td>৩৩-৩৯</td><td>D</td><td>১.০০</td></tr>
+                            <tr><td>০০-৩২</td><td>F</td><td>০.০০</td></tr>
+                        </table>
+                    </div>
+
+                    <div class="ms-transcript-title"><span>একাডেমিক ট্রান্সক্রিপ্ট (নম্বরপত্র)</span></div>
+
+                    <div class="ms-student-grid">
+                        <div class="ms-info-cell">
+                            <span class="ms-info-lbl">শিক্ষার্থীর নাম:</span>
+                            <span class="ms-info-val"><%= studentResult.displayName || studentResult.name %></span>
+                        </div>
+                        <div class="ms-info-cell">
+                            <span class="ms-info-lbl">শ্রেণি:</span>
+                            <span class="ms-info-val"><%= selectedClassName %></span>
+                        </div>
+                        <div class="ms-info-cell">
+                            <span class="ms-info-lbl">পিতার নাম:</span>
+                            <span class="ms-info-val"><%= studentResult.father || '—' %></span>
+                        </div>
+                        <div class="ms-info-cell">
+                            <span class="ms-info-lbl">রোল নম্বর:</span>
+                            <span class="ms-info-val"><%= convertToBengali(studentResult.roll) %></span>
+                        </div>
+                        <div class="ms-info-cell">
+                            <span class="ms-info-lbl">মাতার নাম:</span>
+                            <span class="ms-info-val"><%= studentResult.mother || '—' %></span>
+                        </div>
+                        <div class="ms-info-cell">
+                            <span class="ms-info-lbl">আইডি / রেজিঃ:</span>
+                            <span class="ms-info-val"><%= studentResult.id || '—' %></span>
+                        </div>
+                    </div>
+
+                    <table class="main-table">
+                        <thead>
+                            <tr>
+                                <th width="7%">নং</th>
+                                <th width="39%">বিষয়ের নাম</th>
+                                <th width="11%">পূর্ণমান</th>
+                                <th width="16%">প্রাপ্ত নম্বর</th>
+                                <th width="9%">গড়</th>
+                                <th width="9%">গ্রেড</th>
+                                <th width="9%">জিপি</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <%
+                            let sl = 1, totalGp = 0;
+                            const failCount = studentResult.fail;
+                            studentResult.subs.forEach(function(s) {
+                                const g = (s.grade && s.gp) ? [s.grade, s.gp] : getGradeInfo(s.sum, s.fm, s.is_fail);
+                                if (!s.isOptional) {
+                                    totalGp += parseFloat(g[1]);
+                                }
+                            %>
+                            <tr style="<%= s.isOptional ? 'background:#fffdf5;' : '' %>">
+                                <td><%= convertToBengali(sl++) %></td>
+                                <td style="text-align:left; padding-left:10px; font-weight:600;">
+                                    <%= s.name %>
+                                    <% if (s.isOptional) { %>
+                                        <span style="margin-left:6px; font-size:0.8em; font-weight:600; color:#854d0e;">(৪র্থ বিষয়)</span>
+                                    <% } %>
+                                </td>
+                                <td><%= convertToBengali(s.fm) %></td>
+                                <td style="font-weight:700;"><%= s.obtained %></td>
+                                <td><%= convertToBengali(Math.round(s.display_avg * 10) / 10) %></td>
+                                <td style="font-weight:700; color:<%= g[0] === 'F' ? '#b91c1c' : '#166534' %>"><%= g[0] %></td>
+                                <td><%= convertToBengali(g[1]) %></td>
+                            </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+
+                    <%
+                        const isPromoted = Boolean(studentResult.isPromoted);
+                        const statusText = studentResult.statusBn || (failCount === 0 ? "উত্তীর্ণ (Passed)" : "অকৃতকার্য (Failed)");
+                        const mainSubsCount = studentResult.subs.filter(function(s) { return !s.isOptional; }).length;
+                        const gpaVal = typeof studentResult.gpa === 'number'
+                            ? studentResult.gpa
+                            : ((failCount > 0) ? 0.00 : (totalGp / Math.max(mainSubsCount, 1)));
+                        const hasOptBoard = Boolean(studentResult.hasOptionalSubject);
+                        const gpaWithoutOptVal = typeof studentResult.gpaWithoutOptional === 'number'
+                            ? studentResult.gpaWithoutOptional
+                            : gpaVal;
+                        const optBonusVal = Number(studentResult.optionalBonus || 0);
+                        const css = isPromoted ? "promoted-text" : (failCount > 0 ? "failed-text" : "passed-text");
+                    %>
+
+                    <div class="status-box" style="<%= hasOptBoard ? 'grid-template-columns: repeat(5, 1fr);' : '' %>">
+                        <div>ফলাফল: <span class="<%= css %>"><%= statusText %></span></div>
+                        <div>মোট নম্বর: <%= convertToBengali(studentResult.total) %></div>
+                        <% if (hasOptBoard) { %>
+                            <div>
+                                GPA (৪র্থ ছাড়া): <%= convertToBengali(Number(gpaWithoutOptVal).toFixed(2)) %>
+                                <% if (optBonusVal > 0 && failCount === 0) { %>
+                                    <div style="font-size:0.78em; font-weight:500; color:#475569; margin-top:2px;">বোনাস: +<%= convertToBengali(optBonusVal.toFixed(2)) %></div>
+                                <% } %>
+                            </div>
+                        <% } %>
+                        <div><%= hasOptBoard ? 'চূড়ান্ত GPA' : 'GPA' %>: <%= convertToBengali(Number(gpaVal).toFixed(2)) %></div>
+                        <div>মেধাক্রম: <%= studentResult.meritRank ? convertToBengali(studentResult.meritRank) + (studentResult.isScience ? ' (বিজ্ঞান)' : '') : '—' %></div>
+                    </div>
+                </div>
+
+                <div class="sign-row">
+                    <div><p>শ্রেণি শিক্ষকের স্বাক্ষর</p></div>
+                    <div><p>অভিভাবকের স্বাক্ষর</p></div>
+                    <div><p>অধ্যক্ষের স্বাক্ষর</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function updateMarksheetLayout() {
+            var fs = document.getElementById('msFontSize').value;
+            var mg = document.getElementById('msMargin').value;
+            document.getElementById('fontSizeVal').textContent = fs + 'px';
+            document.getElementById('marginVal').textContent = mg + 'mm';
+            var sheet = document.getElementById('marksheetA4');
+            if (sheet) {
+                sheet.style.fontSize = fs + 'px';
+                sheet.style.padding = mg + 'mm';
+            }
+        }
+
+        function setResultStatus(msg, isErr) {
+            var st = document.getElementById('resultExportStatus');
+            if (!st) return;
+            st.style.display = 'block';
+            st.textContent = msg;
+            st.style.background = isErr ? '#fef2f2' : '#f0fdf4';
+            st.style.color = isErr ? '#b91c1c' : '#15803d';
+            st.style.border = isErr ? '1px solid #fecaca' : '1px solid #bbf7d0';
+        }
+
+        async function downloadResultPdf() {
+            var el = document.getElementById('marksheetA4');
+            if (!el) return;
+            var filename = 'marksheet-roll-<%= String(studentResult.roll).replace(/[^a-zA-Z0-9_-]/g, "") %>.pdf';
+            try {
+                if (!window.NadufmExport) throw new Error('এক্সপোর্ট স্ক্রিপ্ট লোড হয়নি।');
+                await window.NadufmExport.exportElementToA4Pdf({
+                    element: el,
+                    filename: filename,
+                    marginMm: 0,
+                    onStatus: setResultStatus
+                });
+            } catch (err) {
+                setResultStatus(err && err.message ? err.message : 'PDF ডাউনলোড ব্যর্থ হয়েছে।', true);
+            }
+        }
+
+        async function downloadResultWord() {
+            var el = document.getElementById('marksheetA4');
+            if (!el) return;
+            var fs = document.getElementById('msFontSize').value || '14';
+            var mg = document.getElementById('msMargin').value || '12';
+            var filename = 'marksheet-roll-<%= String(studentResult.roll).replace(/[^a-zA-Z0-9_-]/g, "") %>.docx';
+            try {
+                if (!window.NadufmExport) throw new Error('এক্সপোর্ট স্ক্রিপ্ট লোড হয়নি।');
+                await window.NadufmExport.exportElementToWord({
+                    element: el,
+                    filename: filename,
+                    title: 'Academic Transcript',
+                    orientation: 'portrait',
+                    marginMm: Number(mg) || 12,
+                    onStatus: setResultStatus
+                });
+            } catch (err) {
+                setResultStatus(err && err.message ? err.message : 'Word ডাউনলোড ব্যর্থ হয়েছে।', true);
+            }
+        }
+        document.addEventListener('click', function (e) {
+            document.querySelectorAll('details.ms-dropdown[open]').forEach(function (d) {
+                if (!d.contains(e.target)) d.removeAttribute('open');
+            });
+        });
+    </script>
+    <% } %>
+</div>
+
+<%- include('partials/footer') %>
+
