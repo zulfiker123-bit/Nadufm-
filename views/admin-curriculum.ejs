@@ -83,7 +83,6 @@
     <div class="cur-head">
         <div>
             <h1 class="cur-title">প্রতিষ্ঠানের শ্রেণি, বিষয় ও শিক্ষাবর্ষ ব্যবস্থাপনা</h1>
-            <p class="cur-sub">এখানে নির্ধারিত সক্রিয় শ্রেণি, বিষয় ও শিক্ষাবর্ষ (সাল) স্বয়ংক্রিয়ভাবে রেজাল্ট, মেধাতালিকা, শিক্ষক পোর্টাল, ভর্তি ও মূল্যায়ন মেনুতে দেখাবে।</p>
         </div>
         <div class="cur-tabs" role="tablist">
             <button type="button" class="cur-tab active" data-ctab="subjects" onclick="switchCurTab('subjects')">বিষয় ও পূর্ণমান (<span id="subTabCount">০</span>)</button>
@@ -228,8 +227,7 @@
     <div id="paneYears" class="wrap" hidden>
         <div class="card">
             <h2>নতুন শিক্ষাবর্ষ / সাল যোগ করুন</h2>
-            <div style="margin-bottom:14px; padding:12px; border-radius:10px; background:#f0fdf4; border:1px solid #bbf7d0;">
-                <p style="font-size:0.86rem; color:#14532d; margin-bottom:8px; font-weight:600;">এক ক্লিকেই পরবর্তী বছর (যেমন: <span id="nextAutoYearLabel">২০২৮</span>) চালু করুন অথবা নিচে নির্দিষ্ট সাল লিখুন:</p>
+            <div style="margin-bottom:14px;">
                 <button type="button" class="btn btn-primary" onclick="addNextAcademicYear()" id="quickNextYearBtn">পরবর্তী সাল (<span id="nextAutoYearBtnTxt">২০২৮</span>) যুক্ত করুন</button>
             </div>
             <form id="yearForm">
@@ -681,9 +679,7 @@
 
             const nextKey = getNextAutoYearKey();
             const nextLbl = bnNum(nextKey);
-            const nextLblEl = document.getElementById('nextAutoYearLabel');
             const nextBtnEl = document.getElementById('nextAutoYearBtnTxt');
-            if (nextLblEl) nextLblEl.textContent = nextLbl;
             if (nextBtnEl) nextBtnEl.textContent = nextLbl;
 
             const tbody = document.getElementById('yearsBody');

@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
-import { resolveRuntimeEnv } from './scripts/env-config.mjs';
 import { buildDocxBuffer } from './data/docxExport.js';
 import {
   convertToBengali,
@@ -61,6 +60,7 @@ import {
   getUnifiedStudents,
   getClassesAndRolls,
   findUnifiedStudents,
+  promoteStudentsInStore,
   normalizeClassInput,
   normalizeRollKey,
   normalizeYearKey,
@@ -74,6 +74,12 @@ import {
   startExternalNoticeScheduler,
 } from './data/externalNotices.js';
 import {
+  NCTB_CLASSES,
+  NCTB_LEVEL_LABELS,
+  getNctbBookById,
+  listNctbBooksPublic,
+} from './data/nctbBooks.js';
+import {
   DEFAULT_CASUAL_LEAVE_QUOTA,
   loadTeacherPortalStore,
   saveTeacherPortalStore,
@@ -81,12 +87,17 @@ import {
   normalizeMobileDigits,
   hashTeacherPassword,
   verifyTeacherPassword,
+  normalizeClassSubjectRules,
+  getTeacherClassSubjectRules,
   getTeacherAssignedSubjects,
   getTeacherAssignedClasses,
   isSubjectAllowedForTeacher,
   isClassAllowedForTeacher,
   hasAllSubjectMarksPrivilege,
   getTeacherMarksRoleLabel,
+  isNctbBookAllowedForTeacher,
+  filterNctbBooksForTeacher,
+  filterNctbClassesForTeacher,
   sanitizeTeacherPublicProfile,
 } from './data/teacherPortalStore.js';
 
@@ -98,17 +109,12 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 },
 });
 
-const runtimeEnv = resolveRuntimeEnv();
-if (runtimeEnv.errors.length > 0) {
-  for (const error of runtimeEnv.errors) {
-    console.error(`[server] ENV ERROR: ${error}`);
-  }
-  process.exit(1);
-}
-
 const app = express();
-const PORT = runtimeEnv.listenTarget;
-const HOST = runtimeEnv.host;
+const rawPort = process.env.NGINX_PORT
+  ? Number(process.env.DEFAULT_APP_PORT) || 3000
+  : (process.env.PORT || 3000);
+const PORT = /^\d+$/.test(String(rawPort)) ? Number(rawPort) : rawPort;
+const HOST = '0.0.0.0';
 
 function getHeadlines() {
   const store = loadPortalStore();
@@ -160,18 +166,8 @@ app.get('/sw.js', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'sw.js'));
 });
 
-app.get('/healthz', (req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  res.json({
-    ok: true,
-    status: 'up',
-    env: runtimeEnv.nodeEnv,
-    uptime: Math.round(process.uptime()),
-  });
-});
-
 app.use('/vendor/html2pdf.bundle.min.js', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'vendor', 'html2pdf.bundle.min.js'));
+  res.sendFile(path.join(__dirname, 'node_modules', 'html2pdf.js', 'dist', 'html2pdf.bundle.min.js'));
 });
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true, limit: '25mb' }));
@@ -250,7 +246,7 @@ function verifyAdminPassword(candidate) {
   const input = String(candidate || '');
   if (!input) return false;
   const envPw = String(process.env.ADMIN_PASSWORD || '');
-  if (envPw.trim()) {
+  if (envPw) {
     const a = crypto.createHash('sha256').update(input).digest();
     const b = crypto.createHash('sha256').update(envPw).digest();
     return crypto.timingSafeEqual(a, b);
@@ -478,6 +474,7 @@ function buildTeacherAccountsMeta(teachers, tStore) {
     const acc = tStore.accounts?.[t.id] || {};
     meta[t.id] = {
       hasPassword: Boolean(acc.passwordHash),
+      assignedClassSubjects: getTeacherClassSubjectRules(acc),
       assignedSubjects: getTeacherAssignedSubjects(t, acc),
       assignedClasses: getTeacherAssignedClasses(acc),
       marksAccess: ['all', 'assigned'].includes(String(acc.marksAccess || '').toLowerCase())
@@ -1352,8 +1349,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'excel-students',
       category: 'students',
-      label: 'শিক্ষার্থী তথ্য আপলোড ও এন্ট্রি',
-      meta: `${convertToBengali(excelStudentsCount)} জন শিক্ষার্থী · Excel ও সরাসরি ইনপুট`,
+      label: 'শিক্ষার্থী তথ্য',
+      meta: `${convertToBengali(excelStudentsCount)} জন শিক্ষার্থী`,
       icon: 'grad-cap',
       tone: 'ic-green',
       src: '/excel-studio.php?embed=1&tab=students&hideTabs=1',
@@ -1362,7 +1359,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       id: 'admissions',
       category: 'students',
       label: 'ভর্তি আবেদন ও ফরম',
-      meta: `${convertToBengali(admissionsCount)}টি জমা আবেদন`,
+      meta: `${convertToBengali(admissionsCount)}টি আবেদন`,
       icon: 'user-plus',
       tone: 'ic-indigo',
       src: '/admin-admissions.php?embed=1',
@@ -1370,8 +1367,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'student-search',
       category: 'students',
-      label: 'শিক্ষার্থী প্রোফাইল ও সনদ হাব',
-      meta: 'তথ্য, রেজাল্ট, প্রত্যায়ন ও প্রশংসা পত্র',
+      label: 'শিক্ষার্থী প্রোফাইল ও সনদ',
+      meta: 'তথ্য, প্রত্যায়ন ও প্রশংসা পত্র',
       icon: 'id-card-search',
       tone: 'ic-teal',
       src: '/student-search.php?embed=1',
@@ -1380,7 +1377,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       id: 'id-card',
       category: 'students',
       label: 'শিক্ষার্থী আইডি কার্ড',
-      meta: 'শ্রেণি ও রোল ভিত্তিক আইডি কার্ড প্রিন্ট',
+      meta: 'আইডি কার্ড প্রিন্ট',
       icon: 'id-badge',
       tone: 'ic-teal',
       src: '/id-card.php?embed=1',
@@ -1389,7 +1386,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       id: 'special-care',
       category: 'students',
       label: 'স্পেশাল কেয়ার স্টুডেন্ট',
-      meta: `${convertToBengali(specialCareActiveCount)} জন নিবিড় তত্ত্বাবধানে`,
+      meta: `${convertToBengali(specialCareActiveCount)} জন`,
       icon: 'special-care',
       tone: 'ic-rose',
       src: '/admin-special-care.php?embed=1',
@@ -1406,8 +1403,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'excel-results',
       category: 'results',
-      label: 'শ্রেণি ভিত্তিক রেজাল্ট শিট ও GPA',
-      meta: `${convertToBengali(excelExamsCount)}টি শ্রেণির শিট · সরাসরি নম্বর এন্ট্রি`,
+      label: 'রেজাল্ট শিট ও GPA',
+      meta: `${convertToBengali(excelExamsCount)}টি শ্রেণির শিট`,
       icon: 'calculator',
       tone: 'ic-amber',
       src: '/excel-studio.php?embed=1&tab=results&hideTabs=1',
@@ -1416,7 +1413,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       id: 'result-portal',
       category: 'results',
       label: 'অনলাইন ফলাফল ও মার্কশিট',
-      meta: 'রোল নম্বর দিয়ে মার্কশিট ও প্রিন্ট',
+      meta: 'মার্কশিট ও প্রিন্ট',
       icon: 'award',
       tone: 'ic-green',
       src: '/result.php?embed=1',
@@ -1424,8 +1421,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'merit-portal',
       category: 'results',
-      label: 'শ্রেণি ভিত্তিক মেধা তালিকা',
-      meta: 'GPA ও মেধাক্রম তালিকা',
+      label: 'মেধা তালিকা',
+      meta: 'শ্রেণি ভিত্তিক মেধাক্রম',
       icon: 'trophy',
       tone: 'ic-amber',
       src: '/merit-list.php?embed=1',
@@ -1433,8 +1430,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'admit-card',
       category: 'results',
-      label: 'এডমিট কার্ড (প্রবেশপত্র)',
-      meta: 'প্রবেশপত্র অনুসন্ধান ও প্রিন্ট',
+      label: 'এডমিট কার্ড',
+      meta: 'প্রবেশপত্র ও প্রিন্ট',
       icon: 'id-card',
       tone: 'ic-blue',
       src: '/admit.php?embed=1',
@@ -1442,8 +1439,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'a4-studio',
       category: 'results',
-      label: 'সমন্বিত ডকুমেন্ট ও প্রিন্ট (A4)',
-      meta: 'মার্কশিট, আইডি, প্রত্যায়ন ও প্রশংসা',
+      label: 'ডকুমেন্ট ও প্রিন্ট (A4)',
+      meta: 'মার্কশিট, আইডি ও সনদ',
       icon: 'printer',
       tone: 'ic-indigo',
       src: '/excel-studio.php?embed=1&tab=docstudio&hideTabs=1',
@@ -1451,8 +1448,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'curriculum',
       category: 'academic',
-      label: 'বিষয়, শ্রেণি ও সাল ব্যবস্থাপনা',
-      meta: `${convertToBengali(activeClassesCount)}টি শ্রেণি · ${convertToBengali(activeSubjectsCount)}টি বিষয় · ${convertToBengali(getActiveAcademicYears(portal).length)}টি সাল`,
+      label: 'শ্রেণি, বিষয় ও সাল',
+      meta: `${convertToBengali(activeClassesCount)} শ্রেণি · ${convertToBengali(activeSubjectsCount)} বিষয় · ${convertToBengali(getActiveAcademicYears(portal).length)} সাল`,
       icon: 'book-open',
       tone: 'ic-green',
       src: '/admin-curriculum.php?embed=1',
@@ -1460,8 +1457,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'clubs',
       category: 'academic',
-      label: 'ক্লাব, স্কাউট, ডিবেট ও সংগঠন',
-      meta: `${convertToBengali(coCurricularCount)}টি সক্রিয় সংগঠন · হোমপেজে প্রকাশিত`,
+      label: 'ক্লাব, স্কাউট ও সহশিক্ষা',
+      meta: `${convertToBengali(coCurricularCount)}টি সংগঠন`,
       icon: 'clubs-hub',
       tone: 'ic-teal',
       src: '/admin-clubs.php?embed=1',
@@ -1506,7 +1503,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       id: 'notices',
       category: 'institute',
       label: 'নোটিশ ও হেডলাইন',
-      meta: `${convertToBengali(noticesCount)}টি সক্রিয় নোটিশ`,
+      meta: `${convertToBengali(noticesCount)}টি নোটিশ`,
       icon: 'megaphone',
       tone: 'ic-blue',
       src: '/add_notice.php?embed=1',
@@ -1515,7 +1512,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       id: 'teachers',
       category: 'institute',
       label: 'শিক্ষক ও কর্মচারী',
-      meta: `${convertToBengali(teachersCount)} জন তালিকাভুক্ত`,
+      meta: `${convertToBengali(teachersCount)} জন`,
       icon: 'chalkboard',
       tone: 'ic-teal',
       src: '/admin-teachers.php?embed=1',
@@ -1533,7 +1530,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       id: 'gallery',
       category: 'institute',
       label: 'গ্যালারি (হোম ছবি)',
-      meta: `${convertToBengali(galleryCount)}টি ছবি · ${convertToBengali(portal.galleryIntervalSec || 12)} সে. স্লাইড`,
+      meta: `${convertToBengali(galleryCount)}টি ছবি`,
       icon: 'image',
       tone: 'ic-amber',
       src: '/admin-gallery.php?embed=1',
@@ -1541,8 +1538,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'highlights',
       category: 'institute',
-      label: 'ইভেন্ট, বিদায়ী শিক্ষক ও সম্মাননা',
-      meta: `${convertToBengali(highlightsActiveCount)}টি আইটেম · হোমপেজে প্রকাশিত`,
+      label: 'ঐতিহ্য, গৌরব ও কৃতি শিক্ষার্থী',
+      meta: `${convertToBengali(highlightsActiveCount)}টি আইটেম`,
       icon: 'trophy',
       tone: 'ic-amber',
       src: '/admin-highlights.php?embed=1',
@@ -1551,7 +1548,7 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
       id: 'accounting-entry',
       category: 'accounting',
       label: 'দৈনিক হিসাব এন্ট্রি',
-      meta: 'প্রতিদিনের আয় ও ব্যয়',
+      meta: 'আয় ও ব্যয়',
       icon: 'coins',
       tone: 'ic-teal',
       src: '/accounting_entry.php?embed=1',
@@ -1559,8 +1556,8 @@ app.all(['/dashboard', '/dashboard.php', '/admin', '/admin.php', '/admin-panel',
     {
       id: 'accounting-report',
       category: 'accounting',
-      label: 'আর্থিক স্মার্ট রিপোর্ট',
-      meta: 'মাসিক ও বার্ষিক সারসংক্ষেপ',
+      label: 'আর্থিক রিপোর্ট',
+      meta: 'মাসিক ও বার্ষিক',
       icon: 'pie-chart',
       tone: 'ic-slate',
       src: '/accounting_report.php?embed=1',
@@ -1920,16 +1917,48 @@ app.post('/api/admin/teacher-account', requireAdminApi, verifySameOrigin, (req, 
     next.passwordHash = hashTeacherPassword(pw);
   }
 
-  if (Array.isArray(body.assignedSubjects)) {
-    next.assignedSubjects = body.assignedSubjects.map((s) => String(s || '').trim()).filter(Boolean);
-  } else if (typeof body.assignedSubjects === 'string') {
-    next.assignedSubjects = body.assignedSubjects.split(/[,|\n]+/).map((s) => s.trim()).filter(Boolean);
-  }
+  if (Array.isArray(body.assignedClassSubjects)) {
+    const activeClasses = getActiveAcademicClasses(portal);
+    const enriched = body.assignedClassSubjects.map((entry) => {
+      const cid = String(entry?.classId || '').trim();
+      const cname = String(entry?.className || '').trim();
+      const matched = activeClasses.find((c) => (
+        (cid && String(c.id) === cid) ||
+        (cname && String(c.name || '').trim().toLowerCase() === cname.toLowerCase())
+      ));
+      return {
+        classId: matched ? String(matched.id) : cid,
+        className: matched ? String(matched.name || '').trim() : cname,
+        subjects: Array.isArray(entry?.subjects) ? entry.subjects : [],
+      };
+    });
+    const normalizedRules = normalizeClassSubjectRules(enriched);
+    next.assignedClassSubjects = normalizedRules;
+    next.assignedClasses = normalizedRules.map((r) => r.className || r.classId).filter(Boolean);
+    const subSet = new Set();
+    const derivedSubs = [];
+    for (const r of normalizedRules) {
+      for (const s of r.subjects) {
+        const k = s.toLowerCase();
+        if (!subSet.has(k)) {
+          subSet.add(k);
+          derivedSubs.push(s);
+        }
+      }
+    }
+    next.assignedSubjects = derivedSubs;
+  } else {
+    if (Array.isArray(body.assignedSubjects)) {
+      next.assignedSubjects = body.assignedSubjects.map((s) => String(s || '').trim()).filter(Boolean);
+    } else if (typeof body.assignedSubjects === 'string') {
+      next.assignedSubjects = body.assignedSubjects.split(/[,|\n]+/).map((s) => s.trim()).filter(Boolean);
+    }
 
-  if (Array.isArray(body.assignedClasses)) {
-    next.assignedClasses = body.assignedClasses.map((s) => String(s || '').trim()).filter(Boolean);
-  } else if (typeof body.assignedClasses === 'string') {
-    next.assignedClasses = body.assignedClasses.split(/[,|\n]+/).map((s) => s.trim()).filter(Boolean);
+    if (Array.isArray(body.assignedClasses)) {
+      next.assignedClasses = body.assignedClasses.map((s) => String(s || '').trim()).filter(Boolean);
+    } else if (typeof body.assignedClasses === 'string') {
+      next.assignedClasses = body.assignedClasses.split(/[,|\n]+/).map((s) => s.trim()).filter(Boolean);
+    }
   }
 
   if (body.casualLeaveQuota !== undefined) {
@@ -2298,6 +2327,7 @@ function buildStudentRowFromAdmission(adm, mapping = {}) {
 
 function syncApprovedAdmissionToExcelStudents(adm) {
   const store = loadExcelStore();
+  const portal = loadPortalStore();
   if (!store.students) store.students = { columns: [], mapping: {}, rows: [], updatedAt: null };
   const mapping = store.students.mapping || {};
   const rows = Array.isArray(store.students.rows) ? [...store.students.rows] : [];
@@ -2305,7 +2335,29 @@ function syncApprovedAdmissionToExcelStudents(adm) {
   const admIdStr = String(adm.id);
   const existingIdx = rows.findIndex((r) => String(r._admId || '') === admIdStr);
   if (existingIdx !== -1) {
-    rows[existingIdx] = { ...rows[existingIdx], ...rowObj };
+    const curRow = rows[existingIdx];
+    const classCol = mapping.class_name || 'class_name';
+    const rollCol = mapping.roll || 'roll';
+    const sessionCol = mapping.session || 'session';
+    const curClassKey = normalizeClassInput(curRow[classCol] || curRow.class_name || '', portal).key;
+    const admClassKey = normalizeClassInput(adm.student_class || '', portal).key;
+    const alreadyPromoted = Boolean(
+      curRow._promotedFrom
+      || (Array.isArray(curRow._promotionHistory) && curRow._promotionHistory.length > 0)
+      || (curClassKey && admClassKey && curClassKey !== admClassKey)
+    );
+    if (alreadyPromoted) {
+      const merged = { ...curRow, ...rowObj };
+      merged[classCol] = curRow[classCol];
+      if (curRow.class_name !== undefined) merged.class_name = curRow.class_name;
+      merged[rollCol] = curRow[rollCol];
+      if (curRow.roll !== undefined) merged.roll = curRow.roll;
+      merged[sessionCol] = curRow[sessionCol];
+      if (curRow.session !== undefined) merged.session = curRow.session;
+      rows[existingIdx] = merged;
+    } else {
+      rows[existingIdx] = { ...curRow, ...rowObj };
+    }
   } else {
     rows.unshift(rowObj);
   }
@@ -2889,6 +2941,26 @@ app.post('/api/excel/students/save', requireAdminApi, verifySameOrigin, (req, re
   };
   saveExcelStore(store);
   res.json({ message: 'শিক্ষার্থীদের ডেটা সংরক্ষণ করা হয়েছে।', state: serializeExcelState(store) });
+});
+
+app.post('/api/excel/promote-students', requireAdminApi, verifySameOrigin, (req, res) => {
+  try {
+    const store = loadExcelStore();
+    const portal = loadPortalStore();
+    const result = promoteStudentsInStore(store, portal, req.body || {}, { createBackup: true });
+    if (result.portalChanged) {
+      savePortalStore(portal);
+    }
+    saveExcelStore(store);
+    res.json({
+      ok: true,
+      ...result,
+      message: `${convertToBengali(result.promotedCount)} জন শিক্ষার্থী সফলভাবে "${result.targetClassName}" (${result.targetSessionLabel}) শ্রেণিতে প্রমোশন দেওয়া হয়েছে।${result.targetExamAdded > 0 ? ` নতুন শ্রেণির নম্বর শিটেও ${convertToBengali(result.targetExamAdded)} জন যুক্ত হয়েছে।` : ''}`,
+      state: serializeExcelState(store, portal),
+    });
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'শিক্ষার্থী প্রমোশন সম্পন্ন করা যায়নি।' });
+  }
 });
 
 app.post('/api/excel/documents/save', requireAdminApi, verifySameOrigin, (req, res) => {
@@ -3897,7 +3969,7 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     const classAllowed = isClassAllowedForTeacher(account, ex, teacher);
     const cols = Array.isArray(ex.columns) ? ex.columns : [];
     const editableColumnKeys = classAllowed
-      ? cols.filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label)).map((c) => c.key)
+      ? cols.filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label, ex)).map((c) => c.key)
       : [];
     const yr = String(ex.year || '২০২৬').trim();
     return {
@@ -3965,6 +4037,9 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
   const attendanceRecords = (tStore.attendanceRecords || [])
     .filter((x) => String(x.teacherId) === tid)
     .sort((a, b) => `${b.date || ''} ${b.updatedAt || b.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
+  const todayRoutines = sortTodayRoutinesList(
+    (tStore.todayRoutines || []).filter((x) => String(x.teacherId) === tid)
+  );
   const homeworkLogs = (tStore.homeworkLogs || [])
     .filter((x) => String(x.teacherId) === tid)
     .sort((a, b) => `${b.date || ''} ${b.updatedAt || b.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
@@ -3977,6 +4052,9 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     account,
     studentsList: students,
   });
+
+  const allowedNctbBooks = filterNctbBooksForTeacher(teacher, account, listNctbBooksPublic());
+  const allowedNctbClasses = filterNctbClassesForTeacher(allowedNctbBooks, NCTB_CLASSES);
 
   res.setHeader('Cache-Control', 'no-store');
   res.json({
@@ -3999,6 +4077,10 @@ app.get('/api/teacher/bootstrap', requireTeacherApi, (req, res) => {
     leaveSummary: computeLeaveSummary(tStore.leaveRequests, tid, account),
     notes,
     attendanceRecords,
+    todayRoutines,
+    nctbBooks: allowedNctbBooks,
+    nctbClasses: allowedNctbClasses,
+    nctbLevelLabels: NCTB_LEVEL_LABELS,
     homeworkLogs,
     studentObservations,
     specialCareStudents,
@@ -4102,7 +4184,9 @@ app.post('/api/teacher/results/prepare-sheet', requireTeacherApi, verifySameOrig
       const sessMatches = bnToEnNumber(String(s.session || '')).match(/(?:19|20)\d{2}/g) || [];
       return sessMatches.includes(yearKey);
     });
-    const candidates = yearMatched.length > 0 ? yearMatched : allStudents;
+    const activeRosterFallback = allStudents.filter((s) => s.source !== 'results');
+    const candidates = yearMatched.length > 0 ? yearMatched : activeRosterFallback;
+    const idCol = exam.mapping?.id || '';
 
     const toAppend = [];
     for (const stu of candidates) {
@@ -4116,6 +4200,7 @@ app.post('/api/teacher/results/prepare-sheet', requireTeacherApi, verifySameOrig
       rowObj[nameCol] = String(stu.name_bn || stu.name_en || '');
       rowObj[fatherCol] = String(stu.father_bn || '');
       rowObj[groupCol] = String(stu.group || '');
+      if (idCol) rowObj[idCol] = String(stu.id || stu.reg_no || '');
       toAppend.push(rowObj);
       addedStudents++;
     }
@@ -4136,7 +4221,7 @@ app.post('/api/teacher/results/prepare-sheet', requireTeacherApi, verifySameOrig
 
   const cols = Array.isArray(exam.columns) ? exam.columns : [];
   const editableColumnKeys = cols
-    .filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label))
+    .filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label, exam))
     .map((c) => c.key);
 
   const nextAvailableYears = getActiveAcademicYears(portal).map((y) => ({
@@ -4194,7 +4279,7 @@ app.post('/api/teacher/results/update-marks', requireTeacherApi, verifySameOrigi
   const colByKey = new Map(cols.map((c) => [String(c.key), c]));
   const editableKeys = new Set(
     cols
-      .filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label))
+      .filter((c) => c.isSubject && isSubjectAllowedForTeacher(teacher, account, c.label, exam))
       .map((c) => String(c.key))
   );
 
@@ -4827,6 +4912,421 @@ app.delete('/api/teacher/attendance/:id', requireTeacherApi, verifySameOrigin, (
     .filter((x) => String(x.teacherId) === tid)
     .sort((a, b2) => `${b2.date || ''} ${b2.updatedAt || b2.createdAt || ''}`.localeCompare(`${a.date || ''} ${a.updatedAt || a.createdAt || ''}`));
   res.json({ ok: true, attendanceRecords });
+});
+
+// Teacher Today's Class Routine (আজকের ক্লাস রুটিন)
+function parseTodayRoutinePeriodOrder(periodText, timeSlotText) {
+  const enP = bnToEnNumber(String(periodText || ''));
+  const m = enP.match(/(\d+)/);
+  if (m) return Number(m[1]);
+  const enT = bnToEnNumber(String(timeSlotText || ''));
+  const tm = enT.match(/(\d{1,2})[:.](\d{2})/);
+  if (tm) return 100 + Number(tm[1]) * 60 + Number(tm[2]);
+  return 9999;
+}
+
+function sortTodayRoutinesList(list) {
+  return (Array.isArray(list) ? list : [])
+    .slice()
+    .sort((a, b) => {
+      const pa = parseTodayRoutinePeriodOrder(a.period, a.timeSlot);
+      const pb = parseTodayRoutinePeriodOrder(b.period, b.timeSlot);
+      if (pa !== pb) return pa - pb;
+      return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+    });
+}
+
+function getTodayBanglaWeekday() {
+  const days = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+  return days[new Date().getDay()] || 'শনিবার';
+}
+
+app.post('/api/teacher/today-routines', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const b = req.body || {};
+  const classNameInput = String(b.className || '').trim().slice(0, 60);
+  const subjectInput = String(b.subject || '').trim().slice(0, 100);
+  const period = String(b.period || '').trim().slice(0, 50);
+  const timeSlot = String(b.timeSlot || '').trim().slice(0, 60);
+  const room = String(b.room || '').trim().slice(0, 50);
+  const day = String(b.day || getTodayBanglaWeekday()).trim().slice(0, 30);
+  const note = String(b.note || '').trim().slice(0, 200);
+
+  if (!classNameInput || !subjectInput || (!period && !timeSlot)) {
+    return res.status(400).json({ error: 'শ্রেণি, বিষয় এবং সময় বা পিরিয়ড উল্লেখ করুন।' });
+  }
+
+  const portal = loadPortalStore();
+  const activeClasses = getActiveAcademicClasses(portal);
+  const activeClassMap = buildDynamicClassMap(portal);
+  let resolvedClassName = classNameInput;
+  let resolvedClassId = '';
+  if (activeClasses.length > 0) {
+    const clsNorm = normalizeClassInput(classNameInput, activeClassMap);
+    const matchedClass = activeClasses.find(
+      (c) => String(c.id) === classNameInput
+        || String(c.name).trim() === classNameInput
+        || (clsNorm.key && normalizeClassInput(c.name, activeClassMap).key === clsNorm.key)
+    );
+    if (!matchedClass) {
+      return res.status(400).json({ error: 'ড্যাশবোর্ডের সক্রিয় শ্রেণি তালিকা থেকে বৈধ শ্রেণি নির্বাচন করুন।' });
+    }
+    resolvedClassName = matchedClass.name;
+    resolvedClassId = matchedClass.id;
+  }
+
+  const classSubjects = getAcademicSubjectsForClass(portal, resolvedClassId, { activeOnly: true });
+  let resolvedSubjectName = subjectInput;
+  if (classSubjects.length > 0) {
+    const matchedSub = resolveCurriculumSubjectMatch(portal, resolvedClassId, subjectInput);
+    const inClass = matchedSub && classSubjects.some((s) => String(s.id) === String(matchedSub.id));
+    if (!inClass) {
+      return res.status(400).json({ error: 'উক্ত শ্রেণির নির্ধারিত বিষয় তালিকা থেকে বৈধ বিষয় নির্বাচন করুন।' });
+    }
+    resolvedSubjectName = matchedSub.name;
+  }
+
+  const tStore = loadTeacherPortalStore();
+  if (!Array.isArray(tStore.todayRoutines)) tStore.todayRoutines = [];
+  const now = new Date().toISOString();
+  const id = b.id ? String(b.id).trim() : '';
+
+  if (id) {
+    const idx = tStore.todayRoutines.findIndex((x) => String(x.id) === id && String(x.teacherId) === tid);
+    if (idx === -1) {
+      return res.status(404).json({ error: 'রুটিন এন্ট্রি পাওয়া যায়নি।' });
+    }
+    tStore.todayRoutines[idx] = {
+      ...tStore.todayRoutines[idx],
+      className: resolvedClassName,
+      subject: resolvedSubjectName,
+      period: period || tStore.todayRoutines[idx].period || '',
+      timeSlot: timeSlot || '',
+      room,
+      day,
+      note,
+      updatedAt: now,
+    };
+  } else {
+    tStore.todayRoutines.push({
+      id: `tr_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      teacherId: tid,
+      className: resolvedClassName,
+      subject: resolvedSubjectName,
+      period,
+      timeSlot,
+      room,
+      day,
+      note,
+      completed: false,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  saveTeacherPortalStore(tStore);
+  const todayRoutines = sortTodayRoutinesList(
+    tStore.todayRoutines.filter((x) => String(x.teacherId) === tid)
+  );
+  res.json({ ok: true, todayRoutines });
+});
+
+app.patch('/api/teacher/today-routines/:id/status', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const id = String(req.params.id || '').trim();
+  const tStore = loadTeacherPortalStore();
+  if (!Array.isArray(tStore.todayRoutines)) tStore.todayRoutines = [];
+  const idx = tStore.todayRoutines.findIndex((x) => String(x.id) === id && String(x.teacherId) === tid);
+  if (idx === -1) {
+    return res.status(404).json({ error: 'রুটিন এন্ট্রি পাওয়া যায়নি।' });
+  }
+  const current = tStore.todayRoutines[idx];
+  const nextCompleted = typeof req.body?.completed === 'boolean' ? req.body.completed : !Boolean(current.completed);
+  tStore.todayRoutines[idx] = {
+    ...current,
+    completed: nextCompleted,
+    updatedAt: new Date().toISOString(),
+  };
+  saveTeacherPortalStore(tStore);
+  const todayRoutines = sortTodayRoutinesList(
+    tStore.todayRoutines.filter((x) => String(x.teacherId) === tid)
+  );
+  res.json({ ok: true, todayRoutines });
+});
+
+app.delete('/api/teacher/today-routines/:id', requireTeacherApi, verifySameOrigin, (req, res) => {
+  const tid = String(req.teacherSession.teacher.id);
+  const id = String(req.params.id || '').trim();
+  const tStore = loadTeacherPortalStore();
+  if (!Array.isArray(tStore.todayRoutines)) tStore.todayRoutines = [];
+  const exists = tStore.todayRoutines.some((x) => String(x.id) === id && String(x.teacherId) === tid);
+  if (!exists) {
+    return res.status(404).json({ error: 'রুটিন এন্ট্রি পাওয়া যায়নি।' });
+  }
+  tStore.todayRoutines = tStore.todayRoutines.filter((x) => !(String(x.id) === id && String(x.teacherId) === tid));
+  saveTeacherPortalStore(tStore);
+  const todayRoutines = sortTodayRoutinesList(
+    tStore.todayRoutines.filter((x) => String(x.teacherId) === tid)
+  );
+  res.json({ ok: true, todayRoutines });
+});
+
+// NCTB Madrasah Board Books Catalog & Zero-Disk SSRF-Safe PDF Streaming Proxy
+const NCTB_LEGACY_CACHE_DIR = path.resolve(__dirname, 'data', 'nctb-cache');
+try {
+  if (fs.existsSync(NCTB_LEGACY_CACHE_DIR)) {
+    fs.rmSync(NCTB_LEGACY_CACHE_DIR, { recursive: true, force: true });
+  }
+} catch (cleanupErr) {
+  console.warn('NCTB legacy cache cleanup warning:', cleanupErr?.message || cleanupErr);
+}
+
+const NCTB_ALLOWED_HOSTS = new Set([
+  'drive.google.com',
+  'drive.usercontent.google.com',
+  'docs.google.com',
+  'drive.egovcloud.gov.bd',
+]);
+const NCTB_MAX_PDF_BYTES = 180 * 1024 * 1024;
+const NCTB_MAX_HTML_BYTES = 512 * 1024;
+
+function isAllowedNctbHost(rawUrl) {
+  try {
+    const u = new URL(String(rawUrl || ''));
+    if (u.protocol !== 'https:') return false;
+    const host = u.hostname.toLowerCase();
+    if (!NCTB_ALLOWED_HOSTS.has(host)) return false;
+    if (/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.0\.0\.0|localhost$|::1$)/i.test(host)) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function fetchAllowlistedStreamResponse(startUrl, signal, maxRedirects = 6) {
+  let currentUrl = startUrl;
+  for (let hop = 0; hop <= maxRedirects; hop += 1) {
+    if (!isAllowedNctbHost(currentUrl)) {
+      throw new Error('অননুমোদিত ডাউনলোড উৎস।');
+    }
+    const res = await fetch(currentUrl, {
+      redirect: 'manual',
+      signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        Accept: 'application/pdf,application/octet-stream,*/*;q=0.8',
+      },
+    });
+
+    if (res.status >= 300 && res.status < 400) {
+      try { await res.body?.cancel(); } catch {}
+      const loc = res.headers.get('location');
+      if (!loc) throw new Error('অসম্পূর্ণ রিডাইরেক্ট পাওয়া গেছে।');
+      currentUrl = new URL(loc, currentUrl).toString();
+      continue;
+    }
+
+    if (!res.ok) {
+      try { await res.body?.cancel(); } catch {}
+      throw new Error(`বই ডাউনলোডে সমস্যা (HTTP ${res.status})`);
+    }
+
+    const contentLen = Number(res.headers.get('content-length') || 0);
+    if (contentLen > NCTB_MAX_PDF_BYTES) {
+      try { await res.body?.cancel(); } catch {}
+      throw new Error('পিডিএফ ফাইল নির্ধারিত সর্বোচ্চ সীমার চেয়ে বড়।');
+    }
+
+    return { res, finalUrl: currentUrl, contentLength: contentLen };
+  }
+  throw new Error('অতিরিক্ত রিডাইরেক্টের কারণে ডাউনলোড ব্যর্থ হয়েছে।');
+}
+
+async function readHeadChunks(reader, minBytes = 8) {
+  const parts = [];
+  let total = 0;
+  let done = false;
+  while (total < minBytes) {
+    const step = await reader.read();
+    if (step.done) {
+      done = true;
+      break;
+    }
+    if (step.value && step.value.byteLength > 0) {
+      const buf = Buffer.from(step.value);
+      parts.push(buf);
+      total += buf.length;
+    }
+  }
+  return { headBuf: Buffer.concat(parts), done };
+}
+
+async function resolveNctbPdfStream(book, signal) {
+  const candidates = [];
+  if (book.driveFileId) {
+    candidates.push(`https://drive.google.com/uc?export=download&id=${encodeURIComponent(book.driveFileId)}`);
+  }
+  if (book.mirrorUrl && /^https:\/\/drive\.egovcloud\.gov\.bd\//i.test(book.mirrorUrl)) {
+    const cleanMirror = book.mirrorUrl.replace(/\/+$/, '');
+    candidates.push(cleanMirror.endsWith('/download') ? cleanMirror : `${cleanMirror}/download`);
+  }
+
+  let lastError = null;
+  for (const candidateUrl of candidates) {
+    try {
+      const opened = await fetchAllowlistedStreamResponse(candidateUrl, signal);
+      if (!opened.res.body) continue;
+
+      let reader = opened.res.body.getReader();
+      let { headBuf, done } = await readHeadChunks(reader, 8);
+      if (headBuf.length >= 5 && headBuf.subarray(0, 5).toString('utf8') === '%PDF-') {
+        return {
+          reader,
+          headBuf,
+          streamDone: done,
+          contentLength: opened.contentLength,
+        };
+      }
+
+      if (candidateUrl.includes('drive.google.com') && book.driveFileId) {
+        const htmlChunks = [headBuf];
+        let htmlBytes = headBuf.length;
+        while (!done && htmlBytes < NCTB_MAX_HTML_BYTES) {
+          const step = await reader.read();
+          if (step.done) break;
+          if (step.value) {
+            const b = Buffer.from(step.value);
+            htmlChunks.push(b);
+            htmlBytes += b.length;
+          }
+        }
+        try { await reader.cancel(); } catch {}
+
+        const html = Buffer.concat(htmlChunks).toString('utf8');
+        const confirmMatch = html.match(/confirm=([0-9A-Za-z_-]+)/) || html.match(/name="confirm"\s+value="([^"]+)"/i);
+        const uuidMatch = html.match(/name="uuid"\s+value="([^"]+)"/i);
+        if (confirmMatch || uuidMatch) {
+          const params = new URLSearchParams({
+            id: book.driveFileId,
+            export: 'download',
+          });
+          if (confirmMatch) params.set('confirm', confirmMatch[1]);
+          if (uuidMatch) params.set('uuid', uuidMatch[1]);
+          const retryOpened = await fetchAllowlistedStreamResponse(
+            `https://drive.usercontent.google.com/download?${params.toString()}`,
+            signal
+          );
+          if (retryOpened.res.body) {
+            const retryReader = retryOpened.res.body.getReader();
+            const retryHead = await readHeadChunks(retryReader, 8);
+            if (retryHead.headBuf.length >= 5 && retryHead.headBuf.subarray(0, 5).toString('utf8') === '%PDF-') {
+              return {
+                reader: retryReader,
+                headBuf: retryHead.headBuf,
+                streamDone: retryHead.done,
+                contentLength: retryOpened.contentLength,
+              };
+            }
+            try { await retryReader.cancel(); } catch {}
+          }
+        }
+      } else {
+        try { await reader.cancel(); } catch {}
+      }
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      lastError = err;
+    }
+  }
+  throw lastError || new Error('NCTB সার্ভার থেকে বইয়ের পিডিএফ পাওয়া যায়নি।');
+}
+
+app.get('/api/teacher/nctb-books', requireTeacherApi, (req, res) => {
+  const { teacher, account } = req.teacherSession;
+  const books = filterNctbBooksForTeacher(teacher, account, listNctbBooksPublic());
+  const classes = filterNctbClassesForTeacher(books, NCTB_CLASSES);
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    ok: true,
+    books,
+    classes,
+    levelLabels: NCTB_LEVEL_LABELS,
+  });
+});
+
+app.get('/api/teacher/nctb-books/:bookId/download', requireTeacherApi, async (req, res) => {
+  const { teacher, account } = req.teacherSession;
+  const bookId = String(req.params.bookId || '').trim();
+  const book = getNctbBookById(bookId);
+  if (!book) {
+    return res.status(404).json({ error: 'পাঠ্যবইটি তালিকায় পাওয়া যায়নি।' });
+  }
+  if (!isNctbBookAllowedForTeacher(teacher, account, book)) {
+    return res.status(403).json({
+      error: 'এই পাঠ্যবইটি আপনার নির্ধারিত শ্রেণি বা বিষয়ের অন্তর্ভুক্ত নয়।',
+    });
+  }
+
+  const abortCtrl = new AbortController();
+  const timeoutId = setTimeout(() => abortCtrl.abort(new Error('ডাউনলোড সময়সীমা শেষ হয়েছে।')), 180000);
+  const onClientClose = () => {
+    if (!res.writableEnded) {
+      abortCtrl.abort(new Error('Client closed connection'));
+    }
+  };
+  req.on('close', onClientClose);
+
+  let activeReader = null;
+  try {
+    const streamInfo = await resolveNctbPdfStream(book, abortCtrl.signal);
+    activeReader = streamInfo.reader;
+
+    const asciiFallback = `${String(book.id || 'nctb-book').replace(/[^a-zA-Z0-9_-]/g, '')}.pdf`;
+    const utf8Name = encodeURIComponent(`${book.title} - ${book.className}.pdf`);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${asciiFallback}"; filename*=UTF-8''${utf8Name}`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    if (streamInfo.contentLength > 0 && streamInfo.contentLength <= NCTB_MAX_PDF_BYTES) {
+      res.setHeader('Content-Length', String(streamInfo.contentLength));
+    }
+
+    let streamedBytes = streamInfo.headBuf.length;
+    if (streamInfo.headBuf.length > 0 && !res.write(streamInfo.headBuf)) {
+      await new Promise((resolve) => res.once('drain', resolve));
+    }
+
+    if (!streamInfo.streamDone) {
+      while (!abortCtrl.signal.aborted && !res.destroyed) {
+        const step = await activeReader.read();
+        if (step.done) break;
+        if (step.value && step.value.byteLength > 0) {
+          streamedBytes += step.value.byteLength;
+          if (streamedBytes > NCTB_MAX_PDF_BYTES) {
+            throw new Error('পিডিএফ ফাইল নির্ধারিত সর্বোচ্চ সীমার চেয়ে বড়।');
+          }
+          if (!res.write(Buffer.from(step.value))) {
+            await new Promise((resolve) => res.once('drain', resolve));
+          }
+        }
+      }
+    }
+
+    if (!res.writableEnded && !res.destroyed) {
+      res.end();
+    }
+  } catch (err) {
+    try { await activeReader?.cancel(); } catch {}
+    if (!res.headersSent) {
+      res.status(502).json({ error: err?.message || 'বইটি ডাউনলোড করা যায়নি।' });
+    } else if (!res.writableEnded && !res.destroyed) {
+      res.destroy();
+    }
+  } finally {
+    clearTimeout(timeoutId);
+    req.off('close', onClientClose);
+  }
 });
 
 // Teacher Homework & Class Diary
@@ -5816,33 +6316,22 @@ app.delete('/api/admin/highlights/:id', requireAdminApi, verifySameOrigin, (req,
   });
 });
 
-const onListening = () => {
-  const addrLabel = runtimeEnv.isSocket ? String(PORT) : `http://${HOST}:${PORT}`;
-  console.log(`Madrasah portal server running at ${addrLabel} [${runtimeEnv.nodeEnv}]`);
+const onServerReady = () => {
+  console.log(`Madrasah portal server running at ${typeof PORT === 'number' ? `http://${HOST}:${PORT}` : PORT}`);
   startExternalNoticeScheduler();
 };
+const server = typeof PORT === 'number'
+  ? app.listen(PORT, HOST, onServerReady)
+  : app.listen(PORT, onServerReady);
 
-const server = runtimeEnv.isSocket
-  ? app.listen(PORT, onListening)
-  : app.listen(PORT, HOST, onListening);
-
-let shuttingDown = false;
-function shutdown(signal) {
-  if (shuttingDown) return;
-  shuttingDown = true;
-  console.log(`Received ${signal}, shutting down gracefully...`);
-  const forceTimer = setTimeout(() => {
-    process.exit(1);
-  }, 5000);
-  forceTimer.unref();
+function shutdown() {
   if (typeof server.closeAllConnections === 'function') {
     server.closeAllConnections();
   }
   server.close(() => {
-    clearTimeout(forceTimer);
     process.exit(0);
   });
 }
 
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
