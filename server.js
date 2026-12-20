@@ -154,7 +154,7 @@ app.get('/sw.js', (req, res) => {
 });
 
 app.use('/vendor/html2pdf.bundle.min.js', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'vendor', 'html2pdf.bundle.min.js'));
+  res.sendFile(path.join(__dirname, 'node_modules', 'html2pdf.js', 'dist', 'html2pdf.bundle.min.js'));
 });
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true, limit: '25mb' }));
