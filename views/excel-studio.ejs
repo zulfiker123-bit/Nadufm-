@@ -3452,9 +3452,9 @@
             || '';
 
         const evaluated = rows.map((row, idx) => {
-            const roll = String(
+            const roll = cleanRollClient(
                 (mapping.roll ? row[mapping.roll] : undefined) ?? row.roll ?? row['রোল'] ?? ''
-            ).trim() || String(idx + 1);
+            ) || String(idx + 1);
             const name = String(
                 (mapping.name ? row[mapping.name] : undefined) ?? row.name ?? row.name_bn ?? row['নাম'] ?? row['শিক্ষার্থীর নাম'] ?? ''
             ).trim();
@@ -5561,7 +5561,12 @@
     function onSpreadsheetCellInput(rowIndex, colKey, el) {
         const exam = getActiveExam();
         if (!exam || !exam.rows?.[rowIndex]) return;
-        exam.rows[rowIndex][colKey] = el.value;
+        const rollColKey = exam.mapping?.roll || exam.columns.find((c) => !c.isSubject && /রোল|roll/i.test(c.label + ' ' + c.key))?.key || '';
+        const cleanedVal = (colKey === rollColKey) ? cleanRollClient(el.value) : el.value;
+        if (colKey === rollColKey && cleanedVal !== el.value) {
+            el.value = cleanedVal;
+        }
+        exam.rows[rowIndex][colKey] = cleanedVal;
         markDirty('results', true);
         const computed = recomputeExamClient(exam);
         computed.evaluatedRows.forEach((ev, idx) => {
@@ -6116,20 +6121,6 @@
         const nameColKey = exam.mapping?.name || exam.columns.find((c) => !c.isSubject && /নাম|name/i.test(c.label + ' ' + c.key) && !/পিতা|মাতা|father|mother/i.test(c.label))?.key || (exam.columns[1]?.key || '');
 
         container.innerHTML = `
-            <div class="editor-sub-bar">
-                <div class="quick-entry-subadd">
-                    <strong style="font-size:0.82rem; color:var(--brand); margin-right:4px;"><i class="fas fa-plus-circle" aria-hidden="true"></i> শিটে বিষয় যোগ:</strong>
-                    <select id="editorNewSubName" onchange="onCurriculumSubjectSelectPick(this, 'editorNewSubFm', 'editorNewSubOpt')" style="width:195px;"></select>
-                    <input type="number" id="editorNewSubFm" value="100" min="5" max="500" style="width:78px;" title="পাঠ্যক্রম নির্ধারিত পূর্ণমান" aria-label="নতুন বিষয়ের পূর্ণমান" readonly>
-                    <label style="display:inline-flex; align-items:center; gap:4px; font-size:0.78rem; color:#475569; cursor:pointer; white-space:nowrap;">
-                        <input type="checkbox" id="editorNewSubOpt"> ৪র্থ বিষয়
-                    </label>
-                    <button type="button" class="btn btn-outline btn-sm" onclick="addSubjectColumnFromInputs('editorNewSubName','editorNewSubFm','editorNewSubOpt')"><i class="fas fa-plus" aria-hidden="true"></i> বিষয় যোগ</button>
-                </div>
-                <div style="font-size:0.78rem; color:var(--muted);">
-                    <i class="fas fa-keyboard" aria-hidden="true"></i> এক্সেলের মতো <strong>Enter</strong> / <strong>তীর চিহ্ন (↑↓←→)</strong> বা <strong>Tab</strong> দিয়ে ঘরে ঘরে লিখুন
-                </div>
-            </div>
             <div class="sheet-table-wrap--excel" onmousedown="trackResultHeadPointer(event)">
                 <table class="sheet-table sheet-table--excel">
                     <thead>
@@ -6178,7 +6169,8 @@
                                             : false;
                                         const cellStyle = paperFail ? 'color:#b91c1c; font-weight:700;' : '';
                                         const alignStyle = c.key === nameColKey ? 'text-align:left; font-weight:600;' : '';
-                                        return `<td class="${stickyCls}"><input class="excel-grid-cell" data-r="${sl}" data-c="${colIdx}" data-col-key="${esc(c.key)}" style="${cellStyle}${alignStyle}" value="${esc(exam.rows[idx][c.key] ?? '')}" oninput="onSpreadsheetCellInput(${idx}, this.dataset.colKey, this)" onkeydown="onSpreadsheetKeyDown(event, ${sl}, ${colIdx})"></td>`;
+                                        const cellRawVal = c.key === rollColKey ? cleanRollClient(exam.rows[idx][c.key] ?? '') : (exam.rows[idx][c.key] ?? '');
+                                        return `<td class="${stickyCls}"><input class="excel-grid-cell" data-r="${sl}" data-c="${colIdx}" data-col-key="${esc(c.key)}" style="${cellStyle}${alignStyle}" value="${esc(cellRawVal)}" oninput="onSpreadsheetCellInput(${idx}, this.dataset.colKey, this)" onkeydown="onSpreadsheetKeyDown(event, ${sl}, ${colIdx})"></td>`;
                                     }).join('')}
                                     <td id="resRowTotal_${idx}" style="font-weight:700;">${ev.allAbsent ? 'Abs' : bnNum(ev.totalObtained)}</td>
                                     <td id="resRowGpa_${idx}" style="font-weight:700;">${bnNum(ev.gpa.toFixed(2))}</td>
@@ -6203,7 +6195,6 @@
                 </table>
             </div>
         `;
-        populateCurriculumSubSelectElement('editorNewSubName', 'editorNewSubFm', 'editorNewSubOpt', exam);
     }
 
     function renderResultsSection() {
@@ -6570,8 +6561,18 @@
         return '';
     }
 
+    function cleanRollClient(v) {
+        const s = String(v ?? '').trim();
+        if (!s) return '';
+        const stripped = s.replace(/^[$৳€£¥]+\s*(?=[0-9০-৯])/, '');
+        if (stripped !== s && /^[0-9০-৯]+\.[0০]{1,2}$/.test(stripped)) {
+            return stripped.replace(/\.[0০]{1,2}$/, '');
+        }
+        return stripped;
+    }
+
     function normalizeRollClient(v) {
-        return enNum(String(v ?? '').trim()).replace(/^0+(?=\d)/, '').toLowerCase();
+        return enNum(cleanRollClient(v)).replace(/^0+(?=\d)/, '').toLowerCase();
     }
 
     const CLIENT_CLASS_ALIASES = [

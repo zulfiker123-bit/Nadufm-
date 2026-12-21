@@ -31,7 +31,7 @@ export function sanitizeImageUrl(rawUrl) {
 }
 
 export function normalizeRollKey(raw) {
-  const s = bnToEnNumber(String(raw ?? '').trim()).toLowerCase();
+  const s = bnToEnNumber(String(raw ?? '').trim()).replace(/^[$৳€£¥]+\s*(?=\d)/, '').toLowerCase();
   if (!s) return '';
   return s.replace(/^0+(?=\d)/, '');
 }

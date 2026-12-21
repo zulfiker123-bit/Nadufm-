@@ -128,6 +128,34 @@ function ensureBackupsDir() {
   }
 }
 
+export function cleanRollValue(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s) return '';
+  const stripped = s.replace(/^[$৳€£¥]+\s*(?=[0-9০-৯])/, '');
+  if (stripped !== s && /^[0-9০-৯]+\.[0০]{1,2}$/.test(stripped)) {
+    return stripped.replace(/\.[0০]{1,2}$/, '');
+  }
+  return stripped;
+}
+
+function sanitizeTableRolls(table) {
+  if (!table || !Array.isArray(table.rows) || !table.rows.length) return table;
+  const cols = Array.isArray(table.columns) ? table.columns : [];
+  const rollKey = table.mapping?.roll
+    || cols.find((c) => !c.isSubject && /রোল|roll/i.test(`${c.label || ''} ${c.key || ''}`))?.key
+    || '';
+  const keys = new Set([rollKey, 'roll', 'রোল'].filter(Boolean));
+  for (const row of table.rows) {
+    if (!row || typeof row !== 'object') continue;
+    for (const k of keys) {
+      if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '') {
+        row[k] = cleanRollValue(row[k]);
+      }
+    }
+  }
+  return table;
+}
+
 export function normalizeStoreShape(parsed) {
   const def = createDefaultStore();
   const parsedStudents = (parsed && typeof parsed.students === 'object' && parsed.students) || {};
@@ -140,13 +168,13 @@ export function normalizeStoreShape(parsed) {
   for (const [k, ex] of Object.entries(rawExams)) {
     if (!ex || typeof ex !== 'object') continue;
     const id = String(ex.id || k);
-    exams[id] = {
+    exams[id] = sanitizeTableRolls({
       ...ex,
       id,
       columns: Array.isArray(ex.columns) ? ex.columns : [],
       mapping: (ex.mapping && typeof ex.mapping === 'object') ? ex.mapping : {},
       rows: Array.isArray(ex.rows) ? ex.rows : [],
-    };
+    });
   }
   const examIds = Object.keys(exams);
   const activeExamId = (parsedResults.activeExamId && exams[parsedResults.activeExamId])
@@ -156,26 +184,26 @@ export function normalizeStoreShape(parsed) {
   return {
     ...def,
     ...parsed,
-    students: {
+    students: sanitizeTableRolls({
       ...def.students,
       ...parsedStudents,
       columns: Array.isArray(parsedStudents.columns) ? parsedStudents.columns : def.students.columns,
       mapping: { ...def.students.mapping, ...(parsedStudents.mapping || {}) },
       rows: Array.isArray(parsedStudents.rows) ? parsedStudents.rows : [],
-    },
+    }),
     results: {
       ...def.results,
       ...parsedResults,
       activeExamId,
       exams: examIds.length ? exams : def.results.exams,
     },
-    documents: {
+    documents: sanitizeTableRolls({
       ...def.documents,
       ...parsedDocs,
       columns: Array.isArray(parsedDocs.columns) ? parsedDocs.columns : def.documents.columns,
       mapping: { ...def.documents.mapping, ...(parsedDocs.mapping || {}) },
       rows: Array.isArray(parsedDocs.rows) ? parsedDocs.rows : [],
-    },
+    }),
   };
 }
 
@@ -549,7 +577,9 @@ export function parseExcelBuffer(buffer, filename = '') {
   const rows = dataSlice.map((r, rowIdx) => {
     const obj = { _id: `row_${Date.now()}_${rowIdx}` };
     columns.forEach((col, colIdx) => {
-      obj[col.key] = String(r[colIdx] ?? '').trim();
+      const rawCell = String(r[colIdx] ?? '').trim();
+      const isRollCol = /রোল|roll/i.test(`${col.label || ''} ${col.key || ''}`);
+      obj[col.key] = isRollCol ? cleanRollValue(rawCell) : rawCell;
     });
     return obj;
   });
@@ -859,9 +889,9 @@ export function computeResultSheet(exam, portalOrSubjects = null) {
     || '';
 
   const evaluated = rows.map((row, idx) => {
-    const roll = String(
+    const roll = cleanRollValue(
       (mapping.roll ? row[mapping.roll] : undefined) ?? row.roll ?? row['রোল'] ?? ''
-    ).trim() || String(idx + 1);
+    ) || String(idx + 1);
     const name = String(
       (mapping.name ? row[mapping.name] : undefined) ?? row.name ?? row.name_bn ?? row['নাম'] ?? row['শিক্ষার্থীর নাম'] ?? ''
     ).trim();
