@@ -3417,10 +3417,19 @@
     }
 
     function getColEffectivePassMarksClient(subCol, classId) {
+        const colFm = Number(subCol?.fullMarks) > 0 ? Number(subCol.fullMarks) : 100;
         const directPm = Number(subCol?.passMarks);
-        if (Number.isFinite(directPm) && directPm > 0) return directPm;
         const match = resolveCurriculumSubjectMatchClient(classId, subCol?.label || '');
-        if (match && Number(match.passMarks) > 0) return Number(match.passMarks);
+        const matchFm = Number(match?.fullMarks) > 0 ? Number(match.fullMarks) : 0;
+        const matchPm = Number(match?.passMarks) > 0 ? Number(match.passMarks) : 0;
+        const matchesCurrExact = Boolean(match && matchFm === colFm && matchPm === directPm);
+        if (Number.isFinite(directPm) && directPm > 0) {
+            if (directPm > colFm) return 0;
+            if (!matchesCurrExact && matchFm > 0 && colFm !== matchFm && directPm === matchPm) return 0;
+            if (!matchesCurrExact && directPm === 33 && colFm < 100) return 0;
+            return directPm;
+        }
+        if (match && matchPm > 0 && matchFm === colFm) return matchPm;
         return 0;
     }
 
@@ -5127,6 +5136,7 @@
         if (!col.isSubject) {
             col.label = trimmed;
         } else {
+            const prevFm = Number(col.fullMarks) > 0 ? Number(col.fullMarks) : 100;
             const fmMatch = enNum(trimmed).match(/\((\d+(?:\.\d+)?)\)/);
             if (fmMatch) {
                 const parsedFm = parseFloat(fmMatch[1]);
@@ -5137,6 +5147,9 @@
             }
             const baseTitle = trimmed.replace(/\s*\([^)]*\)/g, '').trim() || cleanSubTitle(col.label) || trimmed;
             col.fullMarks = Number(col.fullMarks) > 0 ? Number(col.fullMarks) : 100;
+            if (col.fullMarks !== prevFm) {
+                col.passMarks = 0;
+            }
             col.label = formatSubjectColLabelClient(baseTitle, col.fullMarks, col.isOptional);
         }
         return true;
@@ -5144,10 +5157,14 @@
 
     function applyColFmMut(col, val) {
         if (!col) return;
+        const prevFm = Number(col.fullMarks) > 0 ? Number(col.fullMarks) : 100;
         const parsed = parseFloat(enNum(String(val ?? '')));
         const fm = (!Number.isNaN(parsed) && parsed >= 5 && parsed <= 500) ? parsed : 100;
         col.fullMarks = fm;
         if (col.isSubject) {
+            if (fm !== prevFm) {
+                col.passMarks = 0;
+            }
             const baseTitle = String(col.label || '').replace(/\s*\([^)]*\)/g, '').trim() || cleanSubTitle(col.label) || col.label;
             col.label = formatSubjectColLabelClient(baseTitle, fm, col.isOptional);
         }
@@ -5407,7 +5424,7 @@
             label: formatSubjectColLabelClient(cleanTitle, fm, isOpt),
             isSubject: true,
             fullMarks: fm,
-            passMarks: curMatch?.passMarks || Math.ceil((fm * (Number(exam.passPercent) || 33)) / 100),
+            passMarks: (curMatch && Number(curMatch.fullMarks) === fm) ? (Number(curMatch.passMarks) || 0) : 0,
             isOptional: isOpt,
             curriculumId: curMatch?.curriculumId || '',
         });

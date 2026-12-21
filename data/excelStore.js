@@ -815,20 +815,27 @@ function evaluateSinglePaperValue(rawVal, fm, passPercent, customPassMarks = 0) 
 }
 
 function getColumnEffectivePassMarks(subCol, exam, portalOrSubjects, fm) {
+  const colFm = Number(fm) > 0 ? Number(fm) : (Number(subCol?.fullMarks) > 0 ? Number(subCol.fullMarks) : 100);
   const colPm = Number(subCol?.passMarks);
-  if (Number.isFinite(colPm) && colPm > 0) {
-    return colPm;
-  }
+  let match = null;
   if (portalOrSubjects) {
     const portalLike = Array.isArray(portalOrSubjects)
       ? { academicSubjects: portalOrSubjects }
       : portalOrSubjects;
-    const match = resolveCurriculumSubjectMatch(portalLike, exam?.classId || '', subCol?.label || '');
-    if (match && Number(match.resolvedPassMarks) > 0) {
-      if (!Number(subCol?.fullMarks) || Number(subCol.fullMarks) === Number(match.resolvedFullMarks)) {
-        return Number(match.resolvedPassMarks);
-      }
-    }
+    match = resolveCurriculumSubjectMatch(portalLike, exam?.classId || '', subCol?.label || '');
+  }
+  const matchFm = Number(match?.resolvedFullMarks) > 0 ? Number(match.resolvedFullMarks) : 0;
+  const matchPm = Number(match?.resolvedPassMarks) > 0 ? Number(match.resolvedPassMarks) : 0;
+  const matchesCurrExact = Boolean(match && matchFm === colFm && matchPm === colPm);
+
+  if (Number.isFinite(colPm) && colPm > 0) {
+    if (colPm > colFm) return 0;
+    if (!matchesCurrExact && matchFm > 0 && colFm !== matchFm && colPm === matchPm) return 0;
+    if (!matchesCurrExact && colPm === 33 && colFm < 100) return 0;
+    return colPm;
+  }
+  if (match && matchPm > 0 && matchFm === colFm) {
+    return matchPm;
   }
   return 0;
 }

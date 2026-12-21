@@ -3044,7 +3044,18 @@ app.post('/api/excel/results/save', requireAdminApi, verifySameOrigin, (req, res
     const rawFm = Number(c?.fullMarks);
     const fullMarks = isSubject ? (rawFm >= 5 && rawFm <= 500 ? rawFm : 100) : 0;
     const rawPm = Number(c?.passMarks);
-    const passMarks = isSubject && Number.isFinite(rawPm) && rawPm >= 1 && rawPm <= fullMarks ? rawPm : 0;
+    let passMarks = isSubject && Number.isFinite(rawPm) && rawPm >= 1 && rawPm <= fullMarks ? rawPm : 0;
+    if (isSubject && passMarks > 0) {
+      const match = resolveCurriculumSubjectMatch(portal, exam?.classId || existing?.classId || '', String(c?.label || ''));
+      const matchFm = Number(match?.resolvedFullMarks) > 0 ? Number(match.resolvedFullMarks) : 0;
+      const matchPm = Number(match?.resolvedPassMarks) > 0 ? Number(match.resolvedPassMarks) : 0;
+      const matchesCurrExact = Boolean(match && matchFm === fullMarks && matchPm === passMarks);
+      if (!matchesCurrExact && matchFm > 0 && fullMarks !== matchFm && passMarks === matchPm) {
+        passMarks = 0;
+      } else if (!matchesCurrExact && passMarks === 33 && fullMarks < 100) {
+        passMarks = 0;
+      }
+    }
     return {
       key: String(c?.key || `col_${idx + 1}`),
       label: String(c?.label || `কলাম ${idx + 1}`).trim() || `কলাম ${idx + 1}`,
