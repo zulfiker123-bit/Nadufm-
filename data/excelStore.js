@@ -519,14 +519,14 @@ function findHeaderRowIndex(nonEmptyRows) {
   return bestIdx;
 }
 
-export function parseExcelBuffer(buffer, filename = '') {
+export function parseExcelBuffer(buffer, filename = '', options = {}) {
   if (!buffer || buffer.length === 0) {
     throw new Error('আপলোডকৃত ফাইলটি খালি।');
   }
 
   let wb;
   if (isBinarySpreadsheetBuffer(buffer, filename)) {
-    wb = XLSX.read(buffer, { type: 'buffer', cellDates: false });
+    wb = XLSX.read(buffer, { type: 'buffer', cellDates: false, cellStyles: true });
   } else {
     const text = decodeTextBuffer(buffer);
     wb = XLSX.read(text, { type: 'string', cellDates: false });
@@ -537,47 +537,67 @@ export function parseExcelBuffer(buffer, filename = '') {
     throw new Error('এক্সেল ফাইলে কোনো শিট পাওয়া যায়নি।');
   }
   const ws = wb.Sheets[sheetName];
+  const wsCols = Array.isArray(ws['!cols']) ? ws['!cols'] : [];
+  const startCol = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']).s.c : 0;
+  const isHiddenCol = (matrixColIdx) => {
+    const meta = wsCols[startCol + matrixColIdx];
+    if (!meta) return false;
+    return meta.hidden === true || meta.wpx === 0 || meta.wch === 0 || meta.width === 0;
+  };
   const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
 
-  // Trim completely empty rows
+  // Trim rows that have no non-empty values in visible columns
   const nonEmpty = matrix.filter(
-    (row) => Array.isArray(row) && row.some((cell) => String(cell ?? '').trim() !== '')
+    (row) => Array.isArray(row) && row.some((cell, cIdx) => !isHiddenCol(cIdx) && String(cell ?? '').trim() !== '')
   );
 
   if (nonEmpty.length === 0) {
     throw new Error('এক্সেল শিটে কোনো তথ্য পাওয়া যায়নি।');
   }
 
-  const headerIdx = findHeaderRowIndex(nonEmpty);
+  const visibleNonEmpty = nonEmpty.map((row) => row.filter((_, cIdx) => !isHiddenCol(cIdx)));
+  const headerIdx = findHeaderRowIndex(visibleNonEmpty);
   const headerRow = nonEmpty[headerIdx];
   const dataSlice = nonEmpty.slice(headerIdx + 1);
 
-  // Determine rightmost column index that actually contains any non-empty cell
+  // Determine rightmost visible column index that actually contains any non-empty cell
   let lastUsedCol = -1;
   for (const r of [headerRow, ...dataSlice]) {
     for (let c = r.length - 1; c > lastUsedCol; c--) {
+      if (isHiddenCol(c)) continue;
       if (String(r[c] ?? '').trim() !== '') {
         lastUsedCol = c;
         break;
       }
     }
   }
-  const maxCols = Math.max(1, lastUsedCol + 1);
+  const maxCols = Math.max(0, lastUsedCol + 1);
 
   const usedKeys = new Set();
   const columns = [];
+  const sourceColIndices = [];
+  const skipEmptyHeaders = Boolean(options.skipEmptyHeaderColumns);
 
   for (let i = 0; i < maxCols; i++) {
+    if (isHiddenCol(i)) continue;
     const rawLabel = String(headerRow[i] ?? '').trim();
-    const label = rawLabel || `কলাম ${i + 1}`;
-    const key = makeColumnKey(label, i, usedKeys);
+    if (skipEmptyHeaders && !rawLabel) continue;
+    if (!rawLabel && !dataSlice.some((r) => String(r[i] ?? '').trim() !== '')) continue;
+    const label = rawLabel || `কলাম ${columns.length + 1}`;
+    const key = makeColumnKey(label, columns.length, usedKeys);
+    sourceColIndices.push(i);
     columns.push({ key, label });
+  }
+
+  if (columns.length === 0) {
+    throw new Error('এক্সেল শিটে কোনো দৃশ্যমান হেডার কলাম পাওয়া যায়নি।');
   }
 
   const rows = dataSlice.map((r, rowIdx) => {
     const obj = { _id: `row_${Date.now()}_${rowIdx}` };
     columns.forEach((col, colIdx) => {
-      const rawCell = String(r[colIdx] ?? '').trim();
+      const sourceIdx = sourceColIndices[colIdx];
+      const rawCell = String(r[sourceIdx] ?? '').trim();
       const isRollCol = /রোল|roll/i.test(`${col.label || ''} ${col.key || ''}`);
       obj[col.key] = isRollCol ? cleanRollValue(rawCell) : rawCell;
     });
@@ -659,7 +679,9 @@ export function detectResultColumns(columns) {
     const keyLower = String(col.key || '').toLowerCase();
     const withoutOpt = rawLabel.replace(/\(\s*(?:4th|৪র্থ|ঐচ্ছিক|optional|opt|অতিরিক্ত|extra)\s*\)/gi, '');
     const hasMarksInParens = /\(\s*[0-9০-৯]+(?:\.[0-9০-৯]+)?\s*\)/.test(withoutOpt);
+    const isAutoPlaceholder = /^(?:কলাম|column|col)\s*[0-9০-৯]+$/i.test(cleanLower);
     const isInfo = !hasMarksInParens && (
+      isAutoPlaceholder ||
       exactInfoWords.has(cleanLower) ||
       exactInfoWords.has(keyLower) ||
       cleanLower.includes('পিতার নাম') ||

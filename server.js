@@ -2646,7 +2646,8 @@ app.post('/api/excel/upload', requireAdminApi, verifySameOrigin, (req, res) => {
         return res.status(400).json({ error: 'কোনো এক্সেল ফাইল নির্বাচন করা হয়নি।' });
       }
       const target = String(req.body.target || 'students');
-      const parsed = parseExcelBuffer(req.file.buffer, req.file.originalname || '');
+      const skipEmptyHeaderColumns = target === 'results' && String(req.body.subjectMode || 'all').trim() !== 'single';
+      const parsed = parseExcelBuffer(req.file.buffer, req.file.originalname || '', { skipEmptyHeaderColumns });
       const store = loadExcelStore();
       const now = new Date().toISOString();
 
